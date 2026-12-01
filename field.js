@@ -1,0 +1,2644 @@
+/* 战地化学 Combat Chemistry · 外勤玩法引擎：移动与体力、三种子弹、投掷物、火焰与烟雾、士兵 AI、
+   队友报点、开锁（撬锁小游戏 / 铝热剂 / 爆破）、潜水、撤离和新手教程。 */
+(() => {
+  'use strict';
+  const D = window.GameData, P = window.Pixel, WD = window.World;
+  const ART = P.ART || 1;
+  const { F, CELL } = WD;
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const chance = p => Math.random() < p;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const angleDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+  const LIMIT = 30 * 60, MAG = 30, FEE = 30;
+  const SPEED = { walk: 58, sprint: 96, tired: 44, swim: 46, swimFast: 68, roll: 175, enemy: 30, enemyRun: 56, ally: 62, allyRun: 94 };
+  const HP = { rifle: 70, disruptor: 60, leader: 140, dummy: 1e9 };   // 小队长血量是普通士兵的 2 倍
+  const DIRS = ['东', '东南', '南', '西南', '西', '西北', '北', '东北'];
+  const dirName = (from, to) => DIRS[Math.round((Math.atan2(to.y - from.y, to.x - from.x) + TAU) % TAU / (TAU / 8)) % 8];
+  const KIND_NAME = { rifle: '步枪兵', disruptor: '干扰兵', leader: '小队长' };
+  const CARD_NAME = { card_lab: '实验室门禁卡', card_pump: '泵站控制室卡' };
+
+  function start(canvas, kit, hooks) {
+    const world = WD.build();
+    const mode = kit.mode || 'raid', tutorial = mode === 'tutorial';
+    const ctx = canvas.getContext('2d');
+    const sound = (n, a) => hooks.sound && hooks.sound(n, a);
+    const notice = t => hooks.notice && hooks.notice(t);
+
+    /* ================= 本局状态 ================= */
+    const runArea = A => ({ A, id: A.id, grid: A.grid.slice(), trees: A.trees.map(t => ({ ...t, state: 0, burn: 0 })), doors: A.doors.map(d => ({ ...d, openT: 0 })), nav: null });
+    const run = { land: runArea(world.land), water: runArea(world.water) };
+    const RAof = a => run[a.area || 'land'];
+    function gridMark(RA, x, y, w, h, f, on = true) {
+      const A = RA.A;
+      for (let cy = Math.max(0, Math.floor(y / CELL)); cy <= Math.min(A.rows - 1, Math.ceil((y + h) / CELL) - 1); cy++)
+        for (let cx = Math.max(0, Math.floor(x / CELL)); cx <= Math.min(A.cols - 1, Math.ceil((x + w) / CELL) - 1); cx++)
+          if (on) RA.grid[cy * A.cols + cx] |= f; else RA.grid[cy * A.cols + cx] &= ~f;
+      RA.nav = null;
+    }
+    if (tutorial) {
+      const b = { x: 88, y: 1464, w: 496, h: 312 };
+      gridMark(run.land, b.x, b.y, b.w, 8, F.MOVE); gridMark(run.land, b.x, b.y + b.h, b.w, 8, F.MOVE);
+      gridMark(run.land, b.x, b.y, 8, b.h, F.MOVE); gridMark(run.land, b.x + b.w, b.y, 8, b.h + 8, F.MOVE);
+    }
+    const flagAt = (RA, x, y) => {
+      const A = RA.A, cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
+      if (cx < 0 || cy < 0 || cx >= A.cols || cy >= A.rows) return F.MOVE | F.SHOT | F.SIGHT;
+      return RA.grid[cy * A.cols + cx];
+    };
+    function blocked(RA, x, y, r) {
+      const A = RA.A;
+      const x0 = Math.floor((x - r) / CELL), x1 = Math.floor((x + r - .001) / CELL), y0 = Math.floor((y - r) / CELL), y1 = Math.floor((y + r - .001) / CELL);
+      if (x0 < 0 || y0 < 0 || x1 >= A.cols || y1 >= A.rows) return true;
+      for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) if (RA.grid[cy * A.cols + cx] & F.MOVE) return true;
+      return false;
+    }
+    function rayClear(RA, ax, ay, bx, by, mask) {
+      const d = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.ceil(d / 4));
+      for (let i = 1; i < n; i++) { const t = i / n; if (flagAt(RA, ax + (bx - ax) * t, ay + (by - ay) * t) & mask) return false; }
+      return true;
+    }
+
+    // 容器
+    let cid = 0;
+    const containers = [];
+    function makeContainer(c, items) {
+      const box = { id: cid++, ...c, items: items || (c.fixed ? { ...c.fixed } : D.rollLoot(c.loot)), opened: false, searched: false, locked: !!c.locked, lock: c.locked ? 'locked' : 'none', job: null, search: null };
+      containers.push(box);
+      return box;
+    }
+    for (const key of ['land', 'water']) for (const c of world[key].containers) if (!c.tutorial || tutorial) makeContainer(c);
+    const hasItems = c => Object.values(c.items).some(n => n > 0);
+
+    // 角色
+    function makeActor(kind, x, y, area = 'land') {
+      return { kind, x, y, r: 5, area, hp: 100, maxHp: 100, aim: 0, face: 1, moving: false, walkT: 0, hit: 0, roll: null, fireT: 0, reloadT: 0, sprinting: false,
+        status: { burn: 0, chill: 0, chillN: 0, frozen: 0, ammonia: 0, adrenaline: 0, energy: 0, heals: [], rollT: 0, rollCd: 0, gasT: 0 } };
+    }
+    function makeInv(K, bagCap, rigCap) {
+      const inv = {
+        ammo: { normal: K.ammo?.normal | 0, incendiary: K.ammo?.incendiary | 0, freeze: K.ammo?.freeze | 0 },
+        mag: 0, magType: K.ammoType || 'normal', ammoType: K.ammoType || 'normal',
+        throws: Object.fromEntries(D.THROW_ORDER.map(t => [t, K.throws?.[t] | 0])), throwSel: 'smoke',
+        meds: Object.fromEntries(D.MED_ORDER.map(m => [m, K.meds?.[m] | 0])),
+        tools: { thermite: K.tools?.thermite | 0, c4: K.tools?.c4 | 0, oxygen: K.tools?.oxygen | 0, gasmask: K.tools?.gasmask | 0, blueprint: K.tools?.blueprint | 0 },
+        tankAir: K.tankAir | 0, keys: { card_lab: !!K.keys?.card_lab, card_pump: !!K.keys?.card_pump },
+        bag: {}, plates: [], bagCap, rigCap, flare: K.flare ?? (tutorial ? 0 : 1),
+      };
+      if (!inv.ammo[inv.ammoType]) inv.ammoType = D.AMMO_ORDER.find(t => inv.ammo[t] > 0) || 'normal';
+      inv.rounds = []; inv.swap = false;
+      loadRounds(inv, inv.ammoType, MAG);
+      inv.throwSel = D.THROW_ORDER.find(t => inv.throws[t] > 0) || 'smoke';
+      return inv;
+    }
+    const spawnAt = tutorial ? { x: 250, y: 1690 } : world.land.points.spawn;
+    const player = makeActor('player', spawnAt.x, spawnAt.y);
+    const K = kit.player || {};
+    player.inv = makeInv(K, D.CAP.bag, D.CAP.rig);
+    player.armor = { helmet: (K.armor?.helmet || []).slice(0, 1), vest: (K.armor?.vest || []).slice(0, 2) };
+    player.stamina = 100; player.exhausted = false; player.air = 30; player.airMax = 30; player.onTank = false;
+    let ally = null;
+    if (kit.ally) {
+      ally = makeActor('ally', spawnAt.x + 16, spawnAt.y + 4);
+      ally.name = kit.ally.name || '林栎';
+      ally.inv = makeInv(kit.ally, D.CAP.allyBag, D.CAP.allyRig);
+      ally.armor = { helmet: (kit.ally.armor?.helmet || []).slice(0, 1), vest: (kit.ally.armor?.vest || []).slice(0, 2) };
+      Object.assign(ally, { follow: true, hold: null, path: [], pathT: 0, senseT: 0, target: null, burst: 0, shotT: 0, throwCd: 4, healCd: 0, seen: new Map(), bubble: null, down: false });
+    }
+
+    // 敌人
+    const enemies = [];
+    // 每个士兵随机带几样投掷物；小队长带得更多
+    function rollGear(kind) {
+      const g = {}, add = (k, p, n = 1) => { if (chance(p)) g[k] = (g[k] || 0) + n; };
+      if (kind === 'leader') { g.frag = 2; g.smoke = 1; add('molotov', .7); add('chlorine', .45); add('freezeNade', .35); }
+      else if (kind === 'rifle') { add('frag', .35); add('smoke', .35); add('molotov', .25); add('chlorine', .18); add('freezeNade', .12); }
+      return g;
+    }
+    function makeEnemy(kind, pos, g) {
+      const e = makeActor(kind, pos.x, pos.y);
+      Object.assign(e, { hp: HP[kind], maxHp: HP[kind], state: 'patrol', group: g.id, anchor: { x: g.x ?? pos.x, y: g.y ?? pos.y, r: g.r ?? 60 },
+        senseT: Math.random() * .3, react: 0, target: null, lastSeen: null, lostT: 0, path: [], pathT: 0, wanderT: rand(0, 3), wander: null,
+        burst: 0, shotT: 0, cd: rand(.6, 1.6), throwCd: rand(3, 7), strafe: chance(.5) ? 1 : -1, strafeT: rand(1, 2), markT: 0, alert: 0, question: 0,
+        dead: false, deadT: 0, deathKind: null, boxed: false, loot: kind === 'disruptor' ? 'disruptor' : kind === 'leader' ? 'leader' : 'soldier', card: null, aim: Math.random() * TAU,
+        alertT: 0, burnPhase: null, helpTarget: null, helpCheckT: rand(0, .4), rushing: false,
+        boss: null, scout: null, hold: false, scoutWait: 0,
+        gear: rollGear(kind), morale: null, fleeT: 0, fleeTo: null, smoked: false });
+      enemies.push(e);
+      return e;
+    }
+    function randomFree(RA, x, y, r) {
+      for (let i = 0; i < 40; i++) {
+        const a = Math.random() * TAU, d = Math.random() * r, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
+        if (!blocked(RA, px, py, 7)) return { x: px, y: py };
+      }
+      // 一圈圈往外找最近的空地，绝不把人放进墙里或箱子里
+      for (let rr = 4; rr <= 120; rr += 4) for (let k = 0; k < 16; k++) {
+        const a = k / 16 * TAU, px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr;
+        if (!blocked(RA, px, py, 7)) return { x: px, y: py };
+      }
+      return { x, y };
+    }
+    if (!tutorial) {
+      for (const g of world.land.groups) {
+        const n = g.count[0] + Math.floor(Math.random() * (g.count[1] - g.count[0] + 1));
+        let leader = null, boss = null;
+        const squad = [];
+        for (let i = 0; i < n; i++) {
+          const kind = g.types[i % g.types.length];
+          let pos;
+          if (g.route) pos = randomFree(run.land, g.route[0][0] - i * 12, g.route[0][1] + (i % 2 ? 10 : -6), 6);
+          else if (g.inside && i === 0) pos = { ...g.inside };
+          else pos = randomFree(run.land, g.x, g.y, g.r);
+          const e = makeEnemy(kind, pos, g);
+          if (g.route) {
+            e.route = g.route; e.routeI = 1;
+            if (i === 0) leader = e; else { e.leader = leader; e.offset = { x: -14 * i, y: (i % 2 ? 12 : -12) }; }
+          }
+          if (g.card && kind === 'leader') e.card = g.card;
+          if (kind === 'leader' && !boss) boss = e;
+          squad.push(e);
+        }
+        // 小队：小队长指挥其余队员
+        if (boss) for (const e of squad) if (e !== boss) e.boss = boss;
+      }
+    } else {
+      for (const d of world.land.points.dummies) { const e = makeEnemy('dummy', d, { id: 'dummy' }); e.state = 'dummy'; e.aim = Math.PI; }
+    }
+
+    const bullets = [], grenades = [], clouds = [], fires = [], frosts = [], scorches = [], particles = [], burningTrees = [];
+    const fish = [];
+    for (let s = 0; s < 7; s++) {
+      const cx = rand(150, 1250), cy = rand(150, 780), col = ['#c8d8a0', '#e0b060', '#a8c8e0'][s % 3];
+      for (let k = 0; k < 5; k++) fish.push({ s, x: cx + rand(-20, 20), y: cy + rand(-14, 14), vx: 0, vy: 0, ph: rand(0, 6), col });
+    }
+    const schools = Array.from({ length: 7 }, () => ({ x: rand(150, 1250), y: rand(150, 780), tx: rand(150, 1250), ty: rand(150, 780) }));
+    const exits = world.land.points.exits.map(e => ({ ...e }));
+    const stats = { opened: 0, kills: 0, shots: 0, crafted: 0, elapsed: 0, method: null, reason: '', allyExtracted: false };
+    // 便携合成台：和基地共用实验手册；没掌握的配方要先答题，加密配方（爆炸物）不展示做法
+    const MASTER = 3, CRAFT_TIME = 2;
+    const mastery = { ...(kit.mastery || {}) }, fieldEx = {}, fieldWrong = {};
+    let running = true, paused = false, raf = 0, last = performance.now(), acc = 0, time = 0, elapsed = 0, hudT = 0, miniT = 0;
+    let evac = null, menu = null, lockpick = null, wheel = null, midHeld = null, rHold = null, throwMode = null, shake = 0, hurtFlash = 0, charcoalCount = 0, noticeCd = 0;
+    const keys = new Set();
+    const mouse = { sx: 0, sy: 0, wx: 0, wy: 0, down: false, inside: false };
+    let touch = { x: 0, y: 0 };
+    const cam = { x: player.x - 320, y: player.y - 180, zoom: 2, vw: 640, vh: 360, step: (() => { try { return clamp(+localStorage.getItem('creek.zoom2') || 0, -3, 3); } catch { return 0; } })() };
+    const events = [];
+
+    /* ================= 寻路 ================= */
+    function navOf(RA) {
+      if (RA.nav) return RA.nav;
+      const A = RA.A, NC = Math.ceil(A.W / 16), NR = Math.ceil(A.H / 16), cells = new Uint8Array(NC * NR);
+      for (let j = 0; j < NR; j++) for (let i = 0; i < NC; i++) {
+        let ok = 1;
+        for (let dy = 0; dy < 2 && ok; dy++) for (let dx = 0; dx < 2; dx++) {
+          const cx = i * 2 + dx, cy = j * 2 + dy;
+          if (cx >= A.cols || cy >= A.rows || (RA.grid[cy * A.cols + cx] & F.MOVE)) { ok = 0; break; }
+        }
+        cells[j * NC + i] = ok;
+      }
+      RA.nav = { NC, NR, cells };
+      return RA.nav;
+    }
+    function nearestNav(N, x, y) {
+      const ci = clamp(Math.floor(x / 16), 0, N.NC - 1), cj = clamp(Math.floor(y / 16), 0, N.NR - 1);
+      let best = -1, bd = 1e9;
+      for (let r = 0; r <= 3 && best < 0; r++)
+        for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) {
+          if (i < 0 || j < 0 || i >= N.NC || j >= N.NR || !N.cells[j * N.NC + i]) continue;
+          const d = Math.hypot((i + .5) * 16 - x, (j + .5) * 16 - y);
+          if (d < bd) { bd = d; best = j * N.NC + i; }
+        }
+      return best;
+    }
+    function findPath(RA, sx, sy, tx, ty, limit = 3500) {
+      const N = navOf(RA), s = nearestNav(N, sx, sy), g = nearestNav(N, tx, ty);
+      if (s < 0 || g < 0) return [];
+      if (s === g) return [{ x: tx, y: ty }];
+      const NC = N.NC, gx = g % NC, gy = (g / NC) | 0;
+      const gScore = new Map([[s, 0]]), came = new Map(), closed = new Set();
+      const heap = [[0, s]];
+      const push = (f, n) => { heap.push([f, n]); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+      const pop = () => { const top = heap[0], end = heap.pop(); if (heap.length) { heap[0] = end; let i = 0; for (;;) { const l = i * 2 + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+      let found = false, count = 0;
+      while (heap.length && count++ < limit) {
+        const [, cur] = pop();
+        if (cur === g) { found = true; break; }
+        if (closed.has(cur)) continue;
+        closed.add(cur);
+        const cx = cur % NC, cy = (cur / NC) | 0, base = gScore.get(cur);
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const nx = cx + dx, ny = cy + dy;
+          if (nx < 0 || ny < 0 || nx >= NC || ny >= N.NR) continue;
+          const n = ny * NC + nx;
+          if (!N.cells[n] || closed.has(n)) continue;
+          if (dx && dy && (!N.cells[cy * NC + nx] || !N.cells[ny * NC + cx])) continue;
+          const cost = base + (dx && dy ? 1.414 : 1);
+          if (cost < (gScore.get(n) ?? 1e9)) { gScore.set(n, cost); came.set(n, cur); push(cost + Math.hypot(nx - gx, ny - gy), n); }
+        }
+      }
+      if (!found) return [];
+      const out = [];
+      for (let c = g; c !== s; c = came.get(c)) out.push({ x: (c % NC + .5) * 16, y: (((c / NC) | 0) + .5) * 16 });
+      out.reverse();
+      if (out.length) out[out.length - 1] = { x: tx, y: ty };
+      return out;
+    }
+    function moveActor(a, dx, dy) {
+      const RA = RAof(a);
+      if (!blocked(RA, a.x + dx, a.y, a.r)) a.x += dx;
+      if (!blocked(RA, a.x, a.y + dy, a.r)) a.y += dy;
+    }
+    // 追踪：看得见就直走，否则按路径
+    function steer(a, tx, ty, speed, dt) {
+      const RA = RAof(a);
+      a.pathT = (a.pathT || 0) - dt;
+      let goal = { x: tx, y: ty };
+      // 走廊检测：中线加上左右各偏一个身位的两条线，避免抄近路时卡在门框和墙角
+      const corridor = (bx, by) => {
+        const dx = bx - a.x, dy = by - a.y, L = Math.hypot(dx, dy) || 1, ox = -dy / L * (a.r + 1), oy = dx / L * (a.r + 1);
+        return rayClear(RA, a.x, a.y, bx, by, F.MOVE) && rayClear(RA, a.x + ox, a.y + oy, bx + ox, by + oy, F.MOVE) && rayClear(RA, a.x - ox, a.y - oy, bx - ox, by - oy, F.MOVE);
+      };
+      const direct = Math.hypot(tx - a.x, ty - a.y) < 260 && corridor(tx, ty);
+      if (!direct) {
+        if (a.pathT <= 0 || !a.path || !a.path.length || Math.hypot(a.pathGoal?.x - tx, a.pathGoal?.y - ty) > 40) {
+          a.path = findPath(RA, a.x, a.y, tx, ty); a.pathGoal = { x: tx, y: ty }; a.pathT = rand(.7, 1.1);
+        }
+        while (a.path.length > 1 && (Math.hypot(a.path[0].x - a.x, a.path[0].y - a.y) < 7 || corridor(a.path[1].x, a.path[1].y))) a.path.shift();
+        if (a.path.length) goal = a.path[0];   // 找不到路（比如密林里）就直接朝目标走，靠贴墙滑动绕开树干
+      } else a.path = [];
+      // 卡住了就往侧面让一步
+      if (a.sidestep && a.sidestep.t > 0) { a.sidestep.t -= dt; moveActor(a, a.sidestep.x * speed * dt, a.sidestep.y * speed * dt); a.moving = true; a.walkT += dt * speed / 12; return true; }
+      const dx = goal.x - a.x, dy = goal.y - a.y, d = Math.hypot(dx, dy);
+      if (d < 1) { a.moving = false; return true; }
+      const s = Math.min(d, speed * dt);
+      const ox = a.x, oy = a.y;
+      moveActor(a, dx / d * s, dy / d * s);
+      a.moving = Math.hypot(a.x - ox, a.y - oy) > .05;
+      if (!a.moving && d > 4) {
+        a.stuckT = (a.stuckT || 0) + dt;
+        if (a.stuckT > .5) {
+          a.stuckT = 0; a.pathT = 0; a.path = [];
+          const side = (chance(.5) ? 1 : -1) * Math.PI / 2 + rand(-.4, .4), ang = Math.atan2(dy, dx) + side;
+          a.sidestep = { x: Math.cos(ang), y: Math.sin(ang), t: rand(.25, .45) };
+          if (a.wander) a.wanderT = Math.min(a.wanderT, .6);
+        }
+      } else a.stuckT = 0;
+      a.walkT += dt * speed / 12;
+      return a.moving;
+    }
+
+    /* ================= 视线、噪声 ================= */
+    function smokeBetween(area, ax, ay, bx, by) {
+      for (const c of clouds) {
+        if (c.kind !== 'smoke' || c.area !== area || c.r < 12 || c.fade > .6) continue;
+        const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1, t = clamp(((c.x - ax) * dx + (c.y - ay) * dy) / L, 0, 1);
+        if (Math.hypot(ax + dx * t - c.x, ay + dy * t - c.y) < c.r * .82) return true;
+      }
+      return false;
+    }
+    const SMOKE_SIGHT = 42;
+    function canSee(a, b, range) {
+      if (a.area !== b.area) return false;
+      const d = dist(a, b);
+      if (d > range) return false;
+      const RA = RAof(a);
+      if (!rayClear(RA, a.x, a.y - 8, b.x, b.y - 8, F.SIGHT)) return false;
+      if (d > SMOKE_SIGHT && smokeBetween(a.area, a.x, a.y, b.x, b.y)) return false;   // 烟里能看清身边一小段距离
+      return true;
+    }
+    const pick = list => list[Math.floor(Math.random() * list.length)];
+    const busyEnemy = o => o.dead || o.kind === 'dummy' || o.state === 'burning' || o.state === 'helping' || o.status.frozen > 0;
+    // 声音：附近的士兵会转头看。看得到开枪的人就开火，看不到就进入“警惕”，端着枪过去查看
+    function noise(x, y, radius, area = 'land', src = null) {
+      const who = src && (src === player || src === ally) && !src.down && src.hp > 0 ? src : null;
+      const bosses = new Set();
+      for (const e of enemies) {
+        if (busyEnemy(e) || e.area !== area || Math.hypot(e.x - x, e.y - y) > radius) continue;
+        if (e.state === 'combat' && e.sees) continue;
+        e.aim = Math.atan2(y - e.y, x - e.x);
+        if (who && canSee(e, who, 280) && !inCloud(e, 'smoke') && !inCloud(who, 'smoke')) { spot(e, who, rand(.25, .4)); continue; }
+        if (e.state === 'combat') { e.lastSeen = { x, y }; continue; }
+        // 有小队长的小队：动静报给小队长，由他派侦察兵
+        const boss = e.kind === 'leader' ? e : e.boss && !e.boss.dead && !busyEnemy(e.boss) ? e.boss : null;
+        if (boss && boss.state !== 'combat') { bosses.add(boss); continue; }
+        if (e.state === 'scout') { e.lastSeen = { x, y }; continue; }
+        goAlert(e, x, y);
+      }
+      for (const b of bosses) dispatchScout(b, x, y);
+    }
+    function goAlert(e, x, y, hold = false) {
+      if (e.state !== 'alert') { e.question = 1.8; if (!e.bubble && chance(.6)) e.bubble = { text: pick(['什么声音？', '有枪声！', '小心，附近有人！']), t: 1.4 }; }
+      e.state = 'alert'; e.alertT = 12; e.lostT = 0; e.hold = hold;
+      e.lastSeen = { x: x + rand(-24, 24), y: y + rand(-24, 24) };
+    }
+    const squadOf = e => { const b = e.kind === 'leader' ? e : e.boss; return b ? enemies.filter(o => !o.dead && (o === b || o.boss === b)) : [e]; };
+    // 小队长听到动静：派最近的一名队员去侦察，其余人原地警戒
+    function dispatchScout(b, x, y) {
+      const sc = b.scout;
+      if (sc && !sc.dead && sc.state === 'scout') { sc.lastSeen = { x: x + rand(-20, 20), y: y + rand(-20, 20) }; sc.alertT = 14; sc.scoutWait = 0; return; }
+      const team = squadOf(b).filter(o => o !== b && !busyEnemy(o) && o.state !== 'combat');
+      b.aim = Math.atan2(y - b.y, x - b.x);
+      if (!team.length) { goAlert(b, x, y); return; }
+      const s = team.sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0];
+      b.scout = s;
+      Object.assign(s, { state: 'scout', alertT: 14, scoutWait: 0, lostT: 0, hold: false, lastSeen: { x: x + rand(-20, 20), y: y + rand(-20, 20) } });
+      s.bubble = { text: pick(['收到，我去看看。', '明白，马上过去。']), t: 1.6 };
+      b.bubble = { text: pick(['去看看怎么回事！', '侦察兵，过去查看！', '你去那边看看，其他人原地警戒！']), t: 1.8 };
+      if (b.state !== 'combat') { b.state = 'alert'; b.hold = true; b.alertT = 16; b.lastSeen = { x, y }; }
+      for (const o of team) if (o !== s) { o.state = 'alert'; o.hold = true; o.alertT = 16; o.lastSeen = { x, y }; }
+    }
+    // 侦察兵没发现什么：回去报告，小队恢复巡逻
+    function endScout(e) {
+      e.state = 'patrol'; e.scoutWait = 0; e.lastSeen = null;
+      e.bubble = { text: '没发现什么，可能是风。', t: 1.6 };
+      const b = e.boss;
+      if (!b || b.dead || b.scout !== e) return;
+      b.scout = null;
+      for (const o of squadOf(b)) if (o.state === 'alert' && o.hold) { o.state = 'patrol'; o.hold = false; o.lastSeen = null; }
+      if (!b.bubble) b.bubble = { text: '收到，继续巡逻。', t: 1.4 };
+    }
+    // 发现敌人：大喊大叫，把附近的士兵和整个小队都叫过来
+    const SHOUTS = ['发现敌人！', '有人来了！', '有入侵者！', '赶紧开火！'];
+    function spot(e, t, react) {
+      const fresh = e.state !== 'combat';
+      if (e.state === 'scout' && e.boss && e.boss.scout === e) e.boss.scout = null;
+      e.state = 'combat'; e.target = t; e.lastSeen = { x: t.x, y: t.y }; e.lostT = 0; e.sees = true; e.rushing = false; e.hold = false;
+      if (fresh) { e.react = react ?? rand(.45, .7); e.alert = 1.4; shout(e, t); }
+    }
+    function shout(e, t) {
+      if (time - (e.shoutT ?? -99) < 6) return;
+      e.shoutT = time;
+      e.bubble = { text: pick(SHOUTS), t: 1.8 };
+      sound('shout', Math.max(0, 1 - dist(e, player) / 420));
+      const squad = squadOf(e);
+      let replied = false;
+      for (const o of enemies) {
+        if (o === e || busyEnemy(o) || o.area !== e.area) continue;
+        const mate = squad.includes(o);
+        if (!mate && Math.hypot(o.x - e.x, o.y - e.y) > 300) continue;
+        if (o.state === 'combat' && o.sees) continue;
+        const sees = canSee(o, t, 280);
+        if (o.state === 'scout' && o.boss && o.boss.scout === o) o.boss.scout = null;
+        o.state = 'combat'; o.target = t; o.lastSeen = { x: t.x, y: t.y }; o.lostT = 0; o.sees = sees; o.rushing = !sees; o.hold = false;
+        o.react = rand(.25, .55); o.alert = 1.2; o.shoutT = time;
+        if (o.kind === 'leader' && mate) o.bubble = { text: pick(['全体开火！', '全队，打他！', '包抄过去，开火！']), t: 1.8 };
+        else if (!replied && chance(.75)) { o.bubble = { text: pick(['收到，马上过去！', '来了！', '在哪？我来帮你！', '包抄他！']), t: 1.6 }; replied = true; }
+      }
+    }
+    function inCloud(a, kind) { return clouds.find(c => c.area === a.area && c.kind === kind && c.fade < .8 && Math.hypot(a.x - c.x, a.y - c.y) < c.r * .9); }
+
+    /* ================= 伤害 ================= */
+    function damage(t, amount, src = {}) {
+      if (!t || amount <= 0 || t.dead || t.hp <= 0) return;
+      const friendly = t === player || t === ally;
+      if (friendly) {
+        if (t.roll && t.roll.iframe > 0 && (src.kind === 'bullet' || src.kind === 'shrapnel')) return;
+        if (t.status.adrenaline > 0) amount *= .7;
+        if (src.kind === 'bullet' || src.kind === 'blast' || src.kind === 'shrapnel') {
+          let part = chance(.3) ? 'helmet' : 'vest';
+          const other = part === 'helmet' ? 'vest' : 'helmet';
+          if (!t.armor[part].some(v => v > 0) && t.armor[other].some(v => v > 0) && chance(.35)) part = other;
+          const plates = t.armor[part], i = plates.findIndex(v => v > 0);
+          if (i >= 0) { absorb(t, plates, i, amount, part); amount *= .4; }
+        }
+        t.hp = Math.max(0, t.hp - amount); if (src.kind !== 'dot') t.hit = .18;
+        if (t === player) {
+          hurtFlash = Math.min(.6, hurtFlash + amount / 40);
+          if (lockpick && (src.kind === 'bullet' || src.kind === 'blast')) { lockpick = null; notice('受到攻击 · 撬锁被打断'); }
+          if (src.kind !== 'drown' && src.kind !== 'gas' && src.kind !== 'fire' && src.kind !== 'dot') sound('hurt');
+          if (t.hp <= 0) finish(false, { bullet: '被士兵击倒', blast: '被爆炸击倒', fire: '被烧伤倒下', dot: '伤势太重倒下', shrapnel: '被手雷破片击倒', gas: '吸入氯气倒下', drown: '水下缺氧' }[src.kind] || '外勤人员失去行动能力');
+        } else if (t.hp <= 0) allyDown();
+      } else {
+        if (t.kind === 'dummy') { dummyHit(t, src); return; }
+        if (t.status.frozen > 0) amount *= 1.2;
+        t.hp -= amount; if (src.kind !== 'dot') t.hit = .15;
+        if (src.owner && (src.owner === player || src.owner === ally) && t.state !== 'combat' && t.state !== 'burning' && t.hp > 0) { t.helpTarget = null; spot(t, src.owner, .25); }
+        if (t.hp <= 0) killEnemy(t, src);
+      }
+    }
+    function absorb(t, plates, i, amount, part) {
+      const take = Math.min(plates[i], amount * .6);
+      plates[i] = Math.max(0, Math.round((plates[i] - take * 1.15) * 10) / 10);
+      for (let k = 0; k < 4; k++) spark(t.x, t.y - 12, '#e8d080', t.area);
+      if (plates[i] <= 0 && t === player) notice((part === 'helmet' ? '头盔' : '护甲') + '里的凯夫拉插板被打穿了');
+    }
+    function killEnemy(e, src) {
+      e.dead = true; e.hp = 0; e.deadT = 0; e.moving = false;
+      e.deathKind = src.kind === 'blast' ? 'blast' : src.kind === 'fire' || e.status.burn > 0 ? 'fire' : e.status.frozen > 0 ? 'frozen' : 'shot';
+      e.knock = src.dir ?? Math.random() * TAU;
+      stats.kills++;
+      // 侦察兵没回来：小队长带全队过去看；小队长倒下：队员失去指挥
+      if (e.boss && e.boss.scout === e && !e.boss.dead) {
+        const b = e.boss; b.scout = null;
+        b.bubble = { text: '侦察兵没回应！全队过去看看！', t: 1.8 };
+        for (const o of squadOf(b)) if (o !== e && !busyEnemy(o) && o.state !== 'combat') goAlert(o, e.x, e.y);
+      }
+      if (e.kind === 'leader') {
+        const team = enemies.filter(o => o.boss === e && !o.dead);
+        team.forEach((o, i) => { o.boss = null; if (o.hold) { o.hold = false; goAlert(o, e.x, e.y); } if (i === 0 && !o.bubble) o.bubble = { text: '队长倒下了！', t: 1.6 }; else if (o.state === 'combat') decideMorale(o); });
+      }
+      if (e.deathKind === 'frozen') for (let i = 0; i < 18; i++) particle(e.x, e.y - 10, { vx: rand(-60, 60), vy: rand(-70, 20), life: .7, size: 2, color: chance(.5) ? '#d8f8ff' : '#8ad8f0', g: 160, area: e.area });
+    }
+    function boxEnemy(e) {
+      e.boxed = true;
+      const items = D.enemyLoot(e.kind);
+      if (e.card) items[e.card] = 1;
+      for (const t of D.THROW_ORDER) if (e.gear && e.gear[t] > 0) items[t] = (items[t] || 0) + e.gear[t];
+      makeContainer({ kind: 'deathbox', x: Math.round(e.x), y: Math.round(e.y + 2), area: e.area, name: KIND_NAME[e.kind] + '的盒子' }, items);
+      for (let i = 0; i < 14; i++) particle(e.x + rand(-6, 6), e.y - rand(0, 12), { vx: rand(-25, 25), vy: rand(-30, -5), life: rand(.4, .8), size: rand(2, 4), color: chance(.5) ? '#d8d4c8' : '#a8a498', area: e.area, soft: true });
+      if (e.card) notice(KIND_NAME[e.kind] + '倒下了 · 他身上有' + CARD_NAME[e.card] + '，去搜他的盒子');
+    }
+    function allyDown() {
+      if (!ally || ally.down) return;
+      ally.down = true; ally.hp = 0;
+      const items = { ...ally.inv.bag };
+      if (Object.keys(items).length) makeContainer({ kind: 'deathbox', x: Math.round(ally.x), y: Math.round(ally.y + 2), area: ally.area, name: '林栎掉落的背包' }, items);
+      ally.inv.bag = {};
+      notice('林栎失去行动能力 · 他背包里的战利品掉在原地');
+      sound('down');
+    }
+    const tut = { step: 0, flags: {}, dummyHits: 0, specialHit: false, done: false };
+    function dummyHit(t, src) {
+      t.hit = .15; t.wobble = .5;
+      if (src.owner === player) { tut.dummyHits++; if (src.ammo && src.ammo !== 'normal') tut.specialHit = true; }
+      if (src.ammo === 'incendiary') for (let i = 0; i < 6; i++) particle(t.x, t.y - 12, { vx: rand(-30, 30), vy: rand(-50, -10), life: .5, size: 2, color: '#ff8a3a', glow: true, area: t.area });
+      if (src.ammo === 'freeze') for (let i = 0; i < 6; i++) particle(t.x, t.y - 12, { vx: rand(-30, 30), vy: rand(-30, 10), life: .6, size: 2, color: '#c8f4ff', area: t.area });
+    }
+    function ignite(a, seconds = 6) {
+      if (a.dead || a.hp <= 0 || a.kind === 'dummy') return;
+      if (a.area === 'water') return;
+      const RA = RAof(a);
+      if (flagAt(RA, a.x, a.y) & (F.SHALLOW | F.DEEP)) return;
+      const fresh = a.status.burn <= 0;
+      a.status.burn = Math.max(a.status.burn, seconds);
+      if (a !== player && a !== ally && fresh) {
+        a.state = 'burning'; a.burnPhase = 'panic'; a.panicT = rand(.4, .7); a.panic = Math.random() * TAU; a.downT = 0; a.tryT = 1;
+        a.bubble = { text: pick(['着火了！', '啊——好烫！', '快灭火！']), t: 1.2 };
+      }
+      if (a === player && fresh) notice('身上着火了！按空格翻滚灭火，或跳进浅水里');
+    }
+
+    /* ================= 特效 ================= */
+    function particle(x, y, o) {
+      if (particles.length > 900) particles.shift();
+      particles.push({ x, y, z: o.z || 0, vx: o.vx || 0, vy: o.vy || 0, vz: o.vz || 0, life: o.life || .5, max: o.life || .5, size: o.size || 2, color: o.color || '#fff', glow: !!o.glow, g: o.g || 0, area: o.area || 'land', soft: !!o.soft, grow: o.grow || 0, drip: !!o.drip });
+    }
+    function spark(x, y, color, area) { particle(x, y, { vx: rand(-70, 70), vy: rand(-70, 40), life: rand(.15, .35), size: 1.5, color, glow: true, area }); }
+    // 爆炸：近处吃冲击波；手雷还会向四周飞出破片（远一点的人只会被破片打中）
+    function explosion(x, y, r, dmg, area, owner, opts = {}) {
+      const RA = run[area], blastR = opts.shrapnel ? r * .6 : r;
+      for (const t of [player, ally, ...enemies]) {
+        if (!t || t.area !== area || t.dead || t.hp <= 0 || t.down) continue;
+        const d = Math.hypot(t.x - x, t.y - y);
+        if (d > blastR) continue;
+        if (!rayClear(RA, x, y - 4, t.x, t.y - 6, F.SHOT)) continue;
+        const f = Math.pow(1 - d / blastR, .75);
+        damage(t, dmg * f + 6, { kind: 'blast', owner, dir: Math.atan2(t.y - y, t.x - x) });
+        if (t.kind !== 'dummy') moveActor(t, (t.x - x) / (d || 1) * 10 * f, (t.y - y) / (d || 1) * 10 * f);
+      }
+      if (opts.shrapnel) for (let i = 0; i < 32; i++) {
+        const a = i / 32 * TAU + rand(-.08, .08), sp = rand(300, 360);
+        bullets.push({ x: x + Math.cos(a) * 3, y: y + Math.sin(a) * 3, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, owner, team: 'x', kind: 'shrapnel', ammo: 'shrapnel', dmg: 13, life: rand(.32, .46), color: chance(.5) ? '#ffcf8a' : '#d8c8a8', area, px: x, py: y });
+      }
+      for (let i = 0; i < 26; i++) { const a = Math.random() * TAU, s = rand(30, 150); particle(x, y - 4, { vx: Math.cos(a) * s, vy: Math.sin(a) * s * .6 - 20, life: rand(.25, .55), size: rand(2, 5), color: chance(.5) ? '#ffcf5a' : '#ff7a2a', glow: true, area }); }
+      for (let i = 0; i < 22; i++) { const a = Math.random() * TAU, s = rand(10, 60); particle(x, y - 6, { vx: Math.cos(a) * s, vy: Math.sin(a) * s * .5 - 18, life: rand(.8, 1.6), size: rand(4, 9), color: chance(.5) ? '#5a5650' : '#7a766e', area, soft: true, grow: 6 }); }
+      for (let i = 0; i < 12; i++) particle(x, y - 4, { vx: rand(-90, 90), vy: rand(-140, -40), life: rand(.5, .9), size: 2, color: '#4a3a2a', g: 320, area });
+      particle(x, y - 4, { life: .18, size: r * 1.1, color: '#fff4c0', glow: true, area, soft: true });
+      scorches.push({ x, y, r: r * .45, area });
+      if (scorches.length > 60) scorches.shift();
+      const near = Math.max(0, 1 - Math.hypot(player.x - x, player.y - y) / 420);
+      if (player.area === area) shake = Math.max(shake, 9 * near + 2);
+      noise(x, y, 360, area);
+      sound('explode', near);
+    }
+
+    /* ================= 子弹与射击 ================= */
+    function fireBullet(a, angle, o) {
+      a.recoilT = .07;
+      bullets.push({ x: a.x + Math.cos(angle) * 9, y: a.y + Math.sin(angle) * 9, vx: Math.cos(angle) * o.speed, vy: Math.sin(angle) * o.speed, owner: a, team: a === player || a === ally ? 'f' : 'e', ammo: o.ammo, dmg: o.dmg, life: o.life || .75, color: o.color, area: a.area, px: a.x, py: a.y });
+      for (let i = 0; i < 3; i++) particle(a.x + Math.cos(angle) * 12, a.y - 12 + Math.sin(angle) * 12, { vx: Math.cos(angle) * 40 + rand(-20, 20), vy: Math.sin(angle) * 40 + rand(-20, 20), life: .07, size: 2.5, color: o.flash || '#fff2a0', glow: true, area: a.area });
+    }
+    function tryFire(a, angle) {
+      if (a === player && a.bandage) cancelBandage('开枪了 · 包扎中断');
+      const inv = a.inv;
+      if (a.area === 'water' || a.reloadT > 0 || a.fireT > 0 || a.status.frozen > 0 || a.roll) return false;
+      if (inv.mag <= 0) { startReload(a); return false; }
+      const spec = D.AMMO[inv.magType];
+      const spread = a === player ? (a.moving ? .05 : .025) + (a.sprinting ? .06 : 0) : .07;
+      fireBullet(a, (angle ?? a.aim) + rand(-spread, spread), { speed: 430, dmg: spec.damage, ammo: inv.magType, color: spec.color, flash: spec.glow });
+      inv.rounds.pop(); syncMag(inv); a.fireT = a === player ? .12 : .2; stats.shots += a === player ? 1 : 0;
+      noise(a.x, a.y, 260, a.area, a);
+      sound('shot', inv.magType);
+      if (inv.mag === 0) startReload(a);
+      return true;
+    }
+    /* 弹匣：rounds 是弹匣里的子弹，数组末尾是最上面那发（最后装进去、最先打出去） */
+    const inMag = (inv, t) => { let n = 0; for (const r of inv.rounds) if (r === t) n++; return n; };
+    function syncMag(inv) { inv.mag = inv.rounds.length; inv.magType = inv.mag ? inv.rounds[inv.mag - 1] : inv.ammoType; }
+    function magRuns(inv) { const runs = []; for (let i = inv.rounds.length - 1; i >= 0; i--) { const t = inv.rounds[i], last = runs[runs.length - 1]; if (last && last.t === t) last.n++; else runs.push({ t, n: 1 }); } return runs; }
+    function loadRounds(inv, t, n) { n = Math.max(0, Math.min(Math.floor(n), MAG - inv.rounds.length, inv.ammo[t] | 0)); for (let i = 0; i < n; i++) inv.rounds.push(t); inv.ammo[t] -= n; syncMag(inv); return n; }
+    function unloadRounds(inv, n) { n = Math.max(0, Math.min(Math.floor(n), inv.rounds.length)); const got = {}; for (let i = 0; i < n; i++) { const t = inv.rounds.pop(); inv.ammo[t]++; got[t] = (got[t] || 0) + 1; } syncMag(inv); return got; }
+    // 换子弹种类 = 换一个新弹匣：旧弹匣里的子弹全部回到胸挂
+    function switchAmmo(a, t) { const inv = a.inv; inv.ammoType = t; syncMag(inv); if (inv.rounds.some(r => r !== t)) { inv.swap = true; a.reloadT = 0; startReload(a); return true; } return false; }
+    function startReload(a) {
+      const inv = a.inv;
+      if (a.reloadT > 0 || a.area === 'water') return;
+      if (inv.swap && (inv.ammo[inv.ammoType] > 0 || inMag(inv, inv.ammoType) > 0)) { a.reloadT = 1.5; sound('reload'); if (a === player) tut.flags.reloaded = true; return; }
+      inv.swap = false;
+      if (inv.mag >= MAG) return;
+      if (inv.ammo[inv.magType] <= 0) {
+        const alt = D.AMMO_ORDER.find(t => inv.ammo[t] > 0);
+        if (!alt) { if (a === player && noticeCd <= 0) { notice('没有备用弹药了'); noticeCd = 2; sound('empty'); } return; }
+        inv.ammoType = alt;
+      }
+      a.reloadT = 1.5; sound('reload');
+      if (a === player) tut.flags.reloaded = true;
+    }
+    function finishReload(a) {
+      const inv = a.inv;
+      if (inv.swap) { for (const t of inv.rounds) inv.ammo[t]++; inv.rounds.length = 0; inv.swap = false; }
+      loadRounds(inv, inv.ammoType, MAG);   // 一键换弹：用当前选中的子弹把弹匣补满（压在最上面）
+    }
+    function cycleAmmo() {
+      const inv = player.inv, order = D.AMMO_ORDER;
+      let i = order.indexOf(inv.ammoType);
+      for (let k = 1; k <= 3; k++) {
+        const t = order[(i + k) % 3];
+        if (inv.ammo[t] > 0 || inMag(inv, t) > 0) { inv.ammoType = t; break; }
+      }
+      if (switchAmmo(player, inv.ammoType)) notice('换成 ' + D.AMMO[inv.ammoType].name + ' 弹匣 · 旧子弹回到胸挂');
+      else notice('当前弹种：' + D.AMMO[inv.ammoType].name);
+    }
+    function updateBullets(dt) {
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i], RA = run[b.area];
+        b.px = b.x; b.py = b.y;
+        const steps = Math.max(1, Math.ceil(Math.hypot(b.vx, b.vy) * dt / 4));
+        let dead = false;
+        for (let s = 0; s < steps && !dead; s++) {
+          b.x += b.vx * dt / steps; b.y += b.vy * dt / steps;
+          if (flagAt(RA, b.x, b.y) & F.SHOT) { impact(b, null); dead = true; break; }
+          const targets = b.team === 'e' ? [player, ally] : b.team === 'x' ? [player, ally, ...enemies] : enemies;
+          for (const t of targets) {
+            if (!t || t.dead || t.hp <= 0 || t.down || t.area !== b.area) continue;
+            if (Math.hypot(t.x - b.x, t.y - b.y) < (t.kind === 'dummy' ? 9 : 7)) { impact(b, t); dead = true; break; }
+          }
+        }
+        b.life -= dt;
+        if (dead || b.life <= 0) bullets.splice(i, 1);
+      }
+    }
+    function impact(b, t) {
+      const ang = Math.atan2(b.vy, b.vx);
+      if (t) {
+        damage(t, b.dmg, { kind: b.kind || 'bullet', owner: b.owner, ammo: b.ammo, dir: ang });
+        if (b.ammo === 'incendiary' && t.kind !== 'dummy' && !t.dead) { t.status.scorch = 3; t.status.scorchBy = b.owner; }
+        if (b.ammo === 'freeze' && t.kind !== 'dummy' && !t.dead) { t.status.chill = 3; t.status.frost = 3; t.status.frostBy = b.owner; }
+        for (let i = 0; i < 3; i++) spark(b.x, b.y - 12, t.kind === 'dummy' ? '#e8d8a0' : b.team === 'e' ? '#ffd0b0' : '#fff', b.area);
+      } else {
+        for (let i = 0; i < 4; i++) spark(b.x - Math.cos(ang) * 2, b.y - 10, b.ammo === 'freeze' ? '#c8f4ff' : b.ammo === 'incendiary' ? '#ffa040' : '#f8e8b0', b.area);
+        if (b.ammo === 'incendiary' && b.area === 'land') {
+          const tr = treeNear(b.x, b.y, 9);
+          if (tr && chance(.3)) igniteTree(tr);
+        }
+      }
+    }
+
+    /* ================= 投掷物 ================= */
+    function throwItem(a, type, tx, ty) {
+      const inv = a.inv;
+      if (!type || inv.throws[type] <= 0 || a.area === 'water' || a.status.frozen > 0) return false;
+      inv.throws[type]--;
+      launch(a, type, tx, ty);
+      if (a === player) { tut.flags['threw_' + type] = true; }
+      return true;
+    }
+    function launch(a, type, tx, ty) {
+      const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy) || 1, maxD = 175, L = Math.min(d, maxD);
+      const ex = a.x + dx / d * L, ey = a.y + dy / d * L;
+      const T = .42 + L / 520, g = 520, z0 = 14;
+      grenades.push({ type, owner: a, x: a.x, y: a.y, z: z0, vx: (ex - a.x) / T, vy: (ey - a.y) / T, vz: g * T / 2 - z0 / T, g, t: 0, fuse: type === 'frag' ? 2.4 : 0, landed: false, area: a.area, spin: 0 });
+      sound('throw');
+    }
+    function updateGrenades(dt) {
+      for (let i = grenades.length - 1; i >= 0; i--) {
+        const gr = grenades[i], RA = run[gr.area];
+        gr.t += dt; gr.spin += dt * (gr.landed ? 2 : 14);
+        const nx = gr.x + gr.vx * dt, ny = gr.y + gr.vy * dt;
+        if (flagAt(RA, nx, gr.y) & F.SHOT) gr.vx *= -.35; else gr.x = nx;
+        if (flagAt(RA, gr.x, ny) & F.SHOT) gr.vy *= -.35; else gr.y = ny;
+        gr.vz -= gr.g * dt; gr.z += gr.vz * dt;
+        if (gr.z <= 0) {
+          gr.z = 0;
+          if (flagAt(RA, gr.x, gr.y) & F.DEEP && gr.type !== 'frag') { for (let k = 0; k < 8; k++) particle(gr.x, gr.y, { vx: rand(-30, 30), vy: rand(-50, -10), life: .4, size: 2, color: '#cfe8ec', area: gr.area }); grenades.splice(i, 1); if (gr.owner === player) notice('投掷物掉进水里了'); continue; }
+          if (!gr.landed) {
+            gr.landed = true;
+            const hostile = gr.owner !== player && gr.owner !== ally;
+            if (hostile && gr.area === player.area && Math.hypot(gr.x - player.x, gr.y - player.y) < 110) {
+              notice(gr.type === 'frag' ? '⚠ 手雷！快跑开！' : gr.type === 'molotov' ? '⚠ 燃烧瓶！别站在火里！' : '⚠ 氨气弹！捂住口鼻跑出来！');
+              if (ally && !ally.down && ally.area === gr.area) ally.bubble = { text: gr.type === 'frag' ? '手雷！快躲开！' : '小心脚下！', t: 1.4 };
+            }
+            if (gr.type !== 'frag') { land(gr); grenades.splice(i, 1); continue; }
+            sound('clink');
+          }
+          if (Math.abs(gr.vz) > 50) gr.vz = -gr.vz * .3; else gr.vz = 0;
+          gr.vx *= Math.pow(.02, dt); gr.vy *= Math.pow(.02, dt);
+        }
+        if (gr.type === 'frag' && gr.t >= gr.fuse) { explosion(gr.x, gr.y, D.THROWS.frag.radius, D.THROWS.frag.damage, gr.area, gr.owner, { shrapnel: true }); grenades.splice(i, 1); }
+      }
+    }
+    function land(gr) {
+      const { x, y, area } = gr;
+      if (gr.type === 'smoke') { clouds.push(cloud('smoke', x, y, D.THROWS.smoke.radius, D.THROWS.smoke.duration, area)); sound('hiss'); }
+      else if (gr.type === 'chlorine') { clouds.push(cloud('chlorine', x, y, D.THROWS.chlorine.radius, D.THROWS.chlorine.duration, area)); sound('hiss'); }
+      else if (gr.type === 'ammoniaNade') { clouds.push(cloud('ammonia', x, y, D.THROWS.ammoniaNade.radius, D.THROWS.ammoniaNade.duration, area)); sound('hiss'); }
+      else if (gr.type === 'molotov') {
+        fires.push({ x, y, r: 4, maxR: D.THROWS.molotov.radius, t: 0, dur: D.THROWS.molotov.duration, area });
+        for (let k = 0; k < 14; k++) particle(x, y - 2, { vx: rand(-60, 60), vy: rand(-80, -10), life: .5, size: 1.5, color: '#b8e0c8', g: 260, area });
+        sound('glass'); noise(x, y, 160, area);
+      } else if (gr.type === 'freezeNade') {
+        const r = D.THROWS.freezeNade.radius;
+        for (const t of [player, ally, ...enemies]) {
+          if (!t || t.area !== area || t.dead || t.hp <= 0 || t.kind === 'dummy') continue;
+          const d = Math.hypot(t.x - x, t.y - y);
+          if (d > r || !rayClear(run[area], x, y - 4, t.x, t.y - 6, F.SHOT)) continue;
+          const friendly = t === player || t === ally;
+          t.status.frozen = friendly ? 1.4 : D.THROWS.freezeNade.freeze;
+          if (t.status.burn > 0) { t.status.burn = 0; if (!friendly) { t.state = 'combat'; t.burnPhase = null; } }
+          if (!friendly && gr.owner && !t.target) { t.target = gr.owner; t.lastSeen = { x: gr.owner.x, y: gr.owner.y }; }
+        }
+        frosts.push({ x, y, r, t: 0, dur: 7, area });
+        for (const f of fires) if (f.area === area && Math.hypot(f.x - x, f.y - y) < r + f.r) f.t = Math.max(f.t, f.dur - .3);
+        for (let k = 0; k < 40; k++) { const a = Math.random() * TAU, s = rand(20, 120); particle(x, y - 4, { vx: Math.cos(a) * s, vy: Math.sin(a) * s * .6, life: rand(.4, 1), size: rand(2, 4), color: chance(.5) ? '#ffffff' : '#a8f0ff', area, soft: true }); }
+        sound('freeze');
+      }
+    }
+    function cloud(kind, x, y, maxR, dur, area) {
+      const puffs = Array.from({ length: kind === 'smoke' ? 26 : 18 }, () => ({ a: Math.random() * TAU, d: Math.sqrt(Math.random()), s: rand(.45, .8), ph: rand(0, 6) }));
+      return { kind, x, y, r: 6, maxR, t: 0, dur, area, puffs, fade: 0, vx: rand(-3, 3), vy: rand(-3, 3) };
+    }
+    function updateClouds(dt) {
+      for (let i = clouds.length - 1; i >= 0; i--) {
+        const c = clouds[i];
+        c.t += dt; c.r = Math.min(c.maxR, c.r + c.maxR * dt / 1.6);
+        c.x += c.vx * dt; c.y += c.vy * dt;
+        if (c.t > c.dur) c.fade = Math.min(1, (c.t - c.dur) / 2);
+        if (c.fade >= 1) clouds.splice(i, 1);
+      }
+    }
+
+    /* ================= 火焰与树 ================= */
+    const treesLand = run.land.trees;
+    function treeNear(x, y, r) { let best = null, bd = r; for (const t of treesLand) { if (Math.abs(t.x - x) > r || Math.abs(t.y - y) > r) continue; const d = Math.hypot(t.x - x, t.y - y); if (d < bd) { bd = d; best = t; } } return best; }
+    function igniteTree(t, gen = 0) { if (t.state !== 0 || burningTrees.length >= 24) return; t.state = 1; t.burn = 0; t.spreadT = 1; t.gen = gen; burningTrees.push(t); sound('ignite'); }
+    function updateFires(dt) {
+      for (let i = fires.length - 1; i >= 0; i--) {
+        const f = fires[i];
+        f.t += dt; f.r = Math.min(f.maxR, f.r + f.maxR * dt / .35);
+        const live = f.t < f.dur;
+        if (live) {
+          const n = Math.ceil(f.r * f.r / 260 * dt * 30);
+          for (let k = 0; k < n; k++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * f.r; flame(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d * .7, f.area, 1); }
+          for (const t of [player, ally, ...enemies]) {
+            if (!t || t.area !== f.area || t.dead || t.hp <= 0 || t.kind === 'dummy') continue;
+            if (Math.hypot((t.x - f.x), (t.y - f.y) / .7) < f.r) { ignite(t, t === player || t === ally ? 3 : 6); damage(t, 9 * dt, { kind: 'fire' }); }
+          }
+          if (f.area === 'land' && !f.lit) { f.lit = true; for (const tr of treesLand) if (tr.state === 0 && Math.abs(tr.x - f.x) < f.maxR && Math.abs(tr.y - f.y) < f.maxR && Math.hypot(tr.x - f.x, tr.y - f.y) < f.maxR * .65) igniteTree(tr, 0); }
+        }
+        if (f.t > f.dur + .6) { scorches.push({ x: f.x, y: f.y, r: f.maxR * .8, area: f.area }); if (scorches.length > 60) scorches.shift(); fires.splice(i, 1); }
+      }
+      for (let i = frosts.length - 1; i >= 0; i--) { frosts[i].t += dt; if (frosts[i].t > frosts[i].dur) frosts.splice(i, 1); }
+      for (let i = burningTrees.length - 1; i >= 0; i--) {
+        const t = burningTrees[i];
+        t.burn += dt; t.spreadT -= dt;
+        const h = t.spr.wh, w = t.spr.ww;
+        const k = t.burn < 8 ? 2 : 1;
+        for (let n = 0; n < k; n++) flame(t.x + rand(-w * .32, w * .32), t.y - rand(6, h * (t.burn < 7 ? .8 : .35)), 'land', 1.3);
+        if (chance(dt * 6)) particle(t.x + rand(-8, 8), t.y - h * .7, { vx: rand(-8, 8), vy: rand(-26, -12), life: rand(1, 2), size: rand(4, 8), color: '#4a4642', area: 'land', soft: true, grow: 5 });
+        for (const a of [player, ally, ...enemies]) if (a && a.area === 'land' && !a.dead && a.hp > 0 && a.kind !== 'dummy' && Math.hypot(a.x - t.x, a.y - t.y) < 14) ignite(a, a === player || a === ally ? 3 : 6);
+        if (t.spreadT <= 0 && t.burn < 6) {
+          t.spreadT = 1;
+          const p = .07 * Math.pow(.5, t.gen || 0);
+          for (const o of treesLand) if (o.state === 0 && Math.abs(o.x - t.x) < 36 && Math.abs(o.y - t.y) < 36 && Math.hypot(o.x - t.x, o.y - t.y) < 36 && chance(p)) igniteTree(o, (t.gen || 0) + 1);
+        }
+        if (t.burn >= 10) {
+          t.state = 2; burningTrees.splice(i, 1);
+          if (charcoalCount < 14 && chance(.5)) { charcoalCount++; makeContainer({ kind: 'charcoal', x: Math.round(t.x + rand(-6, 6)), y: Math.round(t.y + 8), area: 'land', name: '木炭' }, { carbon: 1 + (chance(.3) ? 1 : 0) }); }
+        }
+      }
+    }
+    function flame(x, y, area, s = 1) {
+      particle(x, y, { vx: rand(-8, 8), vy: rand(-46, -22) * s, life: rand(.25, .55), size: rand(2, 3.5) * s, color: chance(.35) ? '#ffe070' : chance(.5) ? '#ff9a30' : '#ff5a20', glow: true, area });
+    }
+
+    /* ================= 状态 ================= */
+    function speedMod(a) {
+      const st = a.status, RA = RAof(a);
+      let m = 1;
+      if (st.ammonia > 0) m *= a === player || a === ally ? .65 : .6;
+      if (st.frost > 0) m *= .55; else if (st.chill > 0) m *= .75;
+      if (st.adrenaline > 0) m *= 1.2;
+      if (a.area === 'land' && (flagAt(RA, a.x, a.y) & F.SHALLOW)) m *= .72;
+      if (frosts.some(f => f.area === a.area && Math.hypot(a.x - f.x, a.y - f.y) < f.r)) m *= .55;
+      return m;
+    }
+    function tickStatus(a, dt) {
+      const st = a.status;
+      for (const k of ['chill', 'frozen', 'ammonia', 'adrenaline', 'energy', 'rollCd']) if (st[k] > 0) st[k] -= dt;
+      if (st.chill <= 0) st.chillN = 0;
+      if (st.scorch > 0) {
+        st.scorch -= dt; damage(a, 6 * dt, { kind: 'dot', owner: st.scorchBy, ammo: 'incendiary' });
+        if (chance(dt * 16)) particle(a.x + rand(-4, 4), a.y - rand(6, 20), { vx: rand(-6, 6), vy: rand(-32, -14), life: .4, size: 1.5, color: chance(.5) ? '#ff9a30' : '#ffd060', glow: true, area: a.area });
+      }
+      if (st.frost > 0) {
+        st.frost -= dt; damage(a, 4 * dt, { kind: 'dot', owner: st.frostBy, ammo: 'freeze' });
+        if (chance(dt * 12)) particle(a.x + rand(-5, 5), a.y - rand(4, 22), { vx: rand(-4, 4), vy: rand(4, 14), life: .6, size: 1.5, color: chance(.5) ? '#d8f8ff' : '#8ad8f0', area: a.area });
+      }
+      if (st.burn > 0) {
+        st.burn -= dt;
+        const RA = RAof(a);
+        if (flagAt(RA, a.x, a.y) & (F.SHALLOW | F.DEEP)) { st.burn = 0; for (let k = 0; k < 8; k++) particle(a.x, a.y - 10, { vx: rand(-10, 10), vy: rand(-30, -10), life: .8, size: 4, color: '#e8eef0', area: a.area, soft: true }); if (a === player) notice('火被水扑灭了'); }
+        else {
+          damage(a, (a === player || a === ally ? 6 : 7) * dt, { kind: 'fire' });
+          if (chance(dt * 30)) flame(a.x + rand(-4, 4), a.y - rand(4, 20), a.area, .9);
+        }
+        if (st.burn <= 0 && a.state === 'burning' && a.burnPhase !== 'getup') { a.getupT = a.burnPhase === 'down' ? .45 : .05; a.burnPhase = 'getup'; }
+      }
+      if (st.heals.length) {
+        for (const h of st.heals) { a.hp = Math.min(a.maxHp, a.hp + h.rate * dt); h.t -= dt; }
+        st.heals = st.heals.filter(h => h.t > 0);
+      }
+      const gas = inCloud(a, 'chlorine');
+      if (gas) {
+        const mask = a.inv?.tools?.gasmask ? .25 : 1;
+        damage(a, D.THROWS.chlorine.dps * dt * mask, { kind: 'gas' });
+        st.gasT = .6;
+        if (a === player && noticeCd <= 0) { notice(mask < 1 ? '防毒面具挡住了大部分氯气' : '吸入氯气！快离开黄绿色的烟'); noticeCd = 3; }
+        if (chance(dt * 3)) a.bubble = a === player ? null : { text: '咳咳…', t: .8 };
+      } else st.gasT = Math.max(0, st.gasT - dt);
+      if (inCloud(a, 'ammonia')) {
+        if (st.ammonia <= 0 && a.stamina != null) a.stamina = Math.max(0, a.stamina - (a.inv?.tools?.gasmask ? 5 : 20));
+        st.ammonia = Math.max(st.ammonia, 1.5);
+        if (a === player && noticeCd <= 0) { notice(a.inv.tools.gasmask ? '防毒面具过滤了大部分氨气' : '氨气呛人 · 体力在下降，跑不快了'); noticeCd = 3; }
+      }
+    }
+    function nearestFriendly(e) {
+      const list = [player, ally].filter(t => t && !t.down && t.hp > 0 && t.area === e.area);
+      list.sort((a, b) => dist(a, e) - dist(b, e));
+      return list[0] || null;
+    }
+
+    /* ================= 玩家 ================= */
+    function cancelBandage(msg) {
+      const p = player; if (!p.bandage) return;
+      p.status.heals = p.status.heals.filter(h => !h.bandage); p.bandage = null;
+      if (msg) notice(msg);
+    }
+    function useMed(a, id) {
+      const inv = a.inv;
+      if (a === player && id === 'medkit' && a.bandage) { cancelBandage('取消包扎'); return false; }
+      if (a === player && id === 'medkit' && a.hp >= a.maxHp) { notice('生命是满的，不用包扎'); sound('denied'); return false; }
+      if (!inv.meds[id]) { if (a === player) { notice('没有' + D.ITEMS[id].name + ' · 可以在工作台合成'); sound('denied'); } return false; }
+      inv.meds[id]--;
+      const st = a.status;
+      if (id === 'saline') st.heals.push({ rate: 35 / 4, t: 4 });
+      if (id === 'medkit') { st.burn = 0; if (a === player) { st.heals.push({ rate: 20, t: 5, bandage: true }); a.bandage = { t: 0, dur: 5 }; } else st.heals.push({ rate: 20, t: 4 }); }
+      if (id === 'energy') { a.stamina = Math.min(100, (a.stamina ?? 100) + 70); a.exhausted = false; st.energy = 25; st.ammonia = 0; }
+      if (id === 'adrenaline') { a.stamina = 100; a.exhausted = false; a.hp = Math.min(a.maxHp, a.hp + 20); st.adrenaline = 12; }
+      if (a === player) { notice('使用了 ' + D.ITEMS[id].name + ' · ' + D.MEDS[id].effect); tut.flags['used_' + id] = true; }
+      sound(id === 'energy' ? 'drink' : 'heal');
+      return true;
+    }
+    function startRoll() {
+      const p = player;
+      if (p.roll || p.status.frozen > 0 || lockpick || menu) return;
+      if (p.area === 'water') { notice('水下不能翻滚'); return; }
+      if (p.stamina < 18 || p.exhausted) { notice('体力不够，翻不动了'); sound('denied'); return; }
+      let dx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + touch.x;
+      let dy = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) + touch.y;
+      if (!dx && !dy) { dx = Math.cos(p.aim); dy = Math.sin(p.aim); }
+      const L = Math.hypot(dx, dy);
+      if (p.bandage) cancelBandage('翻滚 · 包扎中断');
+      p.roll = { t: .34, max: .34, dx: dx / L, dy: dy / L, iframe: .22 };
+      p.stamina -= 22;
+      if (p.status.burn > 0) { p.status.burn = 0; notice('就地翻滚，火被压灭了（停、躺、滚）'); }
+      tut.flags.rolled = true;
+      sound('roll');
+    }
+    function updatePlayer(dt) {
+      const p = player, inv = p.inv, st = p.status;
+      p.hit = Math.max(0, p.hit - dt); p.recoilT = Math.max(0, (p.recoilT || 0) - dt);
+      tickStatus(p, dt);
+      if (!running || p.hp <= 0) return;
+      const busy = !!lockpick || !!menu || st.frozen > 0;
+      let mx = 0, my = 0;
+      if (!busy) {
+        mx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + touch.x;
+        my = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) + touch.y;
+      }
+      const len = Math.hypot(mx, my), water = p.area === 'water';
+      if (p.roll) {
+        p.roll.t -= dt; p.roll.iframe -= dt;
+        moveActor(p, p.roll.dx * SPEED.roll * dt, p.roll.dy * SPEED.roll * dt);
+        if (p.roll.t <= 0) p.roll = null;
+        p.moving = true;
+      } else {
+        const wantSprint = (keys.has('ShiftLeft') || keys.has('ShiftRight')) && len > .1;
+        const sprint = wantSprint && !p.exhausted && p.stamina > 0;
+        let speed = water ? (sprint ? SPEED.swimFast : SPEED.swim) : sprint ? SPEED.sprint : p.exhausted ? SPEED.tired : SPEED.walk;
+        speed *= speedMod(p) * (p.bandage ? .55 : 1);
+        if (len > .1) {
+          const ox = p.x, oy = p.y;
+          moveActor(p, mx / len * speed * dt, my / len * speed * dt);
+          p.moving = Math.hypot(p.x - ox, p.y - oy) > .01;
+          p.walkT += dt * speed / 12;
+        } else p.moving = false;
+        p.sprinting = sprint && p.moving;
+        if (wantSprint && p.exhausted && noticeCd <= 0) { notice('跑不动了 · 体力恢复到三分之一才能再冲刺'); noticeCd = 3; }
+      }
+      if (p.sprinting) {
+        p.stamina -= 20 * dt * (st.adrenaline > 0 ? .5 : 1);
+        tut.flags.sprinted = true;
+        if (p.stamina <= 0) { p.stamina = 0; p.exhausted = true; notice('体力耗尽 · 跑不动了，歇一会儿或喝能量饮料'); sound('pant'); }
+      } else if (!p.roll && st.ammonia <= 0) {
+        const regen = (p.moving ? 8 : 14) * (st.energy > 0 ? 1.7 : 1);
+        p.stamina = Math.min(100, p.stamina + regen * dt);
+        if (p.exhausted && p.stamina >= 35) p.exhausted = false;
+      }
+      if (st.ammonia > 0) p.stamina = Math.max(0, p.stamina - 14 * dt * (inv.tools.gasmask ? .25 : 1));
+      if (p.bandage) {
+        p.bandage.t += dt;
+        if (p.bandage.t >= p.bandage.dur || p.hp >= p.maxHp) { cancelBandage(); notice('包扎完成'); sound('heal'); }
+        else if (Math.floor((p.bandage.t - dt) * 2) !== Math.floor(p.bandage.t * 2)) particle(p.x + rand(-6, 6), p.y - 20, { vx: 0, vy: -18, life: .6, size: 2, color: '#7affa8', glow: true, area: p.area });
+      }
+      if (throwMode && throwMode.clickT != null && time - throwMode.clickT >= .28) {
+        const tm = throwMode; throwMode = null;
+        if (player.inv.throws[tm.t] > 0) { player.inv.throwSel = tm.t; if (throwItem(player, tm.t, tm.x, tm.y)) notice('投出 ' + D.ITEMS[tm.t].name); }
+      }
+      if (mouse.inside && !busy && !wheel) p.aim = Math.atan2(mouse.wy + 12 - p.y, mouse.wx - p.x);
+      p.face = Math.cos(p.aim) < 0 ? -1 : 1;
+      p.fireT -= dt;
+      if (p.reloadT > 0) { p.reloadT -= dt; if (p.reloadT <= 0) finishReload(p); }
+      if (rHold && !wheel && !busy && !water && time - rHold.t0 >= .35) { wheel = { x: mouse.inside ? mouse.sx : canvas.width / 2, y: mouse.inside ? mouse.sy : canvas.height / 2, t0: time, sel: null, byKey: true }; mouse.down = false; }
+      if (mouse.down && !busy && !water && !wheel && !throwMode) tryFire(p);
+      if (water) {
+        const rate = (p.sprinting ? 1.5 : 1) * (lockpick ? 1.5 : 1);
+        p.air -= rate * dt;
+        if (p.onTank) inv.tankAir = Math.max(0, p.air);
+        if (p.air <= 0) { p.air = 0; damage(p, 12 * dt, { kind: 'drown' }); if (noticeCd <= 0) { notice('氧气耗尽！快回上浮绳'); noticeCd = 2.5; } }
+        else if (p.air < 10 && noticeCd <= 0) { notice('氧气不多了 · 还剩 ' + Math.ceil(p.air) + ' 秒'); noticeCd = 4; sound('beep'); }
+        if (chance(dt * 2.2)) particle(p.x + p.face * 4, p.y - 22, { vy: -22, vx: rand(-4, 4), life: 1.6, size: rand(1.5, 2.5), color: '#d8f4ff', area: 'water', bubble: true });
+      }
+      if (p.sprinting && !water) { p.stepT = (p.stepT || 0) - dt; if (p.stepT <= 0) { noise(p.x, p.y, 70, 'land', p); p.stepT = .5; } }
+      for (const c of containers) if (c.search && c.area === p.area) {
+        if (dist(p, c) > 30) { c.search = null; notice('离开太远，搜索中断'); continue; }
+        c.search.t += dt;
+        if (c.search.t >= c.search.dur) { c.search = null; c.searched = true; stats.opened++; sound('open'); lootMenu(c); }
+      }
+      if (p.craft) {
+        if (p.moving || p.roll || water) { p.craft = null; notice('一动就中断了，合成要站着不动'); }
+        else {
+          p.craft.t += dt;
+          if (chance(dt * 10)) particle(p.x + rand(-6, 6), p.y - 16, { vy: rand(-18, -8), vx: rand(-6, 6), life: .5, size: 1.5, color: p.craft.r.secret ? '#ff9a6a' : '#9ae8c8', glow: true, area: p.area });
+          if (p.craft.t >= p.craft.dur) finishCraft();
+        }
+      }
+    }
+
+    /* ================= 便携合成台 ================= */
+    function invHas(a, id) {
+      const inv = a.inv, it = D.ITEMS[id];
+      if (!it) return 0;
+      if (it.cat === 'med') return inv.meds[id] || 0;
+      if (it.cat === 'tool') return inv.tools[id] || 0;
+      if (it.cat === 'throwable') return inv.throws[id] || 0;
+      if (it.cat === 'ammo') return inv.ammo[id.replace('ammo_', '')] || 0;
+      if (it.cat === 'key') return inv.keys[id] ? 1 : 0;
+      if (id === 'plate') return inv.plates.length;
+      return inv.bag[id] || 0;
+    }
+    function invTake(a, id, n) {
+      const inv = a.inv, it = D.ITEMS[id];
+      if (!it || invHas(a, id) < n) return false;
+      if (it.cat === 'med') inv.meds[id] -= n;
+      else if (it.cat === 'tool') inv.tools[id] -= n;
+      else if (it.cat === 'throwable') inv.throws[id] -= n;
+      else if (it.cat === 'ammo') inv.ammo[id.replace('ammo_', '')] -= n;
+      else if (id === 'plate') inv.plates.splice(0, n);
+      else { inv.bag[id] -= n; if (!inv.bag[id]) delete inv.bag[id]; }
+      return true;
+    }
+    const recipeName = r => r.id === 'battery' ? '拆解旧电池' : D.ITEMS[Object.keys(r.out)[0]].name;
+    const recipeReady = r => Object.entries(r.inputs).every(([k, n]) => invHas(player, k) >= n) && Object.entries(r.catalyst || {}).every(([k, n]) => invHas(player, k) >= n);
+    const isMastered = id => (mastery[id] || 0) >= MASTER;
+    const needsQuiz = r => !r.noQuiz && !isMastered(r.id);
+    function craftMenu() {
+      if (lockpick) return;
+      if (player.area === 'water') { notice('水下不能合成，先上浮'); sound('denied'); return; }
+      const rows = [];
+      for (const r of D.RECIPES) {
+        const ins = Object.entries(r.inputs), cat = Object.entries(r.catalyst || {});
+        if (!ins.some(([k]) => invHas(player, k) > 0)) continue;
+        const ok = recipeReady(r), out = Object.entries(r.out), main = out[0][0];
+        const need = ins.map(([k, n]) => D.ITEMS[k].name + ' ' + invHas(player, k) + '/' + n).join(' + ') + cat.map(([k, n]) => ' · 催化剂' + D.ITEMS[k].name + ' ' + invHas(player, k) + '/' + n).join('');
+        const tag = r.secret ? '加密配方 · 工艺不显示' : r.noQuiz ? '' : isMastered(r.id) ? '★ 已掌握，直接合成' : '先答对一道题（熟练度 ' + (mastery[r.id] || 0) + '/' + MASTER + '）';
+        rows.push({ icon: r.id === 'battery' ? 'battery' : main, name: recipeName(r) + ' × ' + out[0][1], sub: '需要：' + need + (tag ? ' · ' + tag : ''),
+          buttons: [{ id: 'craft:' + r.id, label: !ok ? '材料不够' : needsQuiz(r) ? '答题后合成' : '合成', disabled: !ok, primary: ok }] });
+      }
+      openMenu({ kind: 'craft' }, {
+        title: '便携合成台',
+        intro: '用背包里的材料现场合成，要站着不动 ' + CRAFT_TIME + ' 秒（敌人可不会等你）。没掌握的配方要先答对一道实验手册的练习题；“爆炸配方”插进来就能直接生产爆炸物，制作工艺保密、不显示。',
+        sections: [{ title: '手上的材料能做的配方', rows: rows.length ? rows : [{ name: '背包里还没有能用的材料', sub: '搜到化学材料后再来。基地工作台的实验手册里有全部配方。' }] }],
+        footer: [{ id: 'pack', label: '打开背包' }, { id: 'close', label: '关闭', primary: true }],
+      });
+    }
+    function craftQuiz(r, feedback = '', showSteps = false) {
+      if (!fieldEx[r.id]) fieldEx[r.id] = r.exercise();
+      const e = fieldEx[r.id];
+      const rows = e.choices
+        ? e.choices.map((c, i) => ({ name: c, buttons: [{ id: 'ans:' + r.id + ':' + i, label: '选这个' }] }))
+        : [{ name: '你的答案', input: { id: 'ans', unit: e.unit || '' }, buttons: [{ id: 'ans:' + r.id, label: '提交', primary: true, withInput: 'ans' }] }];
+      const sections = [{ title: '题目：' + e.q, rows }, { title: '实验手册', rows: [{ name: r.equation, sub: r.principle }] }];
+      if (showSteps && e.steps) sections.push({ title: '解题步骤', rows: e.steps.map(s => ({ name: s })) });
+      openMenu({ kind: 'craftq', r }, {
+        title: '现场配制：' + recipeName(r), intro: feedback + '答对就开始合成（' + CRAFT_TIME + ' 秒）。答对 ' + MASTER + ' 次就算掌握，以后不用再做题。',
+        sections, footer: [{ id: 'newq', label: '换一道题' }, { id: 'craftmenu', label: '返回合成台' }, { id: 'close', label: '关闭' }],
+      });
+    }
+    function checkFieldAnswer(r, val) {
+      const e = fieldEx[r.id];
+      if (!e) return false;
+      if (e.choices) return Number(val) === e.answer;
+      const v = Number(String(val).replace(/[^\d.\-eE]/g, ''));
+      const tol = e.tolerance ?? Math.max(.011 * Math.abs(e.answer), .006);
+      return String(val).trim() !== '' && Number.isFinite(v) && Math.abs(v - e.answer) <= tol;
+    }
+    function startCraft(r) {
+      closeMenu();
+      player.craft = { r, t: 0, dur: CRAFT_TIME };
+      notice((r.secret ? '加密配方生产中：' : '合成中：') + recipeName(r) + ' · 站着别动');
+      sound('rummage');
+    }
+    function finishCraft() {
+      const r = player.craft.r;
+      player.craft = null;
+      if (!recipeReady(r)) { notice('材料不够了，合成失败'); sound('denied'); return; }
+      for (const [k, n] of Object.entries(r.inputs)) invTake(player, k, n);
+      const got = [];
+      for (const [k, n] of Object.entries(r.out)) {
+        const g = giveItem(player, k, n);
+        for (let i = g; i < n; i++) dropToGround(k);
+        got.push(D.ITEMS[k].name + ' × ' + n);
+      }
+      stats.crafted++;
+      tut.flags.crafted = true;
+      if (r.id === 'saline') tut.flags.craftedSaline = true;
+      notice('合成完成：' + got.join('、'));
+      sound('craft');
+    }
+
+    /* ================= 队友 ================= */
+    function updateAlly(dt) {
+      const a = ally;
+      if (a.down) return;
+      a.hit = Math.max(0, a.hit - dt); a.recoilT = Math.max(0, (a.recoilT || 0) - dt);
+      tickStatus(a, dt);
+      if (a.hp <= 0 || a.down) return;
+      a.fireT -= dt; a.throwCd -= dt; a.healCd -= dt; a.senseT -= dt;
+      if (a.bubble) { a.bubble.t -= dt; if (a.bubble.t <= 0) a.bubble = null; }
+      if (a.reloadT > 0) { a.reloadT -= dt; if (a.reloadT <= 0) finishReload(a); }
+      if (a.status.frozen > 0) { a.moving = false; return; }
+      if (a.hp < 45 && a.healCd <= 0 && !a.status.heals.length) {
+        const med = a.inv.meds.medkit ? 'medkit' : a.inv.meds.saline ? 'saline' : null;
+        if (med) { useMed(a, med); a.healCd = 6; a.bubble = { text: '我包扎一下', t: 1.5 }; }
+      }
+      if (a.status.ammonia > 0 && a.inv.meds.energy && chance(dt * .5)) useMed(a, 'energy');
+      // 发现敌人与报点
+      if (a.senseT <= 0) {
+        a.senseT = .2;
+        const visible = enemies.filter(e => !e.dead && e.kind !== 'dummy' && e.area === a.area && canSee(a, e, 235));
+        const fresh = visible.filter(e => !a.seen.has(e) || time - a.seen.get(e) > 9);
+        for (const e of visible) a.seen.set(e, time);
+        if (fresh.length) {
+          for (const e of visible) e.markT = 7;
+          const lead = fresh[0];
+          const where = dirName(player, lead), n = visible.length, dis = visible.some(e => e.kind === 'disruptor');
+          const text = '发现敌人！' + where + '方向' + (n > 1 ? ' · ' + n + ' 个' : '') + (dis ? ' · 有干扰兵，小心氨气弹' : '') + (fresh.some(e => e.kind === 'leader') ? ' · 有小队长，血厚还会连发' : '') + (fresh.some(e => e.card) ? ' · 他身上带着门禁卡' : '');
+          a.bubble = { text: '⚠ ' + text, t: 2.6 };
+          hooks.callout && hooks.callout(a.name + '：' + text);
+          sound('callout');
+        }
+        a.target = visible.filter(e => dist(a, e) < 215).sort((p, q) => dist(a, p) - dist(a, q))[0] || null;
+      }
+      // 躲开毒气和火
+      const bad = clouds.find(c => c.area === a.area && c.kind !== 'smoke' && c.fade < .8 && Math.hypot(a.x - c.x, a.y - c.y) < c.r + 6) || fires.find(f => f.area === a.area && f.t < f.dur && Math.hypot(a.x - f.x, a.y - f.y) < f.r + 8);
+      let moved = false;
+      if (bad) {
+        const d = Math.hypot(a.x - bad.x, a.y - bad.y) || 1;
+        moved = steer(a, a.x + (a.x - bad.x) / d * 60, a.y + (a.y - bad.y) / d * 60, SPEED.allyRun * speedMod(a), dt);
+      } else if (player.area !== a.area || !a.follow) {
+        const hold = a.hold || (player.area !== a.area ? { x: world.land.points.dive.x - 50, y: world.land.points.dive.y - 6 } : { x: a.x, y: a.y });
+        if (dist(a, hold) > 10) moved = steer(a, hold.x, hold.y, SPEED.ally * speedMod(a), dt); else a.moving = false;
+      } else {
+        const d = dist(a, player);
+        if (d > 34) moved = steer(a, player.x - Math.cos(player.aim) * 20, player.y - Math.sin(player.aim) * 14, (d > 90 ? SPEED.allyRun : SPEED.ally) * speedMod(a), dt);
+        else a.moving = false;
+        if (evac && evac.remaining <= 8) { const z = exits.find(x => x.kind === evac.kind); if (z && dist(player, z) < 60 && dist(a, z) > 20) moved = steer(a, z.x + 10, z.y + 6, SPEED.allyRun, dt); }
+      }
+      if (!moved && !bad) a.moving = false;
+      // 射击和投掷
+      const t = a.target;
+      if (t && !t.dead) {
+        const ang = Math.atan2(t.y - a.y, t.x - a.x);
+        a.aim = lerp(a.aim, a.aim + angleDiff(a.aim, ang), Math.min(1, dt * 10));
+        if (a.throwCd <= 0) {
+          const cluster = enemies.filter(e => !e.dead && e.area === a.area && Math.hypot(e.x - t.x, e.y - t.y) < 45).length;
+          const d = dist(a, t);
+          const pick = ['frag', 'molotov', 'freezeNade', 'chlorine'].find(k => a.inv.throws[k] > 0);
+          if (cluster >= 2 && d > 70 && d < 175 && pick) { throwItem(a, pick, t.x, t.y); a.throwCd = 12; a.bubble = { text: '扔' + D.THROWS[pick].name + '！', t: 1.4 }; }
+          else if (a.hp < 40 && a.inv.throws.smoke > 0 && d < 160) { throwItem(a, 'smoke', a.x + Math.cos(ang) * 30, a.y + Math.sin(ang) * 30); a.throwCd = 14; a.bubble = { text: '放烟掩护！', t: 1.4 }; }
+          else a.throwCd = 2;
+        }
+        if (Math.abs(angleDiff(a.aim, ang)) < .25 && rayClear(RAof(a), a.x, a.y, t.x, t.y, F.SHOT)) {
+          if (a.burst <= 0 && a.shotT <= 0) { a.burst = 3 + Math.floor(Math.random() * 2); }
+          if (a.burst > 0 && a.fireT <= 0) { if (tryFire(a, a.aim)) a.burst--; if (a.burst <= 0) a.shotT = rand(.5, .9); }
+        }
+        a.shotT -= dt;
+      } else if (a.moving) a.aim = lerp(a.aim, a.aim + angleDiff(a.aim, Math.atan2(player.y - a.y, player.x - a.x)), Math.min(1, dt * 4));
+      if (a.inv.mag <= 6 && !t && a.reloadT <= 0) startReload(a);
+      a.face = Math.cos(a.aim) < 0 ? -1 : 1;
+    }
+
+    /* ================= 敌人 ================= */
+    function updateEnemy(e, dt) {
+      if (e.dead) {
+        e.deadT += dt;
+        if (!e.boxed && e.deadT >= (e.deathKind === 'frozen' ? .15 : e.deathKind === 'fire' ? .75 : .6)) boxEnemy(e);
+        return;
+      }
+      if (e.kind === 'dummy') { e.hit = Math.max(0, e.hit - dt); e.wobble = Math.max(0, (e.wobble || 0) - dt); return; }
+      e.hit = Math.max(0, e.hit - dt); e.recoilT = Math.max(0, (e.recoilT || 0) - dt); e.markT = Math.max(0, e.markT - dt); e.alert = Math.max(0, e.alert - dt); e.question = Math.max(0, e.question - dt);
+      if (e.bubble) { e.bubble.t -= dt; if (e.bubble.t <= 0) e.bubble = null; }
+      tickStatus(e, dt);
+      if (e.dead || e.hp <= 0) return;
+      const st = e.status;
+      if (st.frozen > 0) { e.moving = false; return; }
+      e.fireT -= dt; e.cd -= dt; e.throwCd -= dt; e.senseT -= dt;
+      const sp = speedMod(e);
+      // 毒气：逃出去
+      const gas = clouds.find(c => c.area === e.area && (c.kind === 'chlorine' || c.kind === 'ammonia') && c.fade < .8 && Math.hypot(e.x - c.x, e.y - c.y) < c.r + 4);
+      if (gas && e.state !== 'burning' && gas.kind === 'chlorine') {
+        const d = Math.hypot(e.x - gas.x, e.y - gas.y) || 1;
+        steer(e, e.x + (e.x - gas.x) / d * 50, e.y + (e.y - gas.y) / d * 50, SPEED.enemyRun * sp, dt);
+        if (!e.bubble && chance(dt)) e.bubble = { text: '咳…毒气！', t: 1 };
+        e.walkT += dt * 5;
+        return;
+      }
+      const hot = e.state !== 'burning' && fires.find(f => f.area === e.area && f.t < f.dur && Math.hypot(e.x - f.x, (e.y - f.y) / .7) < f.r + 8);
+      if (hot) {
+        const d = Math.hypot(e.x - hot.x, e.y - hot.y) || 1;
+        steer(e, e.x + (e.x - hot.x) / d * 40, e.y + (e.y - hot.y) / d * 40, SPEED.enemyRun * sp, dt);
+        e.walkT += dt * 5;
+        return;
+      }
+      // 着火：先慌乱跑两步，然后倒在地上打滚扑火；有同伴来帮忙时更容易扑灭
+      if (e.state === 'burning') {
+        e.moving = false;
+        if (e.burnPhase === 'panic') {
+          e.panicT -= dt;
+          const ox = e.x, oy = e.y;
+          moveActor(e, Math.cos(e.panic) * SPEED.enemyRun * dt, Math.sin(e.panic) * SPEED.enemyRun * dt);
+          if (Math.hypot(e.x - ox, e.y - oy) < .2) e.panic += Math.PI / 2;
+          e.moving = true; e.walkT += dt * 5; e.aim = e.panic; e.face = Math.cos(e.aim) < 0 ? -1 : 1;
+          if (e.panicT <= 0) { e.burnPhase = 'down'; e.downT = 0; e.tryT = rand(.8, 1.1); e.bubble = { text: pick(['倒地扑火！', '快帮我灭火！']), t: 1.2 }; }
+          return;
+        }
+        if (e.burnPhase === 'down') {
+          e.downT += dt;
+          if (e.downT > .3) moveActor(e, Math.cos(e.downT * 6) * 9 * dt, 0);
+          const helper = enemies.find(h => h.helpTarget === e && h.state === 'helping' && !h.dead && Math.hypot(h.x - e.x, h.y - e.y) < 18);
+          e.tryT -= dt * (helper ? 1.6 : 1);
+          if (e.tryT <= 0) { e.tryT = rand(.8, 1.1); if (chance(helper ? .45 : .25)) extinguishEnemy(e, helper); }
+          return;
+        }
+        if (e.burnPhase === 'getup') {
+          e.getupT -= dt;
+          if (e.getupT <= 0) {
+            e.burnPhase = null;
+            const t = nearestFriendly(e);
+            if (t && canSee(e, t, 260)) spot(e, t, .3);
+            else { e.state = 'alert'; e.alertT = 12; e.lastSeen = t ? { x: t.x + rand(-40, 40), y: t.y + rand(-40, 40) } : e.lastSeen; }
+          }
+          return;
+        }
+      }
+      // 帮着火的同伴扑火
+      e.helpCheckT = (e.helpCheckT ?? 0) - dt;
+      if (e.state === 'helping') {
+        const b = e.helpTarget;
+        if (!b || b.dead || b.state !== 'burning') { e.helpTarget = null; e.state = 'alert'; e.alertT = 10; if (!e.lastSeen && b) e.lastSeen = { x: b.x, y: b.y }; }
+        else {
+          const d = Math.hypot(b.x - e.x, b.y - e.y);
+          if (d > 14) steer(e, b.x + (e.x < b.x ? -9 : 9), b.y + 2, SPEED.enemyRun * sp, dt);
+          else { e.moving = false; if (chance(dt * 10)) particle(b.x + rand(-7, 7), b.y - rand(2, 8), { vx: rand(-12, 12), vy: rand(-22, -8), life: .7, size: rand(2, 4), color: '#b8b4ac', area: b.area, soft: true, grow: 3 }); }
+          e.aim = Math.atan2(b.y - e.y, b.x - e.x);
+          if (!e.bubble && d < 60) e.bubble = { text: pick(['坚持住，我来帮你扑火！', '别动，我帮你拍灭！']), t: 1.6 };
+        }
+        e.face = Math.cos(e.aim) < 0 ? -1 : 1;
+        return;
+      }
+      if (e.helpCheckT <= 0) {
+        e.helpCheckT = rand(.3, .5);
+        const busyFighting = e.state === 'combat' && e.sees && e.target && dist(e, e.target) < 170;
+        if (!busyFighting) {
+          const b = enemies.find(o => o !== e && !o.dead && o.state === 'burning' && o.area === e.area && Math.hypot(o.x - e.x, o.y - e.y) < 150 && !enemies.some(h => h.helpTarget === o && h.state === 'helping'));
+          if (b) { e.state = 'helping'; e.helpTarget = b; e.react = 0; e.path = []; return; }
+        }
+      }
+      // 感知：警惕时视野更大
+      if (e.senseT <= 0) {
+        e.senseT = rand(.16, .24);
+        const blind = inCloud(e, 'smoke');
+        let seen = null;
+        for (const t of [player, ally]) {
+          if (!t || t.down || t.hp <= 0 || t.area !== e.area) continue;
+          const d = dist(e, t), off = Math.abs(angleDiff(e.aim, Math.atan2(t.y - e.y, t.x - e.x)));
+          const wary = e.state === 'alert' || e.state === 'scout';
+          const fov = e.state === 'combat' || d < 60 || (wary ? (d < 150 || off < 1.5) : off < 1.2);
+          if (!fov) continue;
+          if (blind && d > 22) continue;
+          if (inCloud(t, 'smoke') && d > 22) continue;
+          if (canSee(e, t, e.state === 'combat' ? 260 : wary ? 245 : 215)) { if (!seen || d < dist(e, seen)) seen = t; }
+        }
+        if (seen) spot(e, seen, e.state === 'alert' || e.state === 'scout' ? rand(.25, .4) : rand(.45, .7));
+        else e.sees = false;
+      }
+      if (e.react > 0) { e.react -= dt; if (e.target) e.aim = lerp(e.aim, e.aim + angleDiff(e.aim, Math.atan2(e.target.y - e.y, e.target.x - e.x)), Math.min(1, dt * 6)); e.moving = false; return; }
+      switch (e.state) {
+        case 'patrol': patrol(e, dt, sp); break;
+        case 'scout': {
+          // 侦察兵：小心地往动静那边摸过去，看到人就喊全队开火；没发现就回去报告
+          e.alertT -= dt;
+          if (e.lastSeen && Math.hypot(e.x - e.lastSeen.x, e.y - e.lastSeen.y) > 14) {
+            steer(e, e.lastSeen.x, e.lastSeen.y, SPEED.enemy * 1.1 * sp, dt);
+            const look = Math.atan2(e.lastSeen.y - e.y, e.lastSeen.x - e.x) + Math.sin(time * 2.6 + e.x) * .6;
+            e.aim = lerp(e.aim, e.aim + angleDiff(e.aim, look), Math.min(1, dt * 4));
+          } else { e.moving = false; e.aim += Math.sin(time * 1.6 + e.y) * dt * 2.8; e.scoutWait += dt; if (e.scoutWait > 3) endScout(e); }
+          if (e.state === 'scout' && e.alertT <= 0) endScout(e);
+          break;
+        }
+        case 'alert': {
+          // 警惕：端着枪往声音的方向走，左右扫视，一段时间没发现就回去巡逻；被小队长命令原地警戒的就站着看
+          e.alertT -= dt;
+          if (e.hold) {
+            e.moving = false;
+            if (e.lastSeen) { const look = Math.atan2(e.lastSeen.y - e.y, e.lastSeen.x - e.x) + Math.sin(time * 1.4 + e.x) * .5; e.aim = lerp(e.aim, e.aim + angleDiff(e.aim, look), Math.min(1, dt * 3)); }
+            const b = e.kind === 'leader' ? e : e.boss;
+            if (e.alertT <= 0 || (b && !b.dead && !b.scout && b !== e && b.state === 'patrol')) { e.state = 'patrol'; e.hold = false; e.lastSeen = null; }
+            if (e.state === 'alert' && e.kind === 'leader' && e.alertT <= 0) { e.state = 'patrol'; e.hold = false; }
+            break;
+          }
+          if (e.lastSeen && Math.hypot(e.x - e.lastSeen.x, e.y - e.lastSeen.y) > 16) {
+            steer(e, e.lastSeen.x, e.lastSeen.y, SPEED.enemy * 1.25 * sp, dt);
+            const look = Math.atan2(e.lastSeen.y - e.y, e.lastSeen.x - e.x) + Math.sin(time * 2.2 + e.x) * .5;
+            e.aim = lerp(e.aim, e.aim + angleDiff(e.aim, look), Math.min(1, dt * 4));
+          } else { e.moving = false; e.aim += Math.sin(time * 1.3 + e.y) * dt * 2.4; }
+          if (e.alertT <= 0) { e.state = 'patrol'; e.lastSeen = null; }
+          break;
+        }
+        case 'combat': combat(e, dt, sp); break;
+      }
+      e.face = Math.cos(e.aim) < 0 ? -1 : 1;
+    }
+    function extinguishEnemy(e, helper) {
+      e.status.burn = 0; e.burnPhase = 'getup'; e.getupT = .45;
+      for (let k = 0; k < 10; k++) particle(e.x + rand(-6, 6), e.y - 4, { vx: rand(-20, 20), vy: rand(-24, -6), life: .9, size: 4, color: '#8a8680', area: e.area, soft: true, grow: 4 });
+      e.bubble = { text: helper ? '谢了兄弟！' : '火灭了…找到你了！', t: 1.6 };
+      if (helper) { helper.bubble = { text: '没事了，起来打！', t: 1.4 }; helper.helpTarget = null; helper.state = 'alert'; helper.alertT = 10; helper.lastSeen = e.lastSeen || helper.lastSeen; }
+    }
+    function patrol(e, dt, sp) {
+      if (e.route) {
+        if (e.leader && !e.leader.dead && e.leader.state === 'patrol') {
+          const L = e.leader, ang = L.aim;
+          const tx = L.x + Math.cos(ang) * e.offset.x - Math.sin(ang) * e.offset.y, ty = L.y + Math.sin(ang) * e.offset.x + Math.cos(ang) * e.offset.y;
+          if (Math.hypot(tx - e.x, ty - e.y) > 6) steer(e, tx, ty, SPEED.enemy * 1.25 * sp, dt); else e.moving = false;
+          e.aim = lerp(e.aim, e.aim + angleDiff(e.aim, L.aim), Math.min(1, dt * 3));
+          return;
+        }
+        const wp = e.route[e.routeI % e.route.length];
+        if (Math.hypot(wp[0] - e.x, wp[1] - e.y) < 10) e.routeI = (e.routeI + 1) % e.route.length;
+        steer(e, wp[0], wp[1], SPEED.enemy * sp, dt);
+        e.aim = lerp(e.aim, e.aim + angleDiff(e.aim, Math.atan2(wp[1] - e.y, wp[0] - e.x)), Math.min(1, dt * 3));
+        return;
+      }
+      e.wanderT -= dt;
+      if (!e.wander || e.wanderT <= 0) { e.wander = randomFree(RAof(e), e.anchor.x, e.anchor.y, e.anchor.r); e.wanderT = rand(3, 7); }
+      if (Math.hypot(e.wander.x - e.x, e.wander.y - e.y) > 6) {
+        steer(e, e.wander.x, e.wander.y, SPEED.enemy * .8 * sp, dt);
+        e.aim = lerp(e.aim, e.aim + angleDiff(e.aim, Math.atan2(e.wander.y - e.y, e.wander.x - e.x)), Math.min(1, dt * 3));
+      } else { e.moving = false; e.aim += Math.sin(time * .7 + e.x) * dt * .8; }
+    }
+    // 敌人投掷物和喊话
+    const TAUNT = { frag: ['给你吃个小甜瓜！'], molotov: ['来尝点热乎的！', '变成烧烤吧！', '我看看你到底有多耐热！'], chlorine: ['这个可不好闻！'], freezeNade: ['给你降降温！'], smoke: ['来点烟雾！', '来点掩护！'], ammoniaNade: ['尝尝氨气弹！'] };
+    function enemyThrow(e, tx, ty, want) {
+      const g = e.gear || {};
+      let type = want && g[want] > 0 ? want : null;
+      if (!type && !want) { const opts = ['frag', 'molotov', 'chlorine', 'freezeNade'].filter(k => g[k] > 0); if (e.kind === 'disruptor') opts.push('ammoniaNade'); if (!opts.length) return false; type = pick(opts); }
+      if (!type) return false;
+      if (type !== 'smoke' && enemies.some(o => o !== e && !o.dead && o.area === e.area && Math.hypot(o.x - tx, o.y - ty) < 50)) return false;
+      if (type !== 'ammoniaNade') g[type]--;
+      launch(e, type, tx, ty);
+      e.throwCd = type === 'smoke' ? rand(4, 6) : e.kind === 'leader' ? rand(7, 11) : rand(10, 15);
+      e.bubble = { text: pick(TAUNT[type]), t: 1.6 };
+      return true;
+    }
+    // 没有小队长指挥的士兵：要么逃跑（边跑边放烟），要么拼命冲上来打
+    function decideMorale(e) {
+      if (e.morale || e.boss || e.kind === 'leader' || e.kind === 'dummy') return;
+      e.morale = chance(.45) ? 'flee' : 'charge';
+      e.bubble = { text: e.morale === 'flee' ? pick(['撤！快撤！', '顶不住了，跑！', '我先撤了！']) : pick(['跟你拼了！', '冲上去！', '谁怕谁！']), t: 1.6 };
+    }
+    function flee(e, dt, sp) {
+      const t = e.target;
+      if (!e.fleeTo) {
+        const a = Math.atan2(e.y - t.y, e.x - t.x) + rand(-.5, .5);
+        e.fleeTo = randomFree(RAof(e), e.x + Math.cos(a) * 170, e.y + Math.sin(a) * 170, 50); e.fleeT = rand(6, 9);
+        if (e.gear?.smoke > 0) enemyThrow(e, e.x + Math.cos(a + Math.PI) * 22, e.y + Math.sin(a + Math.PI) * 22, 'smoke');
+      }
+      e.fleeT -= dt;
+      steer(e, e.fleeTo.x, e.fleeTo.y, SPEED.enemyRun * 1.1 * sp, dt);
+      if (e.fleeT <= 0 || Math.hypot(e.x - e.fleeTo.x, e.y - e.fleeTo.y) < 14) { e.morale = 'shaken'; e.fleeTo = null; e.state = 'alert'; e.alertT = 12; e.target = null; }
+    }
+    function combat(e, dt, sp) {
+      const t = e.target;
+      if (!t || t.down || t.hp <= 0 || t.area !== e.area) { e.state = 'alert'; e.alertT = 10; e.target = null; return; }
+      decideMorale(e);
+      if (e.morale === 'flee') { flee(e, dt, sp); return; }
+      // 受伤了：往自己和敌人之间丢烟雾弹做掩护
+      if (e.sees && !e.smoked && e.gear?.smoke > 0 && e.hp < e.maxHp * .5) { e.smoked = true; const a0 = Math.atan2(t.y - e.y, t.x - e.x); if (enemyThrow(e, e.x + Math.cos(a0) * 34, e.y + Math.sin(a0) * 34, 'smoke')) return; }
+      if (!e.sees) {
+        e.lostT += dt;
+        // 看不见了：往你最后出现的地方扔一个，把你逼出来
+        if (e.lostT > .8 && e.lostT < 4 && e.throwCd <= 0 && e.lastSeen) {
+          const d = Math.hypot(e.lastSeen.x - e.x, e.lastSeen.y - e.y);
+          if (d > 60 && d < 190 && rayClear(RAof(e), e.x, e.y - 6, e.lastSeen.x, e.lastSeen.y - 6, F.SHOT) && chance(dt * 1.5)) { if (enemyThrow(e, e.lastSeen.x, e.lastSeen.y)) return; }
+        }
+        if (e.lastSeen) {
+          if (Math.hypot(e.x - e.lastSeen.x, e.y - e.lastSeen.y) > 12) steer(e, e.lastSeen.x, e.lastSeen.y, SPEED.enemyRun * (e.rushing ? 1 : .8) * sp, dt);
+          else { e.moving = false; e.aim += dt * 1.6; }
+        }
+        if (e.lostT > 7) { e.state = 'alert'; e.alertT = 12; e.lostT = 0; e.rushing = false; }
+        return;
+      }
+      e.rushing = false;
+      const d = dist(e, t), ang = Math.atan2(t.y - e.y, t.x - e.x);
+      e.aim = lerp(e.aim, e.aim + angleDiff(e.aim, ang), Math.min(1, dt * 7));
+      const RA = RAof(e);
+      const canShoot = rayClear(RA, e.x, e.y, t.x, t.y, F.SHOT);
+      const ideal = e.morale === 'charge' ? 50 : e.kind === 'disruptor' ? 140 : 115;
+      e.strafeT -= dt;
+      if (e.strafeT <= 0) { e.strafe = -e.strafe; e.strafeT = rand(.8, 1.8); }
+      let mx = 0, my = 0;
+      if (!canShoot || d > ideal + 50) { steer(e, t.x, t.y, SPEED.enemyRun * sp, dt); }
+      else {
+        if (d < ideal - 40) { mx -= Math.cos(ang); my -= Math.sin(ang); }
+        mx += -Math.sin(ang) * e.strafe * .7; my += Math.cos(ang) * e.strafe * .7;
+        const L = Math.hypot(mx, my) || 1, ox = e.x, oy = e.y;
+        moveActor(e, mx / L * SPEED.enemy * sp * dt, my / L * SPEED.enemy * sp * dt);
+        e.moving = Math.hypot(e.x - ox, e.y - oy) > .02;
+        if (!e.moving) e.strafe = -e.strafe;
+        e.walkT += dt * 3;
+      }
+      if (!canShoot || Math.abs(angleDiff(e.aim, ang)) > .3) return;
+      if (e.throwCd <= 0 && d > 60 && d < 195 && (e.kind === 'disruptor' || chance(e.kind === 'leader' ? .5 : .35))) {
+        const lead = t.moving ? 18 : 0;
+        if (enemyThrow(e, t.x + Math.cos(t.aim) * lead, t.y + Math.sin(t.aim) * lead)) return;
+        e.throwCd = rand(2, 4);
+      }
+      // 普通士兵每次只打 1–2 发（点射）；小队长连发。敌人子弹无限，不用换弹
+      if (e.burst <= 0 && e.cd <= 0) { e.burst = e.kind === 'leader' ? 5 + Math.floor(Math.random() * 3) : 1 + (chance(.5) ? 1 : 0); e.burstN = 0; }
+      if (e.burst > 0 && e.fireT <= 0) {
+        const recoil = e.kind === 'leader' ? (e.burstN || 0) * .012 : 0;
+        const spread = (e.kind === 'leader' ? .08 : e.kind === 'disruptor' ? .11 : .09) + recoil + (t.moving ? .05 : 0) + (t.sprinting ? .05 : 0) + (e.status.ammonia > 0 ? .16 : 0) + d / 2600;
+        fireBullet(e, ang + rand(-spread, spread), { speed: 290, dmg: e.kind === 'disruptor' ? 5 : e.kind === 'leader' ? 7 : 6, ammo: 'enemy', color: '#ff9a6a', flash: '#ffd0a0', life: 1 });
+        sound('enemyShot', Math.max(0, 1 - d / 400));
+        noise(e.x, e.y, 200, e.area);
+        e.burst--; e.burstN = (e.burstN || 0) + 1;
+        e.fireT = e.kind === 'leader' ? .1 : e.kind === 'disruptor' ? .32 : .2;
+        if (e.burst <= 0) e.cd = e.kind === 'leader' ? rand(1.1, 1.6) : rand(1.2, 2);
+      }
+    }
+    function separate() {
+      const list = [player, ally, ...enemies].filter(a => a && !a.dead && !a.down && a.hp > 0);
+      for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+        const a = list[i], b = list[j];
+        if (a.area !== b.area) continue;
+        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+        if (d > 0 && d < 9) {
+          const push = (9 - d) / 2, nx = dx / d * push, ny = dy / d * push;
+          if (a.kind !== 'dummy') moveActor(a, -nx, -ny);
+          if (b.kind !== 'dummy') moveActor(b, nx, ny);
+        }
+      }
+    }
+
+    /* ================= 容器、锁、门 ================= */
+    const SEARCH = { supply: .8, cabinet: .9, fridge: .7, reagent: 1.1, medfridge: .9, metals: 1, parts: 1, pipes: .8, dewar: .8, deathbox: 1, footlocker: .8, ammo: .7, crate: .8, wreck: 1, wreckLocked: .9, safe: .7, campLocked: .7, labLocked: .7, pumpLocked: .7, locked: .5, oxygenRack: .4, charcoal: .3, training: .4 };
+    const LABEL = { cabinet: '搜索柜子', fridge: '打开冰箱', reagent: '搜索试剂柜', medfridge: '打开药品冷柜', metals: '搜索金属材料柜', parts: '搜索零件架', pipes: '翻找旧管道', dewar: '打开液氮杜瓦瓶',
+      deathbox: '搜索盒子', supply: '打开补给箱', footlocker: '打开储物箱', ammo: '打开弹药箱', crate: '搜索木箱', wreck: '搜索沉船木箱', wreckLocked: '处理沉船铁箱', oxygenRack: '取氧气罐', charcoal: '捡木炭', training: '搜索训练物资箱' };
+    function containerLabel(c) {
+      if (c.job) return c.job.kind === 'thermite' ? '铝热剂正在熔锁…' : '炸药引信燃烧中 · 快跑！';
+      if (c.search) return '正在搜索…';
+      if (c.locked) return '处理双锁箱（' + (c.name || '保险箱') + '）';
+      return c.name ? '搜索' + c.name : LABEL[c.kind] || '搜索';
+    }
+    function interactables() {
+      const p = player, out = [];
+      for (const c of containers) {
+        if (c.area !== p.area || c.gone || (c.opened && !hasItems(c))) continue;
+        const d = Math.hypot(p.x - c.x, p.y - c.y);
+        if (d < 26 && rayClear(RAof(p), p.x, p.y - 4, c.x, c.y - 4, F.SIGHT)) out.push({ type: 'container', o: c, d, label: containerLabel(c) });
+      }
+      if (p.area === 'land') {
+        for (const dr of run.land.doors) if (!dr.open) {
+          const d = Math.hypot(p.x - (dr.x + dr.w / 2), p.y - (dr.y + dr.h / 2));
+          if (d < 26) out.push({ type: 'door', o: dr, d, label: (p.inv.keys[dr.card] ? '刷卡打开' : '门禁 · 需要') + CARD_NAME[dr.card] });
+        }
+        const dv = world.land.points.dive;
+        if (dist(p, dv) < 26 && !tutorial) out.push({ type: 'dive', o: dv, d: dist(p, dv), label: '下潜到湖底沉船' });
+        if (!tutorial) for (const x of exits) if (dist(p, x) < 36) out.push({ type: 'exit', o: x, d: dist(p, x), label: evac && evac.kind === x.kind ? '直升机接应中' : x.kind === 'paid' ? '上交材料呼叫直升机' : '发射信号弹呼叫直升机' });
+        if (ally && !ally.down && ally.area === 'land' && dist(p, ally) < 24) out.push({ type: 'ally', o: ally, d: dist(p, ally) + 6, label: '查看' + ally.name + '的背包' });
+      } else {
+        const a = world.water.points.ascend;
+        if (dist(p, a) < 30) out.push({ type: 'ascend', o: a, d: dist(p, a), label: '抓住绳子上浮' });
+      }
+      out.sort((a, b) => a.d - b.d);
+      return out[0] || null;
+    }
+    function interact() {
+      if (!running || paused || lockpick) return;
+      if (menu) { closeMenu(); return; }
+      const n = interactables();
+      if (!n) { notice('附近没有可以互动的东西'); return; }
+      if (n.type === 'container') openContainer(n.o);
+      else if (n.type === 'door') openDoor(n.o);
+      else if (n.type === 'dive') diveMenu();
+      else if (n.type === 'ascend') surface();
+      else if (n.type === 'exit') exitMenu(n.o);
+      else if (n.type === 'ally') allyMenu();
+    }
+    function openContainer(c) {
+      if (c.job) { notice(c.job.kind === 'thermite' ? '铝热剂正在熔锁，等它烧完' : '引信在烧！快离开！'); return; }
+      if (c.search) return;
+      if (c.locked) { lockMenu(c); return; }
+      if (!c.searched) {
+        c.search = { t: 0, dur: SEARCH[c.kind] || .8 };
+        if (c.area === 'water') { player.air -= 3; notice('在水下开箱会消耗氧气（−3 秒）'); }
+        sound('rummage');
+        return;
+      }
+      lootMenu(c);
+    }
+    function openDoor(dr) {
+      const has = player.inv.keys[dr.card] || (ally && !ally.down && ally.inv.keys[dr.card] && dist(ally, player) < 60);
+      if (!has) { notice(CARD_NAME[dr.card] + '在' + (dr.card === 'card_lab' ? '实验室' : '泵站') + '巡逻队长身上 · 干掉他、搜他的盒子'); sound('denied'); return; }
+      dr.open = true; dr.openT = 0;
+      gridMark(run.land, dr.x, dr.y, dr.w, dr.h, F.MOVE | F.SHOT | F.SIGHT, false);
+      notice(dr.name + '已解锁');
+      sound('door');
+    }
+    function lockMenu(c) {
+      const inv = player.inv, water = c.area === 'water';
+      openMenu({ kind: 'lock', c }, {
+        title: c.name || '双锁箱', intro: '这个箱子有两道锁。选一种开法：',
+        sections: [{ rows: [
+          { icon: 'lockpick', name: '撬锁', sub: '小游戏：左右移动撬棍，听到“咔哒”时撬动。两道锁都对才能打开，第二道错了会复原。安静，但要花时间。', buttons: [{ id: 'pick', label: '开始撬锁', primary: true }] },
+          { icon: 'thermite', name: '铝热剂 × ' + inv.tools.thermite, sub: '把铝热剂放在锁上，锁会慢慢熔穿（约 5 秒）。声音小，水下也能用。', buttons: [{ id: 'thermite', label: '放铝热剂', disabled: !inv.tools.thermite }] },
+          { icon: 'c4', name: '爆破炸药 × ' + inv.tools.c4, sub: water ? '水下点不着引信。' : '放在锁旁点燃引信，4 秒后爆炸，箱子会被炸出一个洞。巨响会引来敌人，快跑开！', buttons: [{ id: 'c4', label: '放炸药', disabled: !inv.tools.c4 || water }] },
+        ] }],
+        footer: [{ id: 'close', label: '离开' }],
+      });
+    }
+    function lootMenu(c) {
+      const entries = Object.entries(c.items).filter(([, n]) => n > 0);
+      if (!entries.length) { c.opened = true; if (c.kind === 'charcoal') c.gone = true; closeMenu(); return; }
+      const inv = player.inv;
+      openMenu({ kind: 'loot', c }, {
+        title: c.name || (LABEL[c.kind] || '物资').replace(/^(搜索|打开|翻找|处理|取|捡)/, ''),
+        intro: '背包 ' + capText(bagUsed(inv), inv.bagCap, '件') + '（材料、贵重物品、插板、工具）· 胸挂 ' + capText(rigUsed(inv), inv.rigCap) + '（弹药、投掷物、药品）· 背包和胸挂都不限格子，看到就能拿',
+        sections: [{ rows: entries.map(([id, n]) => {
+          const it = D.ITEMS[id] || { name: id, formula: '', cat: 'material' };
+          const room = roomFor(player, id);
+          const where = D.inRig(id) ? '胸挂' : D.bagged(id) ? '背包' : '';
+          return { icon: id, name: it.name + (it.formula ? '  ' + it.formula : ''), sub: (where ? '放进' + where + ' · ' : '') + it.look, count: n, buttons: [{ id: 'take:' + id, label: room <= 0 ? where + '满了' : room < n ? '拿走 ' + room : '拿走', disabled: room <= 0 }] };
+        }) }],
+        footer: [{ id: 'takeall', label: '全部拿走', primary: true }, { id: 'pack', label: '整理背包' }, { id: 'close', label: '离开' }],
+      });
+    }
+    // 背包 = 物品（材料、贵重物品、备用插板、开锁工具、配方卡、氧气罐）；胸挂 = 弹药（30 发一格）、投掷物、药品
+    const STACK = D.CAP.ammoStack;
+    const bagUsed = inv => Object.values(inv.bag).reduce((a, b) => a + b, 0) + inv.plates.length + inv.tools.thermite + inv.tools.c4 + inv.tools.blueprint + inv.tools.oxygen;
+    const rigUsed = inv => D.AMMO_ORDER.reduce((s, t) => s + Math.ceil(inv.ammo[t] / STACK), 0) + Object.values(inv.throws).reduce((a, b) => a + b, 0) + Object.values(inv.meds).reduce((a, b) => a + b, 0);
+    const capText = (used, cap, unit = '格') => cap === Infinity ? used + ' ' + unit : used + ' / ' + cap + ' ' + unit;
+    const bagFree = inv => Math.max(0, inv.bagCap - bagUsed(inv));
+    const rigFree = inv => Math.max(0, inv.rigCap - rigUsed(inv));
+    function roomFor(a, id) {
+      const inv = a.inv, it = D.ITEMS[id];
+      if (!it) return 0;
+      if (it.cat === 'ammo') { const t = id.replace('ammo_', ''), part = (STACK - inv.ammo[t] % STACK) % STACK; return rigFree(inv) * STACK + part; }
+      if (it.cat === 'throwable' || it.cat === 'med') return rigFree(inv);
+      if (it.cat === 'key' || id === 'gasmask') return 99;
+      if (id === 'plate') return bagFree(inv) + (plateSlot(a) ? (a.armor.helmet.length < 1 ? 1 : 0) + (2 - a.armor.vest.length) : 0);
+      return bagFree(inv);
+    }
+    function plateSlot(a) { if (a.armor.helmet.length < 1) return 'helmet'; if (a.armor.vest.length < 2) return 'vest'; return null; }
+    function giveItem(a, id, n) {
+      const inv = a.inv, it = D.ITEMS[id];
+      if (!it) return 0;
+      if (it.cat === 'key') { inv.keys[id] = true; if (a === player) notice('拿到了' + it.name + '！' + (id === 'card_lab' ? '去实验室的危险品储藏室' : '去泵站控制室')); return n; }
+      if (id === 'gasmask') { inv.tools.gasmask += n; return n; }
+      const take = Math.min(n, roomFor(a, id));
+      if (take <= 0) return 0;
+      if (it.cat === 'ammo') { inv.ammo[id.replace('ammo_', '')] += take; return take; }
+      if (it.cat === 'throwable') { inv.throws[id] += take; if (!inv.throws[inv.throwSel]) inv.throwSel = id; return take; }
+      if (it.cat === 'med') { inv.meds[id] += take; return take; }
+      if (it.cat === 'tool') { inv.tools[id] += take; return take; }
+      let got = 0;
+      for (let k = 0; k < take; k++) {
+        if (id === 'plate') { const slot = plateSlot(a); if (slot) { a.armor[slot].push(D.PLATE_MAX); got++; if (a === player) notice('凯夫拉插板已插进' + (slot === 'helmet' ? '头盔' : '护甲')); continue; } }
+        if (bagFree(inv) <= 0) break;
+        if (id === 'plate') inv.plates.push(D.PLATE_MAX); else inv.bag[id] = (inv.bag[id] || 0) + 1;
+        got++;
+      }
+      return got;
+    }
+    function takeFrom(c, id, all) {
+      const n = c.items[id] || 0;
+      if (!n) return 0;
+      const got = giveItem(player, id, n);
+      c.items[id] -= got;
+      if (c.items[id] <= 0) delete c.items[id];
+      if (got && c.tutorial) tut.flags.looted = true;
+      if (got) sound('pickup');
+      if (got < n && !all) notice((D.inRig(id) ? '胸挂' : '背包') + '满了 · 按 B 整理，或者先撤离');
+      return got;
+    }
+    function startLockpick(c) {
+      lockpick = { c, pin: 0, pos: .5, targets: [rand(.12, .88), rand(.12, .88)], set: [false, false], inZone: false, clicked: false, shake: 0, flash: 0, msg: '', msgT: 0, openT: -1, resetT: 0 };
+      sound('pickstart');
+    }
+    function lockpickSet() {
+      const L = lockpick;
+      if (!L || L.openT >= 0 || L.resetT > 0) return;
+      if (Math.abs(L.pos - L.targets[L.pin]) < .05) {
+        L.set[L.pin] = true; L.flash = .4; sound('pinset');
+        if (L.pin === 0) { L.pin = 1; L.msg = '第一道锁撬开了！继续找第二道'; L.msgT = 1.6; L.targets[1] = rand(.12, .88); L.clicked = false; }
+        else { L.openT = 0; L.msg = '两道锁都开了！'; L.msgT = 1.4; sound('unlock'); }
+      } else if (L.pin === 1) {
+        L.set = [false, false]; L.pin = 0; L.resetT = .6; L.shake = .5; L.targets = [rand(.12, .88), rand(.12, .88)]; L.clicked = false;
+        L.msg = '第二道没撬对，锁复原了！从第一道重来'; L.msgT = 2; sound('lockreset');
+      } else { L.shake = .3; L.msg = '位置不对，没撬动'; L.msgT = 1.2; sound('pickmiss'); }
+    }
+    function updateLockpick(dt) {
+      const L = lockpick, c = L.c;
+      if (dist(player, c) > 32) { lockpick = null; notice('撬锁中断'); return; }
+      L.shake = Math.max(0, L.shake - dt); L.flash = Math.max(0, L.flash - dt); L.msgT -= dt; L.resetT = Math.max(0, L.resetT - dt);
+      if (L.openT >= 0) {
+        L.openT += dt;
+        if (L.openT > .7) { lockpick = null; c.locked = false; c.lock = 'picked'; if (c.tutorial) tut.flags.picked = true; notice('箱子打开了 · 按 E 搜索'); }
+        return;
+      }
+      const dir = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+      if (dir) L.pos = clamp(L.pos + dir * dt * .42, 0, 1);
+      const inZone = Math.abs(L.pos - L.targets[L.pin]) < .05;
+      if (inZone && !L.inZone) { sound('click'); L.clicked = true; L.flash = .2; }
+      L.inZone = inZone;
+    }
+    function useThermite(c) {
+      const inv = player.inv;
+      if (!inv.tools.thermite) return;
+      inv.tools.thermite--;
+      c.job = { kind: 'thermite', t: 0, dur: 5 };
+      noise(c.x, c.y, 90, c.area);
+      notice('铝热剂点燃了：2Al + Fe₂O₃ → 2Fe + Al₂O₃，锁正在熔化…');
+      sound('thermite');
+    }
+    function useC4(c) {
+      const inv = player.inv;
+      if (!inv.tools.c4 || c.area === 'water') return;
+      inv.tools.c4--;
+      c.job = { kind: 'c4', t: 0, dur: 4, beep: 0 };
+      notice('引信点燃！4 秒后爆炸，快跑开！');
+      sound('fuse');
+    }
+    function updateJobs(dt) {
+      for (const c of containers) {
+        const j = c.job;
+        if (!j) continue;
+        j.t += dt;
+        const lx = c.x, ly = c.y - 8;
+        if (j.kind === 'thermite') {
+          const k = j.t / j.dur;
+          for (let n = 0; n < 4; n++) particle(lx + rand(-2, 2), ly, { vx: rand(-90, 90), vy: rand(-110, -10), life: rand(.15, .4), size: 1.5, color: chance(.5) ? '#ffffff' : '#ffe070', glow: true, g: 220, area: c.area });
+          if (k > .3 && chance(dt * 8)) particle(lx + rand(-3, 3), ly + 3, { vy: 10, life: .9, size: 2, color: '#ff8a20', glow: true, g: 120, area: c.area, drip: true });
+          if (c.area === 'water' && chance(dt * 10)) particle(lx, ly - 4, { vy: -26, vx: rand(-6, 6), life: 1.2, size: 2, color: '#e8f8ff', area: 'water', bubble: true });
+          if (j.t >= j.dur) { c.job = null; c.locked = false; c.lock = 'melted'; scorches.push({ x: c.x, y: c.y + 2, r: 7, area: c.area }); notice('锁被熔穿了 · 按 E 搜索'); sound('unlock'); }
+        } else if (j.kind === 'c4') {
+          j.beep -= dt;
+          if (j.beep <= 0) { j.beep = Math.max(.12, .6 * (1 - j.t / j.dur)); sound('beep'); }
+          if (chance(dt * 30)) particle(lx + 8, ly - 2, { vx: rand(-30, 30), vy: rand(-40, -5), life: .2, size: 1.5, color: '#ffd060', glow: true, area: c.area });
+          if (j.t >= j.dur) {
+            c.job = null; c.locked = false; c.lock = 'blasted';
+            explosion(c.x, c.y - 2, 58, 85, c.area, player);
+            for (let n = 0; n < 16; n++) particle(c.x, c.y - 8, { vx: rand(-110, 110), vy: rand(-150, -40), life: rand(.5, 1), size: 2, color: chance(.5) ? '#8a6440' : '#5a4028', g: 340, area: c.area });
+            notice('箱子被炸开一个洞 · 东西还在里面，按 E 拿');
+          }
+        }
+      }
+    }
+    function updateDoors(dt) { for (const d of run.land.doors) if (d.open) d.openT = Math.min(1, d.openT + dt * 2); }
+
+    /* ================= 菜单 ================= */
+    function openMenu(state, spec) { menu = state; wheel = null; keys.clear(); mouse.down = false; touch = { x: 0, y: 0 }; hooks.menu && hooks.menu(spec); }
+    // 子弹轮盘（按住右键）
+    const WHEEL = [{ t: 'normal', a: -Math.PI / 2 }, { t: 'incendiary', a: Math.PI / 6 }, { t: 'freeze', a: Math.PI * 5 / 6 }];
+    function wheelUpdate() {
+      const dx = mouse.sx - wheel.x, dy = mouse.sy - wheel.y;
+      if (Math.hypot(dx, dy) < 16 * (cam.ui || 1)) { wheel.sel = null; return; }
+      const ang = Math.atan2(dy, dx);
+      wheel.sel = WHEEL.slice().sort((p, q) => Math.abs(angleDiff(ang, p.a)) - Math.abs(angleDiff(ang, q.a)))[0].t;
+    }
+    function wheelClose() {
+      const w = wheel, inv = player.inv;
+      wheel = null;
+      if (!w || menu) return;
+      if (!w.sel) { if (time - w.t0 < .3) cycleAmmo(); return; }
+      if (inv.ammo[w.sel] <= 0 && !inMag(inv, w.sel)) { notice('没有' + D.AMMO[w.sel].name + '了'); sound('denied'); return; }
+      if (switchAmmo(player, w.sel)) notice('换成 ' + D.AMMO[w.sel].name + ' 弹匣 · 旧子弹回到胸挂');
+      else notice('当前弹种：' + D.AMMO[w.sel].name + '（R 一键换弹会补满这种子弹）');
+    }
+    // 弹匣面板（Tab / 中键+左键）：查看弹匣顺序、拆分子弹装填混装弹匣、退出子弹
+    function unloadMenu() { magMenu(); }
+    function magMenu() {
+      if (lockpick) return;
+      if (player.area === 'water') { notice('水下不能整理弹匣'); return; }
+      const inv = player.inv, space = MAG - inv.rounds.length;
+      let pos = 1;
+      const magRows = magRuns(inv).map(r => { const row = { icon: D.AMMO[r.t].item, name: '第 ' + pos + (r.n > 1 ? '–' + (pos + r.n - 1) : '') + ' 发 · ' + D.AMMO[r.t].name, sub: pos === 1 ? '最上面：下一枪先打出这一段' : '', count: r.n }; pos += r.n; return row; });
+      if (space > 0) magRows.push({ name: '空位 ' + space + ' 发', sub: '在下面把子弹拆分出来装进去', count: space });
+      const loadRows = D.AMMO_ORDER.filter(t => inv.ammo[t] > 0).map(t => {
+        const max = Math.min(space, inv.ammo[t]);
+        return { icon: D.AMMO[t].item, name: D.AMMO[t].name + ' · 胸挂里 ' + inv.ammo[t] + ' 发', sub: max ? '拖动滑条拆分出要装的数量，压到弹匣最上面' : '弹匣满了，先退出一些',
+          input: max ? { id: 'ld_' + t, type: 'range', min: 1, max, value: Math.min(max, 10), unit: '发' } : null, buttons: [{ id: 'mag:load:' + t, label: '拆分装填', primary: true, withInput: 'ld_' + t, disabled: !max }] };
+      });
+      const secs = [
+        { title: '弹匣 ' + inv.rounds.length + ' / ' + MAG + '（从上往下）', rows: magRows.length ? magRows : [{ name: '弹匣是空的' }] },
+        { title: '拆分子弹并装进弹匣', rows: loadRows.length ? loadRows : [{ name: '胸挂里没有备用子弹' }] },
+      ];
+      if (inv.rounds.length) secs.push({ title: '退出子弹（从最上面开始退，回到胸挂）', rows: [{ icon: D.AMMO[inv.magType].item, name: '退出多少发', input: { id: 'ul_n', type: 'range', min: 1, max: inv.rounds.length, value: Math.min(10, inv.rounds.length), unit: '发' }, buttons: [{ id: 'mag:unload', label: '退出', withInput: 'ul_n' }, { id: 'mag:unloadall', label: '全部退出' }] }] });
+      openMenu({ kind: 'mag' }, {
+        title: '弹匣（Tab）',
+        intro: '子弹一发一发压进弹匣：最后装进去的最先打出去。想混装，就先把一种子弹拆分出想要的数量装进去，再装另一种。R 一键换弹：用当前选中的子弹把弹匣补满。长按 R 或右键：换子弹种类（换一个新弹匣，旧弹匣的子弹回到胸挂）。',
+        sections: secs,
+        footer: [{ id: 'close', label: '完成', primary: true }],
+      });
+    }
+    function drawWheel() {
+      const d = cam.ui || 1, R = 64 * d, inv = player.inv;
+      ctx.fillStyle = 'rgba(8,14,10,.72)'; ctx.beginPath(); ctx.arc(wheel.x, wheel.y, R + 30 * d, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(200,210,180,.35)'; ctx.lineWidth = 1.5 * d; ctx.beginPath(); ctx.arc(wheel.x, wheel.y, 16 * d, 0, TAU); ctx.stroke();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const o of WHEEL) {
+        const A = D.AMMO[o.t], x = wheel.x + Math.cos(o.a) * R, y = wheel.y + Math.sin(o.a) * R, on = wheel.sel === o.t;
+        const n = inv.ammo[o.t] + inMag(inv, o.t);
+        ctx.globalAlpha = n ? 1 : .45;
+        ctx.fillStyle = on ? A.color : 'rgba(20,28,22,.95)'; ctx.beginPath(); ctx.arc(x, y, (on ? 30 : 26) * d, 0, TAU); ctx.fill();
+        ctx.strokeStyle = A.color; ctx.lineWidth = (on ? 3 : 2) * d; ctx.stroke();
+        ctx.fillStyle = on ? '#141210' : A.color; ctx.font = '700 ' + 13 * d + 'px "Microsoft YaHei",sans-serif'; ctx.fillText(A.name, x, y - 6 * d);
+        ctx.font = '700 ' + 12 * d + 'px "Courier New",monospace'; ctx.fillText(n + ' 发', x, y + 9 * d);
+        ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = '#d8dcc8'; ctx.font = 11 * d + 'px "Microsoft YaHei",sans-serif'; ctx.fillText(wheel.byKey ? '移到子弹上松开 R（换整个弹匣）' : '移到子弹上松开右键（换整个弹匣）', wheel.x, wheel.y + R + 22 * d);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    }
+    function closeMenu() { menu = null; keys.clear(); mouse.down = false; hooks.closeMenu && hooks.closeMenu(); }
+    function packMenu() {
+      const inv = player.inv;
+      const rows = Object.entries(inv.bag).filter(([, n]) => n > 0).map(([id, n]) => ({ icon: id, name: D.ITEMS[id].name + '  ' + D.ITEMS[id].formula, sub: '估值 ' + D.ITEMS[id].value + ' / 件', count: n, buttons: [{ id: 'drop:' + id, label: '放下 1 件' }] }));
+      for (const k of ['thermite', 'c4', 'blueprint', 'oxygen']) if (inv.tools[k]) rows.push({ icon: k, name: D.ITEMS[k].name, sub: D.EFFECT[k], count: inv.tools[k], buttons: [{ id: 'droptool:' + k, label: '放下 1 件' }] });
+      inv.plates.forEach((v, i) => rows.push({ icon: 'plate', name: '备用凯夫拉插板', sub: '护甲值 ' + Math.round(v), count: 1, buttons: [{ id: 'insert:' + i + ':helmet', label: '换到头盔', disabled: false }, { id: 'insert:' + i + ':vest', label: '换到护甲' }, { id: 'dropplate:' + i, label: '放下' }] }));
+      const armorRow = part => ({ icon: 'plate', name: (part === 'helmet' ? '头盔' : '护甲') + '插板', sub: player.armor[part].length ? player.armor[part].map(v => '护甲值 ' + Math.round(v)).join(' · ') : '空（可以插入备用插板）', count: player.armor[part].length });
+      const rig = [
+        ...D.AMMO_ORDER.filter(t => inv.ammo[t] || t === inv.magType).map(t => ({ icon: D.AMMO[t].item, name: D.AMMO[t].name, sub: (t === inv.magType ? '枪里弹匣 ' + inv.mag + ' 发（不占格）· ' : '') + '胸挂里 ' + inv.ammo[t] + ' 发，占 ' + Math.ceil(inv.ammo[t] / STACK) + ' 格', count: inv.ammo[t], buttons: inv.ammo[t] ? [{ id: 'droprig:ammo_' + t, label: '放下 30 发' }] : [] })),
+        ...D.THROW_ORDER.filter(t => inv.throws[t]).map(t => ({ icon: t, name: D.ITEMS[t].name, sub: D.EFFECT[t], count: inv.throws[t], buttons: [{ id: 'droprig:' + t, label: '放下 1 个' }] })),
+        ...D.MED_ORDER.filter(m => inv.meds[m]).map(m => ({ icon: m, name: D.ITEMS[m].name + '（按 ' + D.MEDS[m].key + '）', sub: D.MEDS[m].effect, count: inv.meds[m], buttons: [{ id: 'droprig:' + m, label: '放下 1 个' }] })),
+      ];
+      const worn = [
+        ...(inv.tools.gasmask ? [{ icon: 'gasmask', name: '防毒面具（戴着，不占格）', sub: D.EFFECT.gasmask, count: inv.tools.gasmask }] : []),
+        ...Object.entries(inv.keys).filter(([, v]) => v).map(([k]) => ({ icon: k, name: D.ITEMS[k].name + '（口袋，不占格）', sub: D.ITEMS[k].life, count: 1 })),
+      ];
+      openMenu({ kind: 'pack' }, {
+        title: '我的背包', intro: '背包 ' + capText(bagUsed(inv), inv.bagCap, '件') + '（专门装物品）· 胸挂 ' + capText(rigUsed(inv), inv.rigCap) + '（弹药、投掷物、药品）· 都不限格子 · 放下的东西会留在地上的盒子里',
+        sections: [{ title: '背包 · ' + capText(bagUsed(inv), inv.bagCap, '件'), rows: rows.length ? rows : [{ name: '背包是空的', sub: '去搜箱子、打倒士兵吧' }] }, { title: '胸挂 · ' + capText(rigUsed(inv), inv.rigCap), rows: rig }, { title: '防护', rows: [armorRow('helmet'), armorRow('vest')] }, { title: '身上', rows: worn }],
+        footer: [{ id: 'craftmenu', label: '便携合成台（F）' }, { id: 'close', label: '完成', primary: true }],
+      });
+    }
+    function allyMenu() {
+      if (!ally || ally.down) return;
+      const a = ally, ai = a.inv, pi = player.inv;
+      const give = (label, id, n, has) => ({ id, label, disabled: !has });
+      openMenu({ kind: 'ally' }, {
+        title: a.name + '的背包', intro: '生命 ' + Math.ceil(a.hp) + ' / 100 · ' + (a.follow ? '跟随中' : '原地待命') + ' · 头盔插板 ' + armorSum(a, 'helmet') + ' · 护甲插板 ' + armorSum(a, 'vest') + ' · 他的背包 ' + bagUsed(ai) + '/' + ai.bagCap + ' · 胸挂 ' + rigUsed(ai) + '/' + ai.rigCap,
+        sections: [
+          { title: '弹药（点“让他用”可以指定他打哪种子弹）', rows: D.AMMO_ORDER.map(t => ({ icon: D.AMMO[t].item, name: D.AMMO[t].name + (ai.ammoType === t ? '（正在用）' : ''), sub: '他：' + (ai.ammo[t] + inMag(ai, t)) + ' 发 · 你：' + pi.ammo[t] + ' 发备用',
+            buttons: [give('给他 30 发', 'give:ammo:' + t, 30, pi.ammo[t] > 0 && roomFor(a, D.AMMO[t].item) > 0), { id: 'use:' + t, label: '让他用', disabled: ai.ammoType === t || (ai.ammo[t] <= 0 && !inMag(ai, t)) }] })) },
+          { title: '投掷物', rows: D.THROW_ORDER.filter(t => ai.throws[t] || pi.throws[t]).map(t => ({ icon: t, name: D.ITEMS[t].name, sub: '他：' + ai.throws[t] + ' · 你：' + pi.throws[t], buttons: [give('给他 1 个', 'give:throw:' + t, 1, pi.throws[t] > 0 && rigFree(ai) > 0)] })) },
+          { title: '医疗与补给', rows: D.MED_ORDER.filter(m => ai.meds[m] || pi.meds[m]).map(m => ({ icon: m, name: D.ITEMS[m].name, sub: '他：' + ai.meds[m] + ' · 你：' + pi.meds[m], buttons: [give('给他 1 个', 'give:med:' + m, 1, pi.meds[m] > 0 && rigFree(ai) > 0)] })) },
+          { title: '凯夫拉插板', rows: [{ icon: 'plate', name: '头盔 ' + a.armor.helmet.map(Math.round).join('/') + ' · 护甲 ' + a.armor.vest.map(Math.round).join('/'), sub: '你有 ' + pi.plates.length + ' 块备用插板', buttons: [give('给他 1 块', 'give:plate', 1, pi.plates.length > 0 && !!plateSlot(a))] }] },
+          { title: '他背着的战利品', rows: Object.entries(ai.bag).filter(([, n]) => n).map(([id, n]) => ({ icon: id, name: D.ITEMS[id].name + '  ' + D.ITEMS[id].formula, count: n, buttons: [{ id: 'takeback:' + id, label: '拿回 1 件', disabled: bagFree(pi) <= 0 }] })).concat(Object.keys(ai.bag).length ? [] : [{ name: '还没有战利品', sub: '你背包满了时，可以把东西交给他背' }]) },
+          { title: '让他帮你背东西', rows: Object.entries(pi.bag).filter(([, n]) => n).map(([id, n]) => ({ icon: id, name: D.ITEMS[id].name, count: n, buttons: [{ id: 'handover:' + id, label: '交给他 1 件', disabled: bagFree(ai) <= 0 }] })) },
+        ],
+        footer: [{ id: 'allyfollow', label: a.follow ? '让他原地待命' : '让他跟随' }, { id: 'close', label: '完成', primary: true }],
+      });
+    }
+    const armorSum = (a, part) => Math.round(a.armor[part].reduce((s, v) => s + v, 0));
+    function exitMenu(x) {
+      if (evac) { notice(evac.remaining > 0 ? '直升机接应中 · ' + Math.ceil(evac.remaining) + ' 秒后到达' : '直升机到了 · 进入接应区登机'); return; }
+      if (x.kind === 'flare') {
+        openMenu({ kind: 'flare' }, { title: '信号弹撤离点', intro: '发射 1 枚信号弹，直升机 20 秒后到达。信号弹很显眼，会引来附近的敌人。', sections: [], footer: [{ id: 'flare', label: '发射信号弹 · 剩 ' + player.inv.flare, disabled: player.inv.flare < 1 || LIMIT - elapsed < 20, primary: true }, { id: 'close', label: '离开' }] });
+      } else paymentMenu({});
+    }
+    function paymentMenu(sel) {
+      const bag = combinedBag(), v = D.valueOf(sel);
+      openMenu({ kind: 'pay', sel }, {
+        title: '材料撤离点', intro: '上交估值 ≥ ' + FEE + ' 的材料，直升机 30 秒后到达。已选估值：' + v + ' / ' + FEE,
+        sections: [{ rows: Object.entries(bag).filter(([, n]) => n > 0).map(([id, n]) => ({ icon: id, name: D.ITEMS[id].name + '  单价 ' + D.ITEMS[id].value, sub: '已选 ' + (sel[id] || 0) + ' / ' + n, count: n, buttons: [{ id: 'pay:' + id, label: '加 1 件', disabled: (sel[id] || 0) >= n }] })) }],
+        footer: [{ id: 'paygo', label: '上交并呼叫 · 30 秒', disabled: v < FEE || LIMIT - elapsed < 30, primary: true }, { id: 'payreset', label: '清空选择' }, { id: 'close', label: '离开' }],
+      });
+    }
+    function combinedBag() {
+      const out = { ...player.inv.bag };
+      if (ally && !ally.down && dist(ally, player) < 60) for (const [k, n] of Object.entries(ally.inv.bag)) out[k] = (out[k] || 0) + n;
+      return out;
+    }
+    function diveMenu() {
+      const inv = player.inv;
+      const tank = inv.tankAir > 0 ? Math.ceil(inv.tankAir) : inv.tools.oxygen > 0 ? 120 : 0;
+      openMenu({ kind: 'dive' }, {
+        title: '码头 · 下潜点', intro: '湖底有一艘沉船，箱子里可能有金币和稀有药品。水下没有敌人，但开箱会消耗氧气。' + (ally && !ally.down ? ' 林栎会在码头等你。' : ''),
+        sections: [{ rows: [
+          { icon: 'oxygen', name: '背氧气罐下潜', sub: tank ? '可以待 ' + tank + ' 秒（氧气罐 × ' + inv.tools.oxygen + (inv.tankAir > 0 ? '，当前气瓶剩 ' + Math.ceil(inv.tankAir) + ' 秒' : '') + '）' : '没有氧气罐：去潜水小屋的架子上拿，或在工作台用双氧水充氧', buttons: [{ id: 'dive:tank', label: '下潜', disabled: !tank, primary: true }] },
+          { icon: 'breath', name: '憋气下潜', sub: '不带氧气罐也能下水，但只能待 30 秒左右。', buttons: [{ id: 'dive:breath', label: '憋一口气下去' }] },
+        ] }],
+        footer: [{ id: 'close', label: '离开' }],
+      });
+    }
+    function dive(withTank) {
+      const inv = player.inv;
+      if (withTank) {
+        if (inv.tankAir <= 0) { if (!inv.tools.oxygen) return; inv.tools.oxygen--; inv.tankAir = 120; }
+        player.air = inv.tankAir; player.airMax = 120; player.onTank = true;
+      } else { player.air = 30; player.airMax = 30; player.onTank = false; }
+      player.area = 'water';
+      const s = world.water.points.spawn;
+      player.x = s.x; player.y = s.y; player.roll = null; player.status.burn = 0;
+      for (const b of bullets.slice()) if (b.owner === player) bullets.splice(bullets.indexOf(b), 1);
+      cam.snap = true;
+      notice(withTank ? '背着氧气罐下潜 · 可以待 ' + Math.ceil(player.air) + ' 秒' : '憋气下潜 · 只有 30 秒，抓紧！');
+      sound('splash');
+    }
+    function surface() {
+      player.area = 'land';
+      const d = world.land.points.dive;
+      player.x = d.x - 14; player.y = d.y; cam.snap = true;
+      if (player.onTank) player.inv.tankAir = Math.max(0, player.air);
+      player.onTank = false;
+      notice(player.inv.tankAir > 0 ? '上浮了 · 气瓶还剩 ' + Math.ceil(player.inv.tankAir) + ' 秒' : '上浮了 · 呼——');
+      sound('splash');
+    }
+    function callEvac(kind, sel) {
+      const zone = exits.find(e => e.kind === kind), wait = kind === 'paid' ? 30 : 20;
+      if (evac || !zone || dist(player, zone) > 40 || LIMIT - elapsed < wait) { notice('现在无法呼叫接应'); return; }
+      if (kind === 'flare') { if (!player.inv.flare) return; player.inv.flare--; noise(zone.x, zone.y, 300); for (let i = 0; i < 30; i++) particle(zone.x - 20, zone.y - 20, { vx: rand(-20, 20), vy: rand(-160, -60), life: 1.4, size: 3, color: '#ff5a5a', glow: true, area: 'land', g: 40 }); }
+      else {
+        const bag = combinedBag();
+        if (D.valueOf(sel) < FEE || Object.entries(sel).some(([k, n]) => n > (bag[k] || 0))) return;
+        for (const [k, n] of Object.entries(sel)) {
+          const own = Math.min(player.inv.bag[k] || 0, n);
+          player.inv.bag[k] -= own; if (!player.inv.bag[k]) delete player.inv.bag[k];
+          if (n - own > 0 && ally) { ally.inv.bag[k] -= n - own; if (!ally.inv.bag[k]) delete ally.inv.bag[k]; }
+        }
+      }
+      evac = { kind, remaining: wait, readyAt: elapsed + wait, arrived: false };
+      closeMenu();
+      notice('直升机已出发 · ' + wait + ' 秒后到达');
+      sound('radio');
+    }
+    function updateEvac() {
+      if (!evac) return;
+      evac.remaining = Math.max(0, evac.readyAt - elapsed);
+      const zone = exits.find(x => x.kind === evac.kind);
+      if (evac.remaining === 0 && !evac.arrived) { evac.arrived = true; notice('直升机到了 · 回到接应区登机'); sound('heli'); }
+      if (evac.arrived && player.area === 'land' && dist(player, zone) <= 36) finish(true, '直升机撤离成功');
+    }
+
+    /* ================= 动作入口 ================= */
+    function action(id) {
+      if (!running) return;
+      if (id === 'retire') { finish(false, tutorial ? '退出训练' : '主动返回基地'); return; }
+      if (id === 'close') { closeMenu(); return; }
+      if (paused) return;
+      if (id === 'interact') { interact(); return; }
+      if (id === 'fire') { const t = enemies.filter(e => !e.dead && e.area === player.area && canSee(player, e, 220)).sort((a, b) => dist(a, player) - dist(b, player))[0]; if (t) player.aim = Math.atan2(t.y - player.y, t.x - player.x); tryFire(player); return; }
+      if (id === 'reload') { startReload(player); return; }
+      if (id === 'ammo') { cycleAmmo(); return; }
+      if (id === 'throw') { doThrow(); return; }
+      if (id === 'cyclethrow') { cycleThrow(); return; }
+      if (id === 'roll') { startRoll(); return; }
+      if (id === 'pack') { packMenu(); return; }
+      if (id === 'ally') { if (ally && !ally.down && dist(ally, player) < 60 && ally.area === player.area) allyMenu(); else notice(ally ? (ally.down ? '林栎已经倒下了' : '离林栎太远了') : '这次没有带队友'); return; }
+      if (id === 'allyfollow') { if (ally && !ally.down) { ally.follow = !ally.follow; ally.hold = ally.follow ? null : { x: ally.x, y: ally.y }; notice(ally.follow ? '林栎：跟上你了' : '林栎：我在这里守着'); if (menu && menu.kind === 'ally') allyMenu(); } return; }
+      if (id.startsWith('med:')) { useMed(player, id.slice(4)); return; }
+      if (id === 'bandage:cancel') { cancelBandage('取消包扎'); return; }
+      if (id.startsWith('throwmode:')) { startThrowMode(id.slice(10)); return; }
+      if (id === 'throwmode:cancel') { throwMode = null; return; }
+      if (id === 'craftmenu') { craftMenu(); return; }
+      if (id === 'unload') { unloadMenu(); return; }
+      const m = menu;
+      if (!m) return;
+      if (m.kind === 'mag') {
+        const inv = player.inv;
+        if (id.startsWith('mag:load:')) {
+          const [, , t, v] = id.split(':'), n = D.AMMO[t] ? loadRounds(inv, t, Number(v) || 0) : 0;
+          if (n) { player.reloadT = 0; inv.swap = false; sound('reload'); notice('拆分出 ' + n + ' 发' + D.AMMO[t].name + '，压进弹匣最上面'); }
+        } else if (id.startsWith('mag:unload')) {
+          const got = unloadRounds(inv, id === 'mag:unloadall' ? 1e9 : Number(id.split(':')[2]) || 0), txt = Object.entries(got).map(([t, n]) => n + ' 发' + D.AMMO[t].name).join('、');
+          if (txt) { player.reloadT = 0; inv.swap = false; sound('unload'); notice('退出 ' + txt + '，放回胸挂'); }
+        } else return;
+        magMenu();
+        return;
+      }
+      if (m.kind === 'craft') {
+        if (!id.startsWith('craft:')) return;
+        const r = D.RECIPE[id.slice(6)];
+        if (!r) return;
+        if (!recipeReady(r)) { craftMenu(); return; }
+        if (needsQuiz(r)) { fieldWrong[r.id] = 0; craftQuiz(r); } else startCraft(r);
+        return;
+      }
+      if (m.kind === 'craftq') {
+        const r = m.r;
+        if (id === 'newq') { fieldEx[r.id] = null; fieldWrong[r.id] = 0; craftQuiz(r); return; }
+        if (!id.startsWith('ans:' + r.id)) return;
+        const val = id.slice(('ans:' + r.id + ':').length);
+        if (checkFieldAnswer(r, val)) {
+          mastery[r.id] = (mastery[r.id] || 0) + 1;
+          hooks.answered && hooks.answered(r.id);
+          fieldEx[r.id] = null; fieldWrong[r.id] = 0;
+          sound('correct');
+          if (!recipeReady(r)) { notice('答对了！但材料已经不够了'); closeMenu(); return; }
+          startCraft(r);
+        } else {
+          fieldWrong[r.id] = (fieldWrong[r.id] || 0) + 1;
+          sound('wrong');
+          craftQuiz(r, '✘ 不对，再想想。' + (fieldWrong[r.id] >= 2 ? '下面给出了解题步骤。' : '') + ' ', fieldWrong[r.id] >= 2);
+        }
+        return;
+      }
+      if (m.kind === 'lock') {
+        const c = m.c;
+        closeMenu();
+        if (dist(player, c) > 34) return;
+        if (id === 'pick') startLockpick(c);
+        else if (id === 'thermite') useThermite(c);
+        else if (id === 'c4') useC4(c);
+        return;
+      }
+      if (m.kind === 'loot') {
+        const c = m.c;
+        if (dist(player, c) > 34) { closeMenu(); return; }
+        if (id === 'takeall') { for (const k of Object.keys(c.items)) takeFrom(c, k, true); if (hasItems(c)) notice('背包或胸挂满了，有些东西没拿走 · 按 B 整理'); }
+        else if (id.startsWith('take:')) takeFrom(c, id.slice(5));
+        else if (id === 'pack') { packMenu(); return; }
+        if (!hasItems(c)) { c.opened = true; if (c.kind === 'charcoal') c.gone = true; closeMenu(); notice('箱子搜空了'); }
+        else lootMenu(c);
+        return;
+      }
+      if (m.kind === 'pack') {
+        const inv = player.inv;
+        if (id.startsWith('drop:')) {
+          const k = id.slice(5);
+          if (inv.bag[k] > 0) { inv.bag[k]--; if (!inv.bag[k]) delete inv.bag[k]; dropToGround(k); }
+        } else if (id.startsWith('insert:')) {
+          const [, i, part] = id.split(':'), v = inv.plates[+i];
+          if (v == null) return;
+          const slots = player.armor[part], max = part === 'helmet' ? 1 : 2;
+          inv.plates.splice(+i, 1);
+          if (slots.length < max) slots.push(v);
+          else { let w = 0; slots.forEach((s, k) => { if (s < slots[w]) w = k; }); inv.plates.push(slots[w]); slots[w] = v; }
+          notice('插板已换到' + (part === 'helmet' ? '头盔' : '护甲'));
+        } else if (id.startsWith('dropplate:')) { const v = inv.plates.splice(+id.split(':')[1], 1)[0]; if (v != null) dropToGround('plate'); }
+        else if (id.startsWith('droptool:')) { const k = id.slice(9); if (inv.tools[k] > 0) { inv.tools[k]--; dropToGround(k); } }
+        else if (id.startsWith('droprig:')) {
+          const k = id.slice(8), it = D.ITEMS[k];
+          if (it?.cat === 'ammo') { const t = k.replace('ammo_', ''), n = Math.min(STACK, inv.ammo[t]); if (n > 0) { inv.ammo[t] -= n; dropToGround(k, n); } }
+          else if (it?.cat === 'throwable' && inv.throws[k] > 0) { inv.throws[k]--; dropToGround(k); }
+          else if (it?.cat === 'med' && inv.meds[k] > 0) { inv.meds[k]--; dropToGround(k); }
+        }
+        packMenu();
+        return;
+      }
+      if (m.kind === 'ally') {
+        const ai = ally.inv, pi = player.inv;
+        if (id.startsWith('give:ammo:')) { const t = id.split(':')[2], n = Math.min(30, pi.ammo[t], roomFor(ally, D.AMMO[t].item)); if (n > 0) { pi.ammo[t] -= n; ai.ammo[t] += n; ally.bubble = { text: '谢了，' + D.AMMO[t].name + '收到', t: 1.4 }; } else notice('林栎的胸挂满了'); }
+        else if (id.startsWith('give:throw:')) { const t = id.split(':')[2]; if (pi.throws[t] > 0 && rigFree(ai) > 0) { pi.throws[t]--; ai.throws[t]++; ally.bubble = { text: D.ITEMS[t].name + '收到', t: 1.4 }; } }
+        else if (id.startsWith('give:med:')) { const t = id.split(':')[2]; if (pi.meds[t] > 0 && rigFree(ai) > 0) { pi.meds[t]--; ai.meds[t]++; } }
+        else if (id === 'give:plate') { if (pi.plates.length && plateSlot(ally)) { const v = pi.plates.pop(); ally.armor[plateSlot(ally)].push(v); } }
+        else if (id.startsWith('use:')) { switchAmmo(ally, id.slice(4)); ally.bubble = { text: '换' + D.AMMO[ai.ammoType].name + '！', t: 1.4 }; }
+        else if (id.startsWith('takeback:')) { const k = id.slice(9); if (ai.bag[k] > 0 && bagFree(pi) > 0) { ai.bag[k]--; if (!ai.bag[k]) delete ai.bag[k]; pi.bag[k] = (pi.bag[k] || 0) + 1; } }
+        else if (id.startsWith('handover:')) { const k = id.slice(9); if (pi.bag[k] > 0 && bagFree(ai) > 0) { pi.bag[k]--; if (!pi.bag[k]) delete pi.bag[k]; ai.bag[k] = (ai.bag[k] || 0) + 1; } }
+        allyMenu();
+        return;
+      }
+      if (m.kind === 'flare' && id === 'flare') { callEvac('flare'); return; }
+      if (m.kind === 'pay') {
+        if (id === 'paygo') { callEvac('paid', m.sel); return; }
+        if (id === 'payreset') { paymentMenu({}); return; }
+        if (id.startsWith('pay:')) { const k = id.slice(4), sel = { ...m.sel }; sel[k] = Math.min(combinedBag()[k] || 0, (sel[k] || 0) + 1); paymentMenu(sel); }
+        return;
+      }
+      if (m.kind === 'dive') { closeMenu(); if (id === 'dive:tank') dive(true); if (id === 'dive:breath') dive(false); }
+    }
+    function dropToGround(id, n = 1) {
+      let pile = containers.find(c => c.dropped && c.area === player.area && !c.gone && dist(c, player) < 14);
+      if (!pile) pile = makeContainer({ kind: 'deathbox', x: Math.round(player.x), y: Math.round(player.y + 3), area: player.area, name: '放下的物资', dropped: true }, {});
+      pile.items[id] = (pile.items[id] || 0) + n; pile.searched = true; pile.opened = false;
+      notice('放下了 ' + D.ITEMS[id].name + (n > 1 ? ' × ' + n : ''));
+    }
+    function doThrow() {
+      if (menu || lockpick) return;
+      const inv = player.inv;
+      if (player.area === 'water') { notice('水下不能投掷'); return; }
+      if (!inv.throws[inv.throwSel]) { const next = D.THROW_ORDER.find(t => inv.throws[t] > 0); if (!next) { notice('没有投掷物了'); sound('denied'); return; } inv.throwSel = next; }
+      if (throwItem(player, inv.throwSel, mouse.wx, mouse.wy + 12)) notice('投出 ' + D.ITEMS[inv.throwSel].name);
+    }
+    function startThrowMode(t) {
+      const inv = player.inv;
+      if (player.area === 'water') { notice('水下不能投掷'); return; }
+      if (!D.THROWS[t] || !inv.throws[t]) { notice('没有' + (D.ITEMS[t]?.name || '投掷物')); sound('denied'); return; }
+      inv.throwSel = t; throwMode = { t, clickT: null };
+      notice('准备投掷 ' + D.ITEMS[t].name + ' · 左键扔出，双击左键取消');
+    }
+    function cycleThrow() {
+      const inv = player.inv, order = D.THROW_ORDER;
+      const i = order.indexOf(inv.throwSel);
+      for (let k = 1; k <= order.length; k++) { const t = order[(i + k) % order.length]; if (inv.throws[t] > 0) { inv.throwSel = t; notice('投掷物：' + D.ITEMS[t].name + ' × ' + inv.throws[t] + ' · ' + D.EFFECT[t]); return; } }
+      notice('没有投掷物');
+    }
+
+    /* ================= 教程 ================= */
+    const TG = world.land.points.training;
+    const TUT = [
+      { title: '移动', text: '用 W A S D 走到闪烁的 ★ 标记。', marker: { x: 300, y: 1640 }, check: () => near({ x: 300, y: 1640 }, 16) },
+      { title: '冲刺与体力', text: '按住 Shift 冲刺到下一个 ★。左上角的黄色体力条会下降——跑多了会跑不动，要歇一会儿才能恢复。', marker: { x: 420, y: 1600 }, check: () => near({ x: 420, y: 1600 }, 18) && tut.flags.sprinted },
+      { title: '搜索物资', text: '走到黄条木箱旁按 E 搜索，把物资全部拿走（食盐和蒸馏水待会儿要用）。材料放进背包，弹药、投掷物和药品放进胸挂，两个都不限格子。每件物资都画出了它在生活中的样子，还标着化学式。', target: () => containers.find(c => c.kind === 'training'), check: () => tut.flags.looted },
+      { title: '喝能量饮料', text: '按 3 喝能量饮料，体力会立刻恢复。它的配方就是：水 + 糖 + 咖啡因 + 一点盐。', check: () => tut.flags.used_energy },
+      { title: '射击', text: '移动鼠标瞄准，按住左键射击右边的稻草靶，命中 3 次。', target: () => enemies[0], check: () => tut.dummyHits >= 3 },
+      { title: '子弹类型', text: '长按 R（或按住鼠标右键）弹出子弹轮盘，移到想要的子弹上再松开，就会换一个装满这种子弹的弹匣：普通弹（金黄）、燃烧弹（橙红，用镁，打中后持续掉血）、冰冻弹（青蓝，用液氮，持续掉血并减速）。换一种特殊子弹再打中靶子。', target: () => enemies[1], check: () => tut.specialHit },
+      { title: '换弹', text: '按 R（或鼠标中键）一键换弹，弹匣最多装 30 发，打空也会自动换弹。按 Tab 打开弹匣：可以把几种子弹拆分出来按顺序装进去混装——最后装进去的最先打出去。', check: () => tut.flags.reloaded },
+      { title: '投掷物', text: '按 T 选择烟雾弹，再按 G 扔向鼠标位置。烟雾里的人看不到外面，外面也看不到里面。（敌人也会扔手雷和燃烧瓶，听到“给你吃个小甜瓜！”就赶紧跑开。）', check: () => tut.flags.threw_smoke },
+      { title: '翻滚', text: '按 空格 翻滚躲避，会消耗体力。身上着火时，翻滚能把火压灭（停、躺、滚）。', check: () => tut.flags.rolled },
+      { title: '撬锁', text: '对着双锁箱按 E，选“撬锁”。按 A/D 左右移动撬棍，听到“咔哒”、锁芯发光时按空格。两道锁都对才会开，第二道错了会复原。打开后把里面的东西拿走。', target: () => containers.find(c => c.tutorial && c.kind === 'locked'), check: () => tut.flags.picked },
+      { title: '野外合成', text: '按 F 打开背包里的便携合成台，用训练箱里的食盐和蒸馏水现场配一袋生理盐水——要先答对实验手册的练习题，然后站着不动 2 秒。双锁箱里的“爆炸配方”也能在这里直接做成手雷或爆破炸药（加密配方，不显示做法）。', check: () => tut.flags.craftedSaline },
+      { title: '治疗', text: '按 1 用你刚配好的生理盐水恢复生命。它是 0.9% 的氯化钠溶液，浓度和人体血浆一样。', check: () => tut.flags.used_saline },
+      { title: '完成训练', text: '走到营地的 ★ 结束训练。回基地后到工作台，按“实验手册”自己配一袋生理盐水吧！', marker: { x: 200, y: 1700 }, check: () => near({ x: 200, y: 1700 }, 16) },
+    ];
+    const near = (pt, r) => player.area === 'land' && Math.hypot(player.x - pt.x, player.y - pt.y) < r;
+    function updateTutorial() {
+      if (!tutorial || tut.done) return;
+      const s = TUT[tut.step];
+      if (s && s.check()) {
+        tut.step++;
+        sound('step');
+        if (tut.step >= TUT.length) { tut.done = true; notice('训练完成！'); setTimeout(() => finish(true, '训练完成'), 700); }
+        else notice('完成！下一步：' + TUT[tut.step].title);
+      }
+    }
+    function tutorialTarget() {
+      if (!tutorial || tut.done) return null;
+      const s = TUT[tut.step];
+      if (!s) return null;
+      if (s.marker) return s.marker;
+      const t = s.target && s.target();
+      return t ? { x: t.x, y: t.y } : null;
+    }
+
+    /* ================= 主循环 ================= */
+    function update(dt) {
+      time += dt;
+      if (!tutorial) elapsed += dt;
+      noticeCd -= dt;
+      updatePlayer(dt);
+      if (!running) return;
+      if (ally) updateAlly(dt);
+      for (const e of enemies) updateEnemy(e, dt);
+      for (let i = enemies.length - 1; i >= 0; i--) if (enemies[i].boxed && enemies[i].deadT > 1) enemies.splice(i, 1);
+      separate();
+      updateBullets(dt);
+      updateGrenades(dt);
+      updateClouds(dt);
+      updateFires(dt);
+      updateJobs(dt);
+      updateDoors(dt);
+      if (lockpick) updateLockpick(dt);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const q = particles[i];
+        q.life -= dt;
+        if (q.life <= 0) { particles.splice(i, 1); continue; }
+        q.x += q.vx * dt; q.y += q.vy * dt; q.vy += q.g * dt; q.size += q.grow * dt;
+        if (q.bubble) q.x += Math.sin(time * 6 + q.y) * .2;
+      }
+      for (const f of fish) {
+        const S = schools[f.s];
+        f.vx += (S.x - f.x) * dt * .8 + rand(-6, 6) * dt; f.vy += (S.y - f.y) * dt * .8 + rand(-6, 6) * dt;
+        const pd = player.area === 'water' ? Math.hypot(f.x - player.x, f.y - player.y) : 999;
+        if (pd < 50) { f.vx += (f.x - player.x) / pd * 60 * dt; f.vy += (f.y - player.y) / pd * 60 * dt; }
+        const sp = Math.hypot(f.vx, f.vy), max = pd < 50 ? 60 : 24;
+        if (sp > max) { f.vx *= max / sp; f.vy *= max / sp; }
+        f.x += f.vx * dt; f.y += f.vy * dt;
+      }
+      for (const S of schools) { if (Math.hypot(S.tx - S.x, S.ty - S.y) < 20) { S.tx = rand(150, 1250); S.ty = rand(150, 780); } S.x += (S.tx - S.x) * dt * .15; S.y += (S.ty - S.y) * dt * .15; }
+      updateEvac();
+      updateTutorial();
+      if (!tutorial && elapsed >= LIMIT) finish(false, '30 分钟行动窗口已结束');
+      shake = Math.max(0, shake - dt * 24); hurtFlash = Math.max(0, hurtFlash - dt);
+    }
+    function frame(now) {
+      if (!running) return;
+      const dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now;
+      if (!paused) {
+        acc += dt;
+        let n = 0;
+        while (acc >= 1 / 60 && n < 6) { update(1 / 60); acc -= 1 / 60; n++; if (!running) return; }
+        if (n >= 6) acc = 0;
+      }
+      render(dt);
+      hudT -= dt; if (hudT <= 0) { hudT = .1; hud(); }
+      miniT -= dt; if (miniT <= 0) { miniT = .2; drawMinimap(); }
+      raf = requestAnimationFrame(frame);
+    }
+
+    /* ================= 绘制 ================= */
+    function resize() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = Math.max(320, Math.round(canvas.clientWidth * dpr)), h = Math.max(200, Math.round(canvas.clientHeight * dpr));
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      // 只用整数倍缩放：每个美术像素在屏幕上都是 N×N 的锐利方块，永远不做平滑（不会糊）
+      const base = Math.max(1, Math.min(w / 520, h / 320)) * 1.25;   // 比“刚好放下”再近一些，人物、物品更大
+      let bi = 0; for (let i = 0; i < ZOOMS.length; i++) if (Math.abs(ZOOMS[i] - base) <= Math.abs(ZOOMS[bi] - base)) bi = i;
+      cam.bi = bi; cam.zoom = ZOOMS[clamp(bi + cam.step, 0, ZOOMS.length - 1)];
+      cam.smooth = false;
+      cam.vw = w / cam.zoom; cam.vh = h / cam.zoom; cam.dpr = dpr; cam.ui = dpr * (window.UI_SCALE || 1);
+    }
+    const ZOOMS = ART > 1 ? [2, 4, 6, 8] : [1, 2, 3, 4, 5, 6];
+    function zoomBy(d) {
+      const old = cam.step;
+      const bi = cam.bi || 0;
+      cam.step = clamp(clamp(bi + cam.step, 0, ZOOMS.length - 1) + d, 0, ZOOMS.length - 1) - bi;
+      if (cam.step === old || ZOOMS[bi + cam.step] === cam.zoom) { notice(d > 0 ? '已经是最近的镜头了' : '已经是最远的镜头了'); return; }
+      try { localStorage.setItem('creek.zoom2', String(cam.step)); } catch {}
+      const ox = cam.x + cam.vw / 2, oy = cam.y + cam.vh / 2;
+      resize(); cam.x = ox - cam.vw / 2; cam.y = oy - cam.vh / 2;
+      notice('镜头' + (d > 0 ? '拉近' : '拉远') + ' · 像素放大 ' + (cam.zoom / ART) + ' 倍');
+    }
+    function updateCamera(dt) {
+      const A = world[player.area];
+      let tx = player.x - cam.vw / 2, ty = player.y - 14 - cam.vh / 2;
+      if (mouse.inside && !menu && !lockpick) { tx += clamp((mouse.wx - player.x) * .2, -50, 50); ty += clamp((mouse.wy - player.y) * .2, -36, 36); }
+      if (cam.snap) { cam.x = tx; cam.y = ty; cam.snap = false; }
+      cam.x += (tx - cam.x) * Math.min(1, dt * 7); cam.y += (ty - cam.y) * Math.min(1, dt * 7);
+      cam.x = A.W <= cam.vw ? (A.W - cam.vw) / 2 : clamp(cam.x, 0, A.W - cam.vw);
+      cam.y = A.H <= cam.vh ? (A.H - cam.vh) / 2 : clamp(cam.y, 0, A.H - cam.vh);
+    }
+    const IN = (x, y, m = 40) => x > cam.x - m && x < cam.x + cam.vw + m && y > cam.y - m && y < cam.y + cam.vh + m * 2;
+    function px(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }
+    // 方块像素的椭圆 / 圆环：逐行填充，边缘是锐利的台阶，不做抗锯齿
+    function pxEllipse(cx, cy, rx, ry, c) {
+      ctx.fillStyle = c; const st = 1 / ART;
+      for (let Y = Math.floor((cy - ry) * ART); Y <= Math.ceil((cy + ry) * ART); Y++) {
+        const y = Y / ART, t = (y + st / 2 - cy) / ry; if (t <= -1 || t >= 1) continue;
+        const half = rx * Math.sqrt(1 - t * t), x0 = Math.round((cx - half) * ART) / ART, x1 = Math.round((cx + half) * ART) / ART;
+        if (x1 > x0) ctx.fillRect(x0, y, x1 - x0, st);
+      }
+    }
+    function pxRing(cx, cy, rx, ry, c) {
+      ctx.fillStyle = c; const n = Math.ceil((rx + ry) * 3.2);
+      for (let i = 0; i < n; i++) { const a = i / n * TAU; ctx.fillRect(Math.round(cx + Math.cos(a) * rx), Math.round(cy + Math.sin(a) * ry), 1, 1); }
+    }
+    // 高清精灵：内部是 ART 倍像素，按“美术像素”尺寸画；位置对齐到高清像素
+    function blit(spr, x, y) { ctx.drawImage(spr, Math.round(x * ART) / ART, Math.round(y * ART) / ART, spr.ww || spr.width, spr.wh || spr.height); }
+    function pixLine(x0, y0, x1, y1, c, w = 1) {
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
+      ctx.fillStyle = c;
+      for (let i = 0; i <= n; i++) ctx.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), w, w);
+    }
+    function render(dt) {
+      resize();
+      updateCamera(dt);
+      const A = world[player.area], RA = run[player.area], area = player.area, Z = cam.zoom;
+      const sx = shake ? rand(-shake, shake) * .5 : 0, sy = shake ? rand(-shake, shake) * .5 : 0;
+      const cx = Math.round((cam.x + sx) * Z) / Z, cy = Math.round((cam.y + sy) * Z) / Z;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = area === 'water' ? '#10282e' : '#1a2a1c';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.setTransform(Z, 0, 0, Z, -cx * Z, -cy * Z);
+      ctx.imageSmoothingEnabled = !!cam.smooth;
+      const gx = Math.max(0, Math.floor(cx)), gy = Math.max(0, Math.floor(cy));
+      const gw = Math.min(A.W - gx, Math.ceil(cam.vw) + 2), gh = Math.min(A.H - gy, Math.ceil(cam.vh) + 2);
+      if (gw > 0 && gh > 0) ctx.drawImage(A.ground, gx * ART, gy * ART, gw * ART, gh * ART, gx, gy, gw, gh);
+      if (area === 'land') {
+        for (const s of A.sparkles) {
+          if (!IN(s.x, s.y, 10)) continue;
+          const ph = Math.sin(time * 1.6 + s.ph);
+          if (ph < .1) continue;
+          const yy = s.river ? s.y + ((time * 16 + s.ph * 10) % 24) - 12 : s.y;
+          ctx.globalAlpha = ph * .55; px(s.x + (s.river ? 0 : Math.sin(time + s.ph) * 2), yy, s.len, 1, '#b8e4e0');
+        }
+        ctx.globalAlpha = 1;
+      }
+      // 地面贴花：焦痕、冰面、火池
+      for (const s of scorches) if (s.area === area && IN(s.x, s.y)) { ctx.globalAlpha = .45; pxEllipse(s.x, s.y, s.r, s.r * .6, '#1e1a16'); }
+      ctx.globalAlpha = 1;
+      for (const f of frosts) if (f.area === area && IN(f.x, f.y)) { ctx.globalAlpha = .4 * Math.min(1, (f.dur - f.t) / 1.5); pxEllipse(f.x, f.y, f.r, f.r * .62, '#d8f6ff'); ctx.globalAlpha = 1; }
+      for (const f of fires) if (f.area === area && IN(f.x, f.y)) {
+        const a = f.t < f.dur ? 1 : Math.max(0, 1 - (f.t - f.dur) / .6);
+        ctx.globalAlpha = .55 * a; pxEllipse(f.x, f.y, f.r, f.r * .7, '#c84a1a');
+        ctx.globalAlpha = .5 * a; pxEllipse(f.x, f.y, f.r * .6, f.r * .42, '#ffb040'); ctx.globalAlpha = 1;
+      }
+      // 撤离点与教程标记
+      if (area === 'land') {
+        if (evac) { const z = exits.find(x => x.kind === evac.kind); ctx.globalAlpha = .55 + Math.sin(time * 6) * .3; pxRing(z.x, z.y, 36, 24, evac.arrived ? '#9cff7a' : '#ffd070'); ctx.globalAlpha = 1; }
+        const tt = tutorialTarget();
+        if (tt && TUT[tut.step].marker) { const s = 1 + Math.sin(time * 5) * .15; pxRing(tt.x, tt.y, 12 * s, 8 * s, '#ffe070'); star(tt.x, tt.y - 18 - Math.sin(time * 4) * 2); }
+      }
+      // Y 排序
+      const q = [];
+      const add = (y, fn) => q.push({ y, fn });
+      if (area === 'land') {
+        for (const t of RA.trees) {
+          if (!IN(t.x, t.y, 40)) continue;
+          add(t.y, () => drawTree(t));
+        }
+        for (const d of RA.doors) if (IN(d.x, d.y)) add(d.y + d.h, () => drawDoor(d));
+      } else for (const w of A.weeds) if (IN(w.x, w.y, 30)) add(w.y, () => drawWeed(w));
+      for (const pr of A.props) if (IN(pr.x, pr.y, 60)) add(pr.y, () => { blit(pr.spr, pr.x - pr.ox, pr.y - pr.oy); if (pr.fire && chance(.5)) flame(pr.x + rand(-4, 4), pr.y - 6, 'land', .8); });
+      for (const c of containers) if (c.area === area && !c.gone && IN(c.x, c.y)) add(c.y, () => drawContainer(c));
+      for (const e of enemies) if (e.area === area && IN(e.x, e.y)) add(e.y, () => drawActor(e));
+      if (ally && ally.area === area && IN(ally.x, ally.y)) add(ally.y, () => drawActor(ally));
+      add(player.y, () => drawActor(player));
+      for (const g of grenades) if (g.area === area && IN(g.x, g.y)) add(g.y, () => drawGrenade(g));
+      if (area === 'water') for (const f of fish) if (IN(f.x, f.y)) add(f.y, () => drawFish(f));
+      for (const b of A.buildings) {
+        if (!IN(b.x + b.w / 2, b.y + b.h / 2, Math.max(b.w, b.h))) continue;
+        const inside = player.area === 'land' && player.x > b.x - 2 && player.x < b.x + b.w + 2 && player.y > b.y - 2 && player.y < b.y + b.h + 2;
+        b.fadeNow = lerp(b.fadeNow ?? 1, inside ? .08 : b.outsideAlpha, Math.min(1, dt * 8));
+        add(b.y + b.h, () => { ctx.globalAlpha = b.fadeNow; blit(b.roofArt, b.x, b.y - b.lift); ctx.globalAlpha = 1; });
+      }
+      q.sort((a, b) => a.y - b.y);
+      for (const o of q) o.fn();
+      // 投掷瞄准：抛物线虚线 + 落点圈
+      if (throwMode && area === 'land') {
+        const tx = throwMode.clickT != null ? throwMode.x : mouse.wx, ty = throwMode.clickT != null ? throwMode.y : mouse.wy + 12, sx = player.x, sy = player.y;
+        const dd = Math.hypot(tx - sx, ty - sy), hgt = Math.min(40, dd * .25);
+        for (let i = 1; i < 20; i++) { const t = i / 20; if (i % 2) continue; px(sx + (tx - sx) * t, sy + (ty - sy) * t - 14 * (1 - t) - Math.sin(t * Math.PI) * hgt, 1, 1, '#ffe8a0'); }
+        const r = (D.THROWS[throwMode.t] && D.THROWS[throwMode.t].radius) || 30;
+        ctx.globalAlpha = .7; pxRing(tx, ty, r, r * .62, D.THROWS[throwMode.t]?.color || '#ffe070'); ctx.globalAlpha = 1;
+      }
+      // 子弹
+      for (const b of bullets) if (b.area === area) {
+        const L = .03, x0 = b.x - b.vx * L, y0 = b.y - b.vy * L;
+        ctx.globalAlpha = .55; pixLine(x0, y0 - 12, b.x, b.y - 12, b.color, 1);
+        ctx.globalAlpha = 1; pixLine(b.x - (b.x - x0) * .4, b.y - 12 - (b.y - y0) * .4, b.x, b.y - 12, b.color, 1);
+      }
+      // 云：烟、毒气、氨气
+      for (const c of clouds) if (c.area === area && IN(c.x, c.y, c.r + 20)) drawCloud(c);
+      // 粒子
+      for (const p of particles) {
+        if (p.area !== area || !IN(p.x, p.y, 20)) continue;
+        const a = clamp(p.life / p.max, 0, 1);
+        if (p.glow) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a; }
+        else ctx.globalAlpha = p.soft ? a * .7 : Math.min(1, a * 1.6);
+        ctx.fillStyle = p.color;
+        if (p.soft) pxEllipse(p.x, p.y - p.z, p.size, p.size, p.color);
+        else if (p.bubble) { ctx.strokeStyle = p.color; ctx.lineWidth = .7; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, TAU); ctx.stroke(); }
+        else { const sz = Math.max(1, Math.round(p.size)); ctx.fillRect(Math.round(p.x - sz / 2), Math.round(p.y - p.z - sz / 2), sz, sz); }
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      }
+      // 直升机
+      if (evac && area === 'land' && evac.remaining < 7) { const z = exits.find(x => x.kind === evac.kind); drawHeli(z.x, z.y, evac.remaining); }
+      // 火光与照明
+      ctx.globalCompositeOperation = 'lighter';
+      for (const f of fires) if (f.area === area && f.t < f.dur && IN(f.x, f.y)) glow(f.x, f.y - 6, f.r * 1.8, 'rgba(255,140,50,.22)');
+      for (const t of burningTrees) if (area === 'land' && IN(t.x, t.y)) glow(t.x, t.y - 20, 50, 'rgba(255,130,40,.2)');
+      for (const c of containers) if (c.job && c.area === area && c.job.kind === 'thermite') glow(c.x, c.y - 8, 34 + Math.random() * 6, 'rgba(255,240,200,.35)');
+      ctx.globalCompositeOperation = 'source-over';
+      // 屏幕空间
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      const W = canvas.width, H = canvas.height;
+      if (area === 'water') drawUnderwaterOverlay(W, H);
+      drawWorldLabels();
+      if (hurtFlash > 0 || player.hp < 30) {
+        const a = Math.max(hurtFlash, player.hp < 30 ? (30 - player.hp) / 60 * (.6 + Math.sin(time * 5) * .4) : 0);
+        const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .7);
+        g.addColorStop(0, 'rgba(160,20,10,0)'); g.addColorStop(1, 'rgba(160,20,10,' + Math.min(.6, a) + ')');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      }
+      if (player.status.burn > 0) { ctx.fillStyle = 'rgba(255,110,30,' + (.12 + Math.sin(time * 14) * .05) + ')'; ctx.fillRect(0, 0, W, H); }
+      if (inCloud(player, 'smoke')) {
+        const s = toScreen(player.x, player.y - 12), r0 = SMOKE_SIGHT * cam.zoom * .55, r1 = SMOKE_SIGHT * cam.zoom * 1.25;
+        const g = ctx.createRadialGradient(s.x, s.y, r0, s.x, s.y, r1); g.addColorStop(0, 'rgba(214,218,212,.12)'); g.addColorStop(1, 'rgba(214,218,212,.9)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      }
+      if (inCloud(player, 'chlorine')) { ctx.fillStyle = 'rgba(190,220,80,.25)'; ctx.fillRect(0, 0, W, H); }
+      if (player.status.frozen > 0) { ctx.fillStyle = 'rgba(180,235,255,.28)'; ctx.fillRect(0, 0, W, H); }
+      drawOffscreen(W, H);
+      if (lockpick) drawLockpick(W, H);
+      else if (mouse.inside && !menu) drawCrosshair();
+      if (wheel && !lockpick) drawWheel();
+    }
+    function star(x, y) { const c = '#ffe070'; px(x - 1, y - 4, 3, 9, c); px(x - 4, y - 1, 9, 3, c); px(x - 2, y - 2, 5, 5, '#fff6c0'); }
+    function glow(x, y, r, col) { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+    function drawTree(t) {
+      const behind = player.area === 'land' && player.y < t.y && player.y > t.y - t.spr.wh + 10 && Math.abs(player.x - t.x) < t.spr.ww / 2;
+      if (t.state === 2) { blit(t.burnt, t.x - t.burnt.ww / 2, t.y - t.burnt.wh + 2); return; }
+      if (behind) ctx.globalAlpha = .45;
+      if (t.state === 1 && t.burn > 6) {
+        ctx.globalAlpha = Math.max(.2, 1 - (t.burn - 6) / 3) * (behind ? .45 : 1);
+        blit(t.spr, t.x - t.ox, t.y - t.oy);
+        ctx.globalAlpha = 1 - ctx.globalAlpha;
+        blit(t.burnt, t.x - t.burnt.ww / 2, t.y - t.burnt.wh + 2);
+      } else blit(t.spr, t.x - t.ox, t.y - t.oy);
+      ctx.globalAlpha = 1;
+    }
+    function drawWeed(w) {
+      const n = Math.ceil(w.h / 4);
+      if (!w.c2) w.c2 = P.adjust(w.c, .08, 6);
+      for (let i = 0; i < n; i++) {
+        const t = i / n, x = w.x + Math.sin(time * 1.6 + w.ph + t * 2) * t * 4, y = w.y - i * 4;
+        px(x, y - 4, 2, 5, i % 2 ? w.c : w.c2);
+      }
+    }
+    function drawFish(f) {
+      const ang = Math.atan2(f.vy, f.vx), cx = Math.cos(ang), sy = Math.sin(ang), wig = Math.sin(time * 14 + f.ph);
+      if (!f.c2) f.c2 = P.adjust(f.col, -.12, -8);
+      px(f.x - 2, f.y - 1, 4, 2, f.col); px(f.x - cx * 3 - 1, f.y - sy * 3 - 1 + wig * .7, 2, 2, f.c2); px(f.x + cx * 2, f.y - 1, 1, 1, '#1a1a1a');
+    }
+    function drawDoor(d) {
+      const k = d.openT || 0, col = d.card === 'card_lab' ? '#d04444' : '#3a6ad0';
+      if (d.w > d.h) {
+        const w = Math.round(d.w * (1 - k * .9));
+        px(d.x, d.y - 6, w, d.h + 6, '#5a6068'); px(d.x, d.y - 6, w, 2, '#8a9098'); px(d.x + 2, d.y - 2, Math.max(0, w - 4), 2, col);
+        if (!d.open) px(d.x + d.w + 1, d.y - 8, 3, 4, Math.sin(time * 4) > 0 ? col : '#2a2a2a');
+      } else {
+        const h = Math.round(d.h * (1 - k * .9));
+        px(d.x - 1, d.y, d.w + 2, h, '#5a6068'); px(d.x - 1, d.y, 2, h, '#8a9098'); px(d.x + 3, d.y + 2, 2, Math.max(0, h - 4), col);
+        if (!d.open) px(d.x - 4, d.y - 4, 3, 4, Math.sin(time * 4) > 0 ? col : '#2a2a2a');
+      }
+    }
+    function drawContainer(c) {
+      const spr = P.container(c.kind, c.opened || (c.searched && !c.locked && c.kind !== 'deathbox' && c.kind !== 'charcoal'));
+      const x = Math.round(c.x - spr.ww / 2), y = Math.round(c.y - spr.wh + 1);
+      blit(spr, x, y);
+      if (c.kind === 'deathbox' && hasItems(c)) { ctx.globalAlpha = .5 + Math.sin(time * 4 + c.id) * .3; px(c.x - 1, y - 5, 2, 2, '#ffe070'); ctx.globalAlpha = 1; }
+      const lx = c.x, ly = c.y - 8;
+      if (c.lock === 'locked' || c.lock === 'picked' || (c.job && c.job.kind === 'c4')) {
+        for (const o of [-5, 4]) {
+          const open = c.lock === 'picked';
+          px(lx + o - 1, ly - (open ? 5 : 3), 4, 1, '#9aa0a8'); px(lx + o - 1, ly - (open ? 5 : 3), 1, open ? 3 : 2, '#9aa0a8'); px(lx + o + 2, ly - (open ? 5 : 3), 1, open ? 1 : 2, '#9aa0a8');
+          px(lx + o - 2, ly - 1, 6, 5, open ? '#a08a40' : '#d8b040'); px(lx + o, ly + 1, 1, 2, '#3a2a10');
+        }
+      }
+      if (c.job && c.job.kind === 'thermite') {
+        const k = c.job.t / c.job.dur;
+        const col = k < .3 ? P.mix('#9aa0a8', '#d83020', k / .3) : k < .65 ? P.mix('#d83020', '#ffa020', (k - .3) / .35) : P.mix('#ffa020', '#fff8d0', (k - .65) / .35);
+        const h = Math.max(1, Math.round(6 * (1 - k * .8)));
+        for (const o of [-5, 4]) { px(lx + o - 2, ly - 1 + (6 - h), 6, h, col); px(lx + o - 1, ly + 4, 4, 1 + Math.round(k * 3), '#ff8a20'); }
+        px(lx - 4, ly + 4, 9, 1, '#ffd060');
+      }
+      if (c.lock === 'melted') { px(lx - 7, ly + 2, 15, 3, '#2a2420'); px(lx - 5, ly + 3, 3, 1, '#6a3a20'); px(lx + 3, ly + 3, 3, 1, '#6a3a20'); }
+      if (c.lock === 'blasted') { px(lx - 6, ly - 2, 12, 7, '#141210'); px(lx - 4, ly - 3, 8, 1, '#141210'); px(lx - 8, ly + 1, 2, 2, '#3a2a1a'); px(lx + 6, ly - 1, 2, 3, '#3a2a1a'); px(lx - 3, ly - 1, 2, 1, '#8a6440'); }
+      if (c.job && c.job.kind === 'c4') { px(lx + 4, ly - 1, 8, 5, '#c8b078'); px(lx + 4, ly + 1, 8, 1, '#8a7a50'); px(lx + 10, ly - 2, 2, 2, Math.sin(time * 18) > 0 ? '#ff3030' : '#5a1010'); }
+      const prog = c.search ? c.search.t / c.search.dur : c.job ? c.job.t / c.job.dur : -1;
+      if (prog >= 0) { px(c.x - 10, y - 6, 20, 3, '#14201a'); px(c.x - 10, y - 6, Math.round(20 * prog), 3, c.job?.kind === 'c4' ? '#ff5a3a' : '#ffd060'); }
+    }
+    function drawGrenade(g) {
+      ctx.globalAlpha = .35; px(g.x - 2, g.y - 1, 5, 2, '#000'); ctx.globalAlpha = 1;
+      const col = D.THROWS[g.type].color, y = g.y - g.z - 3;
+      px(g.x - 2, y - 2, 4, 4, col); px(g.x - 1, y - 3, 2, 1, '#e0e0e0');
+      if (g.type === 'molotov') { px(g.x + Math.cos(g.spin) * 2, y - 4 + Math.sin(g.spin), 2, 2, '#ff9a30'); }
+      if (g.type === 'frag' && g.landed && Math.sin(time * 20) > 0) px(g.x - 1, y - 4, 2, 2, '#ff4030');
+    }
+    function drawCloud(c) {
+      const base = { smoke: [222, 226, 220], chlorine: [196, 222, 96], ammonia: [236, 242, 246] }[c.kind];
+      const inside = c.kind === 'smoke' && player.area === c.area && Math.hypot(player.x - c.x, player.y - c.y) < c.r * .9;
+      const dens = c.kind === 'smoke' ? (inside ? .3 : .82) : c.kind === 'chlorine' ? .42 : .32;
+      const a = (1 - c.fade) * dens;
+      for (const p of c.puffs) {
+        const rr = c.r * p.s * (1 + Math.sin(time * .8 + p.ph) * .08);
+        const x = c.x + Math.cos(p.a + time * .05) * p.d * c.r * .75, y = c.y + Math.sin(p.a + time * .05) * p.d * c.r * .5 - 6;
+        pxEllipse(x, y, rr, rr, 'rgba(' + base.join(',') + ',' + (a * (.55 + p.d * .2)).toFixed(3) + ')');
+      }
+    }
+    function drawActor(a) {
+      const isP = a === player, st = a.status;
+      if (a.down) { ctx.save(); ctx.translate(Math.round(a.x), Math.round(a.y - 6)); ctx.rotate(Math.PI / 2); ctx.globalAlpha = .7; ctx.drawImage(P.person('ally', 0, 'normal', null, true), -10, -20, 20, 28); ctx.restore(); return; }
+      const kind = isP ? 'player' : a === ally ? 'ally' : a.kind;
+      let frame = a.moving ? Math.floor(a.walkT) % 4 : 0;
+      let mode = a.hit > .08 ? 'flash' : st.frozen > 0 ? 'frozen' : 'normal';
+      if (a.dead && a.deathKind === 'fire') mode = 'char';
+      const rolling = isP && a.roll, lying = a.state === 'burning' && (a.burnPhase === 'down' || a.burnPhase === 'getup');
+      const armed = !a.dead && a.kind !== 'dummy' && !rolling && !lying && a.area !== 'water';
+      const spr = P.person(kind, frame, mode, a.card ? (a.card === 'card_pump' ? '#3a6ad0' : '#d04444') : null, !armed);
+      ctx.globalAlpha = .3; pxEllipse(a.x, a.y, 7, 2.6, '#000'); ctx.globalAlpha = 1;
+      if (a.dead) {
+        const t = a.deadT;
+        ctx.save();
+        if (a.deathKind === 'blast') { const k = Math.min(1, t / .6), lift = Math.sin(k * Math.PI) * 18; ctx.translate(a.x + Math.cos(a.knock) * k * 14, a.y - lift - 10); ctx.rotate(k * 5 * (Math.cos(a.knock) > 0 ? 1 : -1)); }
+        else if (a.deathKind === 'fire') { const k = Math.min(1, t / .75); ctx.translate(a.x, a.y); ctx.scale(1, 1 - k * .7); ctx.translate(0, -10); }
+        else { const k = Math.min(1, t / .25); ctx.translate(a.x, a.y - 4); ctx.rotate(k * Math.PI / 2 * (Math.cos(a.knock) > 0 ? 1 : -1)); ctx.translate(0, -6); }
+        ctx.globalAlpha = Math.max(0, 1 - Math.max(0, t - .45) / .25);
+        ctx.drawImage(spr, -10, -16, 20, 28);
+        ctx.restore(); ctx.globalAlpha = 1;
+        return;
+      }
+      ctx.save();
+      let bob = 0;
+      // 着火倒地打滚 / 起身
+      if (rolling) {
+        const k = 1 - a.roll.t / a.roll.max;
+        ctx.translate(Math.round(a.x), Math.round(a.y - 8)); ctx.rotate(k * TAU * (a.face || 1)); ctx.translate(-10, -16);
+      } else if (lying) {
+        const fall = a.burnPhase === 'down' ? Math.min(1, a.downT / .25) : clamp(a.getupT / .45, 0, 1);
+        const rock = a.burnPhase === 'down' && a.downT > .25 ? Math.sin(a.downT * 6) * .45 : 0;
+        ctx.translate(Math.round(a.x), Math.round(a.y - 5)); ctx.rotate((Math.PI / 2 * fall + rock) * (a.face || 1)); ctx.translate(-10, -21);
+      } else {
+        const helping = a.state === 'helping' && !a.moving;
+        bob = a.moving && Math.floor(a.walkT) % 2 ? -1 : helping ? (Math.sin(time * 16) > 0 ? 2 : 0) : 0;
+        const wob = a.kind === 'dummy' && a.wobble ? Math.sin(time * 30) * a.wobble * 3 : 0;
+        ctx.translate(Math.round((a.x - 10 + wob) * ART) / ART, Math.round((a.y - 26 + bob) * ART) / ART);
+        if (a.face < 0) { ctx.translate(20, 0); ctx.scale(-1, 1); }
+      }
+      ctx.drawImage(spr, 0, 0, 20, 28);
+      ctx.restore();
+      if (armed) drawGun(a, bob);
+      if (st.frozen > 0) { ctx.globalAlpha = .55; px(a.x - 8, a.y - 27, 16, 28, '#c8f4ff'); ctx.globalAlpha = .9; px(a.x - 8, a.y - 27, 16, 1, '#ffffff'); px(a.x - 8, a.y - 27, 1, 28, '#ffffff'); px(a.x + 7, a.y - 27, 1, 28, '#8ad0e8'); ctx.globalAlpha = 1; }
+      if (!isP && a !== ally && a.kind !== 'dummy') {
+        if (a.hp < a.maxHp) { px(a.x - 8, a.y - 33, 16, 2, '#2a2a22'); px(a.x - 8, a.y - 33, Math.round(16 * a.hp / a.maxHp), 2, a.state === 'burning' ? '#ff8a3a' : '#e05a4a'); }
+        if (a.markT > 0) { const y = a.y - 40 + Math.sin(time * 6) * 1.5; px(a.x - 3, y, 7, 2, '#ff4a3a'); px(a.x - 2, y + 2, 5, 1, '#ff4a3a'); px(a.x - 1, y + 3, 3, 1, '#ff4a3a'); px(a.x, y + 4, 1, 1, '#ff4a3a'); }
+        if (a.alert > 0) { px(a.x - 1, a.y - 46, 2, 5, '#ff3a2a'); px(a.x - 1, a.y - 40, 2, 2, '#ff3a2a'); }
+        else if (a.question > 0) { px(a.x - 2, a.y - 46, 4, 1, '#ffd060'); px(a.x + 1, a.y - 45, 1, 2, '#ffd060'); px(a.x, a.y - 43, 1, 1, '#ffd060'); px(a.x, a.y - 41, 1, 1, '#ffd060'); }
+        else if (a.state === 'alert') { ctx.globalAlpha = .6 + Math.sin(time * 5) * .3; px(a.x - 1, a.y - 45, 2, 4, '#ffc040'); px(a.x - 1, a.y - 40, 2, 1, '#ffc040'); ctx.globalAlpha = 1; }
+        else if (a.state === 'scout') { const c = '#7ad8ff'; px(a.x - 2, a.y - 46, 4, 1, c); px(a.x + 1, a.y - 45, 1, 2, c); px(a.x, a.y - 43, 1, 1, c); px(a.x, a.y - 41, 1, 1, c); }
+      }
+      if (a === ally) { px(a.x - 2, a.y - 33, 5, 1, '#9be0b8'); if (a.hp < 100) { px(a.x - 8, a.y - 36, 16, 2, '#2a2a22'); px(a.x - 8, a.y - 36, Math.round(16 * a.hp / 100), 2, '#6ad0a0'); } }
+      if (isP && a.bandage) {
+        const k = a.bandage.t / a.bandage.dur, n = 24, cx = a.x, cy = a.y - 14;
+        for (let i = 0; i < n; i++) { const an = -Math.PI / 2 + i / n * TAU; ctx.fillStyle = i / n < k ? '#7affa8' : 'rgba(20,40,28,.7)'; ctx.fillRect(Math.round((cx + Math.cos(an) * 13) * ART) / ART, Math.round((cy + Math.sin(an) * 15) * ART) / ART, 1, 1); }
+        const sp = time * 7, bx = a.x + Math.cos(sp) * 4, by = a.y - 15 + Math.sin(sp) * 2;   // 绕着手臂缠的绷带卷
+        px(bx - 1, by - 1, 3, 2, '#f4f2ea'); px(bx - 1, by - 1, 3, 1, '#ffffff');
+        const pul = Math.sin(time * 8) > 0 ? '#7affa8' : '#3ac878';
+        px(a.x - 1, a.y - 37, 3, 7, pul); px(a.x - 3, a.y - 35, 7, 3, pul);
+      }
+      if (isP && a.craft) { px(a.x - 11, a.y - 38, 22, 4, '#14201a'); px(a.x - 10, a.y - 37, Math.round(20 * a.craft.t / a.craft.dur), 2, a.craft.r.secret ? '#ff9a6a' : '#7ae0a8'); }
+    }
+    // 持枪：远侧手臂 → 枪（随瞄准旋转，朝左时上下翻转，枪托始终在下）→ 近侧手臂 → 两只手
+    function fline(x0, y0, x1, y1, c, w) {
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * ART * 1.5)), q = Math.max(1, Math.round(w * ART)) / ART;
+      ctx.fillStyle = c;
+      for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; ctx.fillRect(Math.round((x - q / 2) * ART) / ART, Math.round((y - q / 2) * ART) / ART, q, q); }
+    }
+    function arm(sx, sy, hx, hy, col, band) {
+      const mx = (sx + hx) / 2, my = (sy + hy) / 2 + 1.2, dk = P.adjust(col, -.32, -12);
+      fline(sx, sy, mx, my, dk, 2.5); fline(mx, my, hx, hy, dk, 2);
+      fline(sx, sy, mx, my, col, 1.5); fline(mx, my, hx, hy, col, 1);
+      if (band) fline(sx + (mx - sx) * .2, sy + (my - sy) * .2, sx + (mx - sx) * .55, sy + (my - sy) * .55, band, 1.5);
+    }
+    function hand(x, y, col) {
+      const q = v => Math.round(v * ART) / ART;
+      ctx.fillStyle = P.adjust(col, -.35, -12); ctx.fillRect(q(x - 1.25), q(y - 1.25), 2.5, 2.5);
+      ctx.fillStyle = col; ctx.fillRect(q(x - .75), q(y - .75), 1.5, 1.5);
+      ctx.fillStyle = P.adjust(col, .25, 10); ctx.fillRect(q(x - .75), q(y - .75), .5, .5);
+    }
+    function drawGun(a, bob = 0) {
+      if (a.area === 'water') return;
+      const o = P.look(a === player ? 'player' : a === ally ? 'ally' : a.kind);
+      const f = a.face < 0 ? -1 : 1, ang = a.aim, c = Math.cos(ang), s = Math.sin(ang), flip = c < 0 ? -1 : 1;
+      const shy = a.y - 15.5 + bob, nsx = a.x + f * 2.25, fsx = a.x - f * 3.25;
+      const band = a.inv ? D.AMMO[a.inv.magType].color : '#c8703c';
+      const g = P.gun(o.gun, o.furn, band);
+      const recoil = a.recoilT > 0 ? a.recoilT * 6 : 0;
+      const gx = a.x + f * .8 + c * (2.6 - recoil), gy = a.y - 12.6 + bob + s * (2.6 - recoil);
+      const T = (lx, ly) => [gx + lx * c - ly * flip * s, gy + lx * s + ly * flip * c];
+      const [fx, fy] = T(g.fore.x - g.grip.x, g.fore.y - g.grip.y);
+      const J = o.jacket, Jd = P.adjust(J, -.12, -8);
+      arm(fsx, shy, fx, fy, Jd);
+      ctx.save(); ctx.translate(gx, gy); ctx.rotate(ang); ctx.scale(1, flip); ctx.drawImage(g, -g.grip.x, -g.grip.y, g.ww, g.wh); ctx.restore();
+      arm(nsx, shy, gx, gy, J, o.band);
+      hand(gx, gy, o.glove); hand(fx, fy, o.glove);
+    }
+    function drawHeli(x, y, remaining) {
+      const k = clamp(remaining / 6, 0, 1), hx = x + k * 140, hy = y - 10 - k * 120;
+      ctx.globalAlpha = .3; pxEllipse(x + k * 60, y + 2, 30, 9, '#000'); ctx.globalAlpha = 1;
+      px(hx - 34, hy - 3, 26, 4, '#3e544e'); px(hx - 38, hy - 9, 6, 10, '#5e726a');
+      pxEllipse(hx, hy, 17, 10, '#34483f');
+      pxEllipse(hx + 1, hy - 2, 15, 8, '#8e9c86');
+      px(hx + 5, hy - 6, 9, 6, '#4a7c80'); px(hx - 10, hy + 8, 24, 2, '#2e3a34');
+      const r = Math.cos(time * 40) * 34; pixLine(hx - r, hy - 12, hx + r, hy - 12, '#2a3430', 1); pixLine(hx - r * .3, hy - 12 - 3, hx + r * .3, hy - 12 + 3, '#2a3430', 1);
+    }
+    function drawUnderwaterOverlay(W, H) {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = 'rgba(16,72,92,.26)'; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 6; i++) {
+        const x = ((i * 280 + time * 18) % (W + 400)) - 200;
+        const g = ctx.createLinearGradient(x, 0, x + 160, H);
+        g.addColorStop(0, 'rgba(120,210,220,.10)'); g.addColorStop(1, 'rgba(120,210,220,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 60, 0); ctx.lineTo(x + 220, H); ctx.lineTo(x + 140, H); ctx.fill();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .25, W / 2, H / 2, Math.max(W, H) * .72);
+      v.addColorStop(0, 'rgba(4,20,30,0)'); v.addColorStop(1, 'rgba(4,20,30,.65)');
+      ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+      const low = player.air / player.airMax;
+      if (low < .3) { ctx.fillStyle = 'rgba(10,0,20,' + ((.3 - low) * 1.4 * (.7 + Math.sin(time * 6) * .3)).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+    }
+    const toScreen = (x, y) => ({ x: (x - cam.x) * cam.zoom, y: (y - cam.y) * cam.zoom });
+    function bubbleAt(x, y, text, color = '#fff6d8', bg = 'rgba(20,32,24,.88)') {
+      const s = toScreen(x, y), dpr = cam.ui || 1, fs = Math.round(12 * dpr);
+      ctx.font = '600 ' + fs + 'px "Microsoft YaHei","PingFang SC",sans-serif';
+      const w = ctx.measureText(text).width + 12 * dpr, h = fs + 10 * dpr;
+      const bx = clamp(s.x - w / 2, 4, canvas.width - w - 4), by = s.y - h;
+      ctx.fillStyle = bg; ctx.fillRect(bx, by, w, h);
+      ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.fillText(text, bx + 6 * dpr, by + h / 2 + 1);
+    }
+    function drawWorldLabels() {
+      for (const a of [ally, ...enemies]) if (a && a.bubble && a.area === player.area && IN(a.x, a.y)) bubbleAt(a.x, a.y - 44, a.bubble.text, a === ally ? '#c8ffd8' : '#ffd8c8');
+      if (lockpick || menu) return;
+      const n = interactables();
+      if (n) bubbleAt(n.o.x + (n.o.w ? n.o.w / 2 : 0), (n.o.y || 0) - 26, '[E] ' + n.label, '#fff0c0', 'rgba(16,26,20,.9)');
+    }
+    function drawOffscreen(W, H) {
+      const pts = [];
+      for (const e of enemies) if (!e.dead && e.markT > 0 && e.area === player.area) pts.push({ x: e.x, y: e.y - 12, c: '#ff5040' });
+      const tt = tutorialTarget();
+      if (tt && player.area === 'land') pts.push({ x: tt.x, y: tt.y, c: '#ffe070' });
+      if (evac && player.area === 'land') { const z = exits.find(x => x.kind === evac.kind); pts.push({ x: z.x, y: z.y, c: '#9cff7a' }); }
+      if (player.area === 'water') { const a = world.water.points.ascend; pts.push({ x: a.x, y: a.y, c: '#9ce8ff' }); }
+      for (const p of pts) {
+        const s = toScreen(p.x, p.y);
+        if (s.x > 20 && s.y > 20 && s.x < W - 20 && s.y < H - 20) continue;
+        const ang = Math.atan2(s.y - H / 2, s.x - W / 2), m = 26 * (cam.ui || 1);
+        const x = clamp(W / 2 + Math.cos(ang) * W, m, W - m), y = clamp(H / 2 + Math.sin(ang) * H, m, H - m);
+        ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.fillStyle = p.c;
+        const k = 8 * (cam.ui || 1); ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(-k * .7, -k * .7); ctx.lineTo(-k * .7, k * .7); ctx.fill(); ctx.restore();
+      }
+    }
+    function drawCrosshair() {
+      const x = mouse.sx, y = mouse.sy, d = cam.ui || 1, col = D.AMMO[player.inv.magType].color;
+      const gap = (player.moving ? 6 : 4) * d, len = 5 * d;
+      ctx.fillStyle = 'rgba(0,0,0,.6)';
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) ctx.fillRect(x + dx * gap - (dy ? d : 0) - (dx < 0 ? len : 0) - d * .5, y + dy * gap - (dx ? d : 0) - (dy < 0 ? len : 0) - d * .5, dx ? len + d : 3 * d, dy ? len + d : 3 * d);
+      ctx.fillStyle = col;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) ctx.fillRect(x + dx * gap - (dy ? d / 2 : 0) - (dx < 0 ? len : 0), y + dy * gap - (dx ? d / 2 : 0) - (dy < 0 ? len : 0), dx ? len : d, dy ? len : d);
+      ctx.fillRect(x - d / 2, y - d / 2, d, d);
+      if (player.reloadT > 0) { ctx.strokeStyle = col; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.arc(x, y, 12 * d, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - player.reloadT / 1.5)); ctx.stroke(); }
+    }
+    function drawLockpick(W, H) {
+      const L = lockpick, d = cam.ui || 1, pw = Math.min(W - 16 * d, 480 * d), ph = 330 * d, x0 = (W - pw) / 2, y0 = Math.max(8 * d, (H - ph) / 2) + (L.shake ? rand(-4, 4) * d : 0);
+      const bw = 160 * d, bh = 104 * d, bx = x0 + pw / 2 - bw / 2, by = y0 + 132 * d;
+      const tx = bx - 40 * d, tw = bw + 80 * d, ty = by + bh + 22 * d;
+      L.box = { x0, y0, pw, ph, tx, tw };
+      ctx.fillStyle = 'rgba(8,14,10,.92)'; ctx.fillRect(x0, y0, pw, ph);
+      ctx.strokeStyle = '#8a9a70'; ctx.lineWidth = 2 * d; ctx.strokeRect(x0, y0, pw, ph);
+      ctx.fillStyle = '#ffe8b0'; ctx.font = '700 ' + 16 * d + 'px "Microsoft YaHei",sans-serif'; ctx.textBaseline = 'top';
+      ctx.fillText('撬锁 · 第 ' + (L.pin + 1) + ' 道 / 共 2 道', x0 + 16 * d, y0 + 12 * d);
+      // 锁梁
+      const lift = L.openT >= 0 ? Math.min(1, L.openT / .4) * 22 * d : 0, sr = bw / 2 - 36 * d;
+      ctx.strokeStyle = '#a8aeb4'; ctx.lineWidth = 12 * d; ctx.beginPath(); ctx.moveTo(bx + 36 * d, by - lift); ctx.lineTo(bx + 36 * d, by - 26 * d - lift); ctx.arc(bx + bw / 2, by - 26 * d - lift, sr, Math.PI, 0); ctx.lineTo(bx + bw - 36 * d, by - (L.openT >= 0 ? lift * .3 : 0)); ctx.stroke();
+      // 锁体
+      const grd = ctx.createLinearGradient(bx, by, bx + bw, by + bh); grd.addColorStop(0, '#e8c050'); grd.addColorStop(1, '#a07a20');
+      ctx.fillStyle = grd; ctx.fillRect(bx, by, bw, bh);
+      ctx.fillStyle = '#7a5a18'; ctx.fillRect(bx, by + bh - 6 * d, bw, 6 * d);
+      // 锁芯与弹子
+      const cyx = bx + 20 * d, cyw = bw - 40 * d, cyy = by + 26 * d;
+      ctx.fillStyle = '#3a2a10'; ctx.fillRect(cyx, cyy, cyw, 40 * d);
+      for (let i = 0; i < 2; i++) {
+        const pxp = cyx + cyw * (i === 0 ? .3 : .7) - 9 * d, active = i === L.pin && L.openT < 0;
+        const up = L.set[i] ? 16 * d : (active && L.inZone ? 6 * d + Math.sin(time * 40) * 2 * d : 0);
+        ctx.fillStyle = L.set[i] ? '#7ae08a' : active && L.inZone ? '#ffe070' : '#c8ccd0';
+        ctx.fillRect(pxp, cyy + 6 * d - up, 18 * d, 28 * d);
+        ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(pxp, cyy + 30 * d - up, 18 * d, 4 * d);
+        if (active && L.inZone) { ctx.fillStyle = '#ffffff'; ctx.font = '700 ' + 14 * d + 'px "Microsoft YaHei",sans-serif'; ctx.fillText('咔哒', pxp - 6 * d, cyy - 22 * d); }
+      }
+      // 轨道和撬棍
+      ctx.fillStyle = '#26302a'; ctx.fillRect(tx, ty, tw, 8 * d);
+      for (let i = 0; i <= 20; i++) { ctx.fillStyle = '#4a5a4e'; ctx.fillRect(tx + tw * i / 20 - d / 2, ty - 3 * d, d, 3 * d); }
+      const pxk = tx + tw * L.pos;
+      ctx.strokeStyle = L.inZone ? '#ffe070' : '#d8dcd8'; ctx.lineWidth = 3 * d; ctx.beginPath(); ctx.moveTo(pxk, ty + 4 * d); ctx.lineTo(pxk + (L.inZone ? Math.sin(time * 50) * 2 * d : 0), by + bh - 10 * d); ctx.stroke();
+      ctx.fillStyle = '#6a4a2a'; ctx.fillRect(pxk - 6 * d, ty + 8 * d, 12 * d, 10 * d);
+      ctx.fillStyle = '#c8d4c0'; ctx.font = 12 * d + 'px "Microsoft YaHei",sans-serif';
+      ctx.fillText('A / D（或鼠标）左右移动撬棍 · 听到“咔哒”、锁芯发光时按 空格 · Esc 放弃', x0 + 16 * d, y0 + ph - 26 * d);
+      if (L.msgT > 0) { ctx.fillStyle = L.msg.includes('复原') || L.msg.includes('不对') ? '#ff9a7a' : '#a8ffb8'; ctx.font = '700 ' + 14 * d + 'px "Microsoft YaHei",sans-serif'; ctx.fillText(L.msg, x0 + 16 * d, y0 + 38 * d); }
+      if (player.area === 'water') { ctx.fillStyle = '#9ce8ff'; ctx.fillText('水下撬锁会更快消耗氧气', x0 + pw - 190 * d, y0 + 14 * d); }
+    }
+    function drawMinimap() {
+      const mc = hooks.minimap;
+      if (!mc) return;
+      const A = world[player.area], c = mc.getContext('2d');
+      const w = mc.width, h = mc.height, span = 520, s = w / span, k = w / 200;
+      const ox = clamp(player.x - span / 2, 0, Math.max(0, A.W - span)), oy = clamp(player.y - span * h / w / 2, 0, Math.max(0, A.H - span * h / w));
+      c.imageSmoothingEnabled = true;
+      c.fillStyle = '#0c1410'; c.fillRect(0, 0, w, h);
+      const sh = span * h / w;
+      c.drawImage(A.ground, ox * ART, oy * ART, Math.min(span, A.W - ox) * ART, Math.min(sh, A.H - oy) * ART, 0, 0, Math.min(span, A.W - ox) * s, Math.min(sh, A.H - oy) * s);
+      for (const t of A.trees) { if (t.x < ox - 10 || t.x > ox + span + 10 || t.y < oy - 10 || t.y > oy + sh + 20) continue; c.fillStyle = t.kind === 'pine' ? '#25452e' : '#3e6c34'; c.fillRect((t.x - ox) * s - 2 * k, (t.y - oy) * s - 4 * k, 4 * k, 4 * k); }
+      for (const b of A.buildings) { if (b.x > ox + span || b.x + b.w < ox || b.y > oy + sh || b.y + b.h < oy) continue; c.globalAlpha = player.area === 'land' && player.x > b.x && player.x < b.x + b.w && player.y > b.y && player.y < b.y + b.h ? .25 : .9; c.drawImage(b.roofArt, (b.x - ox) * s, (b.y - b.lift - oy) * s, b.w * s, (b.h + b.lift) * s); c.globalAlpha = 1; }
+      const dot = (x, y, col, r = 3) => { c.fillStyle = col; c.beginPath(); c.arc((x - ox) * s, (y - oy) * s, r * k, 0, TAU); c.fill(); };
+      if (player.area === 'land') {
+        for (const x of exits) dot(x.x, x.y, evac && evac.kind === x.kind ? '#9cff7a' : x.kind === 'paid' ? '#ffc070' : '#9be0d0', 5);
+        const dv = world.land.points.dive; dot(dv.x, dv.y, '#6ac8ff', 3);
+        for (const dr of run.land.doors) dot(dr.x + dr.w / 2, dr.y + dr.h / 2, dr.open ? '#6a7a6a' : dr.card === 'card_lab' ? '#ff5a5a' : '#5a8aff', 3);
+        const tt = tutorialTarget(); if (tt) dot(tt.x, tt.y, '#ffe070', 4);
+      } else dot(world.water.points.ascend.x, world.water.points.ascend.y, '#9ce8ff', 5);
+      for (const e of enemies) if (!e.dead && e.area === player.area && e.kind !== 'dummy' && (e.markT > 0 || (canSee(player, e, 200) && IN(e.x, e.y, 0)))) dot(e.x, e.y, '#ff4a3a', 3);
+      if (ally && !ally.down && ally.area === player.area) dot(ally.x, ally.y, '#6ae0a0', 3);
+      const px0 = (player.x - ox) * s, py0 = (player.y - oy) * s;
+      c.save(); c.translate(px0, py0); c.rotate(player.aim); c.scale(k, k); c.fillStyle = '#ffe070'; c.beginPath(); c.moveTo(7, 0); c.lineTo(-4, -4); c.lineTo(-2, 0); c.lineTo(-4, 4); c.fill(); c.restore();
+      c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = k; c.strokeRect((cam.x - ox) * s, (cam.y - oy) * s, cam.vw * s, cam.vh * s);
+    }
+
+    /* ================= HUD ================= */
+    function hud() {
+      if (!hooks.hud) return;
+      const p = player, inv = p.inv, n = !menu && !lockpick ? interactables() : null;
+      hooks.hud({
+        tutorial, hp: Math.ceil(p.hp), stamina: Math.round(p.stamina), exhausted: p.exhausted, seconds: Math.max(0, Math.ceil(LIMIT - elapsed)),
+        helmet: armorSum(p, 'helmet'), vest: armorSum(p, 'vest'), helmetPlates: p.armor.helmet.length, vestPlates: p.armor.vest.length,
+        mag: inv.mag, magType: inv.magType, ammoType: inv.ammoType, reserve: inv.ammo[inv.ammoType], ammo: { ...inv.ammo }, inMag: Object.fromEntries(D.AMMO_ORDER.map(t => [t, inMag(inv, t)])), runs: magRuns(inv), swap: inv.swap, reloading: p.reloadT > 0,
+        throwSel: inv.throwSel, throwCount: inv.throws[inv.throwSel] || 0, throwTotal: Object.values(inv.throws).reduce((a, b) => a + b, 0),
+        meds: { ...inv.meds }, tools: { ...inv.tools }, keys: { ...inv.keys }, bagUsed: bagUsed(inv), bagCap: inv.bagCap, rigUsed: rigUsed(inv), rigCap: inv.rigCap,
+        area: p.area, air: Math.ceil(p.air), airMax: p.airMax, onTank: p.onTank,
+        bandage: p.bandage ? { t: p.bandage.t, dur: p.bandage.dur } : null, throwMode: throwMode ? throwMode.t : null, throws: { ...inv.throws },
+        status: { burn: p.status.burn > 0, frozen: p.status.frozen > 0, ammonia: p.status.ammonia > 0, gas: p.status.gasT > 0, adrenaline: p.status.adrenaline > 0, energy: p.status.energy > 0, heal: p.status.heals.length > 0, chill: p.status.chill > 0 },
+        evac: evac ? { kind: evac.kind, remaining: Math.ceil(evac.remaining), arrived: evac.arrived } : null,
+        near: n ? n.label : '',
+        ally: ally ? { name: ally.name, hp: Math.ceil(ally.hp), down: ally.down, follow: ally.follow, mag: ally.inv.mag, magType: ally.inv.magType } : null,
+        tut: tutorial && !tut.done && TUT[tut.step] ? { i: tut.step + 1, n: TUT.length, title: TUT[tut.step].title, text: TUT[tut.step].text } : null,
+      });
+    }
+
+    /* ================= 结束 ================= */
+    function snapshot(a) {
+      const inv = a.inv;
+      const ammo = { ...inv.ammo };
+      for (const t of inv.rounds) ammo[t] = (ammo[t] || 0) + 1;
+      return { bag: { ...inv.bag }, plates: inv.plates.slice(), ammo, throws: { ...inv.throws }, meds: { ...inv.meds }, tools: { ...inv.tools }, keys: { ...inv.keys }, armor: { helmet: a.armor.helmet.slice(), vest: a.armor.vest.slice() }, tankAir: Math.round(inv.tankAir), flare: inv.flare };
+    }
+    function finish(won, reason) {
+      if (!running) return;
+      const zone = evac ? exits.find(e => e.kind === evac.kind) : null;
+      const allyOut = !!(won && ally && !ally.down && zone && ally.area === 'land' && dist(ally, zone) < 60);
+      Object.assign(stats, { elapsed: Math.floor(elapsed), reason, method: won && evac ? evac.kind : null, allyExtracted: allyOut });
+      stop();
+      if (hooks.end) hooks.end({ won, mode, runId: kit.runId, reason, stats: { ...stats }, player: snapshot(player), ally: ally ? { ...snapshot(ally), extracted: allyOut, down: ally.down } : null });
+    }
+    function stop() { running = false; cancelAnimationFrame(raf); events.splice(0).forEach(f => f()); keys.clear(); mouse.down = false; }
+
+    /* ================= 输入 ================= */
+    const listen = (t, n, f, o) => { t.addEventListener(n, f, o); events.push(() => t.removeEventListener(n, f, o)); };
+    const GAME_KEYS = new Set(['Tab', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'KeyE', 'KeyR', 'KeyX', 'KeyG', 'KeyT', 'KeyB', 'KeyV', 'KeyC', 'KeyF', 'Space', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Escape']);
+    listen(window, 'keydown', e => {
+      if (!running || paused || e.ctrlKey || e.altKey || e.metaKey || !GAME_KEYS.has(e.code)) return;
+      if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+      if (lockpick) {
+        e.preventDefault();
+        if (e.code === 'Escape') { lockpick = null; notice('放弃撬锁'); return; }
+        if (!e.repeat && (e.code === 'Space' || e.code === 'KeyE')) lockpickSet();
+        keys.add(e.code);
+        return;
+      }
+      if (menu) {
+        if (e.code === 'Escape' || (e.code === 'KeyE' && !e.repeat) || (e.code === 'Tab' && menu.kind === 'mag')) { e.preventDefault(); closeMenu(); }
+        else if (e.code === 'Tab') e.preventDefault();
+        return;
+      }
+      if (e.code === 'Escape') { if (throwMode) { throwMode = null; notice('取消投掷'); } else if (player.bandage) cancelBandage('取消包扎'); return; }
+      e.preventDefault();
+      keys.add(e.code);
+      if (e.repeat) return;
+      if (e.code === 'KeyR') { rHold = { t0: time }; return; }
+      const map = { Tab: magMenu, KeyE: interact, KeyX: cycleAmmo, KeyG: doThrow, KeyT: cycleThrow, KeyB: packMenu, KeyF: craftMenu, KeyV: () => action('ally'), KeyC: () => action('allyfollow'), Space: startRoll,
+        Digit1: () => useMed(player, 'saline'), Digit2: () => useMed(player, 'medkit'), Digit3: () => useMed(player, 'energy'), Digit4: () => useMed(player, 'adrenaline') };
+      if (map[e.code]) map[e.code]();
+    });
+    listen(window, 'keyup', e => {
+      keys.delete(e.code);
+      if (e.code === 'KeyR' && rHold) {
+        const h = rHold; rHold = null;
+        if (wheel && wheel.byKey) wheelClose();
+        else if (!menu && !paused && running && time - h.t0 < .35) startReload(player);
+      }
+    });
+    listen(window, 'blur', () => { keys.clear(); mouse.down = false; touch = { x: 0, y: 0 }; });
+    const updateMouse = e => {
+      const r = canvas.getBoundingClientRect();
+      if (!r.width) return;
+      mouse.sx = (e.clientX - r.left) * canvas.width / r.width; mouse.sy = (e.clientY - r.top) * canvas.height / r.height;
+      mouse.wx = cam.x + mouse.sx / cam.zoom; mouse.wy = cam.y + mouse.sy / cam.zoom;
+      mouse.inside = true;
+      if (lockpick && lockpick.box && e.type === 'pointermove' && lockpick.openT < 0) {
+        const b = lockpick.box;
+        if (mouse.sy > b.y0 && mouse.sy < b.y0 + b.ph && mouse.sx > b.x0 && mouse.sx < b.x0 + b.pw) lockpick.pos = clamp((mouse.sx - b.tx) / b.tw, 0, 1);
+      }
+      if (wheel) wheelUpdate();
+    };
+    listen(canvas, 'pointermove', updateMouse);
+    listen(canvas, 'pointerleave', () => { mouse.inside = false; });
+    // 鼠标：左键射击、中键换弹、按住右键弹出子弹轮盘（快速点一下右键 = 换下一种子弹）
+    listen(canvas, 'mousedown', e => {
+      updateMouse(e);
+      canvas.focus({ preventScroll: true });
+      e.preventDefault();
+      if (paused || menu) return;
+      if (lockpick) { if (e.button === 0) lockpickSet(); return; }
+      // 按住中键再点左键 = 打开退弹面板；单独点中键 = 换弹（松开中键时触发）
+      if (e.button === 0 && throwMode) {
+        if (throwMode.clickT != null && time - throwMode.clickT < .28) { throwMode = null; notice('取消投掷'); }
+        else { throwMode.clickT = time; throwMode.x = mouse.wx; throwMode.y = mouse.wy + 12; }
+        return;
+      }
+      if (e.button === 2 && throwMode) { throwMode = null; notice('取消投掷'); return; }
+      if (e.button === 0) { if (midHeld) { midHeld.chord = true; mouse.down = false; unloadMenu(); return; } mouse.down = true; if (!wheel) tryFire(player); }
+      else if (e.button === 1) midHeld = { t0: time, chord: false };
+      else if (e.button === 2 && !wheel && player.area !== 'water') { wheel = { x: mouse.sx, y: mouse.sy, t0: time, sel: null }; mouse.down = false; }
+    });
+    listen(window, 'mouseup', e => {
+      if (e.button === 0) mouse.down = false;
+      if (e.button === 1 && midHeld) { const h = midHeld; midHeld = null; if (!h.chord && !menu && !paused && running) startReload(player); }
+      if (e.button === 2 && wheel) wheelClose();
+    });
+    listen(canvas, 'auxclick', e => e.preventDefault());
+    // 滚轮：拉近 / 拉远镜头
+    listen(canvas, 'wheel', e => {
+      e.preventDefault();
+      if (paused || menu || lockpick || wheel || !running) return;
+      const now = performance.now(); if (now - (cam.wheelT || 0) < 120) return; cam.wheelT = now;
+      zoomBy(e.deltaY < 0 ? 1 : -1);
+    }, { passive: false });
+    // 触屏点画面 = 射击
+    listen(canvas, 'pointerdown', e => {
+      if (e.pointerType === 'mouse') return;
+      updateMouse(e);
+      if (paused || menu) return;
+      if (lockpick) { lockpickSet(); e.preventDefault(); return; }
+      mouse.down = true; tryFire(player); e.preventDefault();
+    });
+    listen(window, 'pointerup', e => { if (e.pointerType !== 'mouse') mouse.down = false; });
+    listen(canvas, 'contextmenu', e => e.preventDefault());
+    listen(window, 'resize', () => resize());
+
+    resize(); cam.snap = true; updateCamera(0); hud(); drawMinimap();
+    raf = requestAnimationFrame(frame);
+    if (tutorial) notice('新手训练：跟着左上角的提示一步步来');
+
+    return {
+      stop,
+      setPaused(v) { paused = !!v; last = performance.now(); keys.clear(); mouse.down = false; touch = { x: 0, y: 0 }; },
+      action, interact,
+      input(x, y) { touch = { x: clamp(+x || 0, -1, 1), y: clamp(+y || 0, -1, 1) }; },
+      fireHold(v) { mouse.down = !!v; },
+      zoom(d) { zoomBy(d); },
+      menuClosed() { menu = null; keys.clear(); mouse.down = false; },
+      isBusy() { return !!lockpick; },
+      getState() { return { seconds: Math.max(0, Math.ceil(LIMIT - elapsed)), tutorial }; },
+      bigMap() { return { area: player.area, A: world[player.area], player: { x: player.x, y: player.y }, ally: ally && !ally.down && ally.area === player.area ? { x: ally.x, y: ally.y } : null, exits, doors: run.land.doors, evac, enemies: enemies.filter(e => !e.dead && e.markT > 0 && e.area === player.area).map(e => ({ x: e.x, y: e.y })) }; },
+      debug: {
+        player, enemies, containers, world, run, clouds, fires, grenades, get ally() { return ally; }, get lockpick() { return lockpick; }, get menu() { return menu; }, get evac() { return evac; }, tut,
+        step(frames = 60) { for (let i = 0; i < frames && running; i++) update(1 / 60); if (running) { render(1 / 60); hud(); drawMinimap(); } },
+        key(code, on) { if (on) keys.add(code); else keys.delete(code); },
+        aimAt(x, y) { mouse.wx = x; mouse.wy = y - 12; mouse.inside = true; },
+        fire(on) { mouse.down = !!on; },
+        lockSet: () => lockpickSet(),
+        zoom: d => zoomBy(d), cam, frag: (x, y) => explosion(x, y, D.THROWS.frag.radius, D.THROWS.frag.damage, player.area, player, { shrapnel: true }), bullets,
+      },
+    };
+  }
+  window.FieldPlay = { start };
+})();

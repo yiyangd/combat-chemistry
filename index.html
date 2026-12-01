@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#171c19">
+  <title>战地化学 Combat Chemistry · 泵站撤离</title>
+  <link rel="icon" href="assets/emblem.png"><link rel="stylesheet" href="game.css">
+  <script defer src="data.js"></script><script defer src="pixel.js"></script><script defer src="hd.js"></script><script defer src="world.js"></script>
+  <script defer src="field.js"></script><script defer src="station.js"></script><script defer src="interface.js"></script>
+</head>
+<body>
+<header class="site-header"><div class="header-inner">
+  <button class="brand" data-do="home"><img src="assets/emblem.png" alt=""><span class="brand-name">战地化学<small>COMBAT CHEMISTRY</small></span></button>
+  <nav aria-label="基地导航"><button class="nav-selected" data-do="home">行动中心</button><button data-tab="warehouse">仓库</button><button data-tab="workbench">工作台</button><button data-tab="armor">防护</button><button data-tab="crew">队员</button></nav>
+  <div class="header-tools"><span class="base-status"><i></i> <span id="base-status">基地在线</span></span><button class="icon-button" id="sound" data-do="sound" title="声音" aria-label="声音开关">♪</button><button class="icon-button" data-do="fullscreen" title="全屏显示" aria-label="全屏">⛶</button><button class="icon-button" data-do="help" title="操作指南" aria-label="操作指南">?</button></div>
+</div></header>
+<main id="home" class="page">
+  <section class="hero" aria-labelledby="mission-title">
+    <img class="cover" src="valley-cover.png" alt="黄昏的溪谷、松林和野外观察站"><div class="shade"></div>
+    <div class="hero-content">
+      <div class="mission-tag"><i></i> 战地化学 <span>/</span> COMBAT CHEMISTRY <span>/</span> 第一张地图</div>
+      <h1 id="mission-title">泵站撤离</h1>
+      <p class="mission-copy">穿过森林、小屋、实验室和湖底沉船，搜集真实的化学物资。<br>回到据点，照着实验手册自己配药、做弹药，再出发。</p>
+      <div class="mission-meta"><span><b>◷</b> 30 分钟</span><span><b>⌖</b> 2 个撤离点</span><span><b>⚗</b> 16 个配方</span></div>
+      <div class="hero-actions"><button class="start-button" data-do="start"><span class="play-triangle"></span>开始行动</button><button class="load-button" data-tab="loadout">出发配装 <span>↗</span></button><button class="load-button tutorial-button" id="tutorial-button" data-do="tutorial">新手教程 <span>★</span></button></div>
+    </div>
+    <button class="map-link" data-do="map">⌖ &nbsp; 查看行动地图 &nbsp; ↗</button>
+  </section>
+  <section class="facilities" aria-labelledby="facility-title"><div class="section-head"><h2 id="facility-title"><span class="section-marker"></span>基地设施</h2><button data-tab="records" class="text-link">行动记录 <span>↗</span></button></div>
+  <div class="facility-grid">
+    <button class="facility store" data-tab="warehouse"><span class="item-art"><img src="assets/crate.png" alt=""></span><span class="facility-copy"><strong>物资仓库</strong><small id="fac-store">每件物资的样子和化学式</small></span><span class="arrow">↗</span></button>
+    <button class="facility bench" data-tab="workbench"><span class="item-art"><img src="assets/bench.png" alt=""></span><span class="facility-copy"><strong>实验工作台</strong><small id="fac-bench">按实验手册配药、做弹药</small></span><span class="arrow">↗</span></button>
+    <button class="facility armor" data-tab="armor"><span class="item-art"><img id="fac-plate" alt=""></span><span class="facility-copy"><strong>凯夫拉防护</strong><small>头盔与护甲插板</small></span><span class="arrow">↗</span></button>
+    <button class="facility squad" data-tab="crew"><span class="item-art"><img src="assets/radio.png" alt=""></span><span class="facility-copy"><strong>外勤队友</strong><small id="fac-crew">招募林栎、分配装备</small></span><span class="arrow">↗</span></button>
+  </div></section>
+  <footer class="base-footer"><span><i></i> <span id="save-status">本机存档</span></span><span>战地化学 Combat Chemistry &nbsp; / &nbsp; 溪谷化学调查站 &nbsp; / &nbsp; 试玩版 0.2</span></footer>
+</main>
+<main id="mission" hidden>
+  <div class="field-wrap" id="field-wrap">
+    <canvas id="field" tabindex="0" aria-label="行动地图"></canvas>
+    <div class="hud">
+      <div class="hud-tl">
+        <div class="vital"><span class="lbl">生命</span><div class="bar hp"><i id="hp-bar"></i></div><b id="hp">100</b></div>
+        <div class="vital"><span class="lbl">体力</span><div class="bar st"><i id="st-bar"></i></div><b id="st">100</b></div>
+        <div class="armor-row"><span class="chip" id="helmet">头盔 0</span><span class="chip" id="vest">护甲 0</span><span class="chip" id="bag">背包 0/40</span><span class="chip" id="rig">胸挂 0/20</span></div>
+        <div class="status" id="status"></div>
+        <div class="tut" id="tut-box" hidden><div class="tut-head"><b id="tut-title"></b><span id="tut-step"></span></div><p id="tut-text"></p></div>
+      </div>
+      <div class="hud-top"><time id="clock">30:00</time><div id="evac-banner" hidden></div><div class="air" id="air" hidden><span>氧气</span><div class="bar air-bar"><i id="air-bar"></i></div><b id="air-val">30</b></div></div>
+      <div class="hud-tr"><canvas id="minimap" width="200" height="150"></canvas><div class="ally-chip" id="ally-chip" hidden></div><div class="hud-buttons"><button data-do="fullscreen" title="全屏显示">全屏</button><button data-do="map" title="地图 M">地图</button><button data-do="pause" title="暂停 Esc">暂停</button></div></div>
+      <div class="hud-bl" id="hotbar"></div>
+      <div class="hud-br"><button class="weapon" id="weapon" data-do="unload" title="点开弹匣（Tab）"></button><button class="throwable" id="throwable" data-do="card:throw" title="点开投掷物"></button></div>
+      <div class="item-card" id="item-card" hidden></div>
+      <div class="callout" id="callout" hidden></div>
+    </div>
+  </div>
+  <div class="control-strip"><span><kbd>WASD</kbd> 移动</span><span><kbd>Shift</kbd> 冲刺</span><span><kbd>空格</kbd> 翻滚</span><span><kbd>左键</kbd> 射击</span><span><kbd>R</kbd> 一键换弹</span><span>长按<kbd>R</kbd>/<kbd>右键</kbd> 换子弹种类</span><span><kbd>Tab</kbd> 弹匣：拆分装填·退弹</span><span><kbd>G</kbd> 投掷</span><span><kbd>T</kbd> 换投掷物</span><span><kbd>E</kbd> 互动</span><span><kbd>F</kbd> 合成台</span><span><kbd>1-4</kbd> 药品</span><span><kbd>B</kbd> 背包</span><span><kbd>V</kbd>/<kbd>C</kbd> 队友</span><span><kbd>M</kbd> 地图</span></div>
+  <div class="touch-controls"><div id="pad"><button data-move="0,-1">▲</button><button data-move="-1,0">◀</button><button data-move="0,1">▼</button><button data-move="1,0">▶</button></div><button data-do="fire">射击</button><button data-do="interact">互动</button><button data-do="throw">投掷</button><button data-do="reload">换弹</button><button data-do="roll">翻滚</button><button data-do="craftmenu">合成</button><button data-do="unload">退弹</button></div>
+</main>
+<dialog id="panel"><div class="panel-header"><h2 id="panel-title"></h2><button id="panel-close" class="icon-button" aria-label="关闭">×</button></div><div id="panel-body"></div></dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<div id="loading" hidden><div><b>正在生成溪谷地图…</b><small>森林、小屋、实验室、湖底沉船</small></div></div>
+</body></html>

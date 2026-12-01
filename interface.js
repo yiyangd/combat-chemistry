@@ -1,0 +1,361 @@
+/* 战地化学 Combat Chemistry · 界面：页面切换、面板、HUD、行动内菜单、地图、音效和结算。 */
+(() => {
+  'use strict';
+  const D = window.GameData, P = window.Pixel;
+  const $ = id => document.getElementById(id);
+  const panel = $('panel');
+  let mission = null, panelMode = '', toastTimer = 0, calloutTimer = 0, audio = null, soundOn = true, lastHud = null;
+  try { soundOn = localStorage.getItem('creek.sound') !== 'off'; } catch {}
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const timeText = s => Math.floor(s / 60).toString().padStart(2, '0') + ':' + (s % 60).toString().padStart(2, '0');
+  const icon = (id, size = 32) => P.iconImg(id, size * 1.2);
+  // HUD 整体按 --ui 放大；HUD 里的图标先换算，放大后仍是整数倍像素
+  const hudIcon = (id, size = 30) => P.iconImg(id, size * 1.1, '', window.UI_SCALE || 1);
+  function uiScale() { const s = Math.min(innerWidth / 800, innerHeight / 560); return Math.round(Math.max(1.15, Math.min(1.6, s)) * 20) / 20; }
+  function applyUi() {
+    const s = uiScale(), changed = s !== window.UI_SCALE;
+    window.UI_SCALE = s; document.documentElement.style.setProperty('--ui', String(s));
+    const mm = $('minimap'), d = Math.min(2, window.devicePixelRatio || 1), mw = Math.round(200 * s * d), mh = Math.round(150 * s * d);
+    if (mm && (mm.width !== mw || mm.height !== mh)) { mm.width = mw; mm.height = mh; }
+    if (changed && mission) buildHotbar();
+  }
+  window.addEventListener('resize', applyUi);
+
+  /* ---------- 音效（全部用 WebAudio 合成） ---------- */
+  let noiseBuf = null;
+  function ac() {
+    if (!soundOn) return null;
+    try {
+      audio ??= new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state !== 'running') audio.resume().catch(() => {});
+      if (!noiseBuf) { noiseBuf = audio.createBuffer(1, audio.sampleRate, audio.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+      return audio;
+    } catch { return null; }
+  }
+  function tone(f, dur = .08, type = 'triangle', gain = .035, delay = 0, slide = .65) {
+    const a = ac(); if (!a) return;
+    const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f * slide), t + dur);
+    g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + .02);
+  }
+  function noise(dur = .1, freq = 1500, gain = .06, type = 'bandpass', delay = 0) {
+    const a = ac(); if (!a) return;
+    const t = a.currentTime + delay, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    s.buffer = noiseBuf; f.type = type; f.frequency.value = freq; f.Q.value = .8;
+    g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
+    s.connect(f); f.connect(g); g.connect(a.destination); s.start(t, Math.random() * .5); s.stop(t + dur + .02);
+  }
+  const SFX = {
+    shot: t => { noise(.07, t === 'freeze' ? 2600 : t === 'incendiary' ? 900 : 1500, .08); tone(t === 'freeze' ? 900 : t === 'incendiary' ? 150 : 110, .06, 'square', .025); },
+    enemyShot: v => noise(.06, 1100, .05 * (.25 + (v || 0))),
+    reload: () => { tone(520, .04, 'square', .025); tone(380, .05, 'square', .025, .14); tone(700, .04, 'square', .025, .3); },
+    empty: () => tone(200, .05, 'square', .03),
+    click: () => { tone(2600, .02, 'square', .06, 0, 1); noise(.02, 4000, .05); },
+    pinset: () => { tone(880, .07, 'triangle', .05, 0, 1); tone(1320, .1, 'triangle', .05, .07, 1); },
+    lockreset: () => { tone(220, .2, 'sawtooth', .05); noise(.15, 500, .06); },
+    pickmiss: () => tone(320, .05, 'square', .03),
+    pickstart: () => tone(600, .05, 'triangle', .03),
+    unlock: () => { tone(660, .08, 'triangle', .05, 0, 1); tone(990, .08, 'triangle', .05, .08, 1); tone(1320, .14, 'triangle', .05, .16, 1); },
+    explode: n => { noise(.8, 300, .22 * (.35 + (n || 0)), 'lowpass'); tone(70, .5, 'sine', .12 * (.3 + (n || 0))); },
+    throw: () => noise(.1, 2400, .04), clink: () => tone(1900, .04, 'triangle', .03, 0, 1),
+    glass: () => { noise(.25, 5200, .08, 'highpass'); tone(2400, .08, 'triangle', .02); },
+    hiss: () => noise(.9, 3200, .035), freeze: () => { noise(.6, 5000, .05, 'highpass'); tone(1200, .4, 'sine', .03, 0, .3); },
+    ignite: () => noise(.35, 700, .05), hurt: () => tone(95, .1, 'square', .04),
+    heal: () => { tone(660, .1, 'sine', .04, 0, 1); tone(880, .12, 'sine', .04, .1, 1); }, drink: () => { noise(.25, 900, .04); tone(500, .1, 'sine', .03, .2, 1.4); },
+    roll: () => noise(.15, 600, .05), pickup: () => tone(740, .05, 'triangle', .035, 0, 1.2), open: () => tone(300, .06, 'triangle', .03),
+    rummage: () => { noise(.12, 1500, .035); noise(.12, 1100, .03, 'bandpass', .14); },
+    door: () => tone(240, .35, 'sawtooth', .03, 0, 1.6), denied: () => { tone(170, .1, 'square', .035); tone(150, .12, 'square', .035, .1); },
+    splash: () => noise(.5, 1800, .09), beep: () => tone(1600, .05, 'square', .035, 0, 1), fuse: () => noise(.3, 4500, .03, 'highpass'),
+    thermite: () => noise(1.4, 3500, .05, 'highpass'), callout: () => { tone(988, .07, 'triangle', .05, 0, 1); tone(1318, .1, 'triangle', .05, .08, 1); },
+    radio: () => { noise(.3, 2000, .03); tone(700, .1, 'square', .02, .3, 1); }, heli: () => { for (let i = 0; i < 6; i++) noise(.08, 200, .08, 'lowpass', i * .1); },
+    step: () => { tone(660, .08, 'triangle', .04, 0, 1); tone(990, .1, 'triangle', .04, .08, 1); },
+    correct: () => { tone(784, .08, 'triangle', .04, 0, 1); tone(1046, .12, 'triangle', .04, .09, 1); }, wrong: () => tone(220, .18, 'square', .03),
+    craft: () => { noise(.12, 2500, .04); tone(523, .08, 'triangle', .04, .1, 1); tone(784, .12, 'triangle', .04, .2, 1); },
+    down: () => tone(200, .5, 'sawtooth', .04, 0, .4), pant: () => { noise(.2, 900, .03); noise(.2, 900, .03, 'bandpass', .35); },
+    unload: () => { for (let i = 0; i < 3; i++) tone(900 - i * 120, .03, 'square', .025, i * .06, 1); noise(.08, 3000, .02, 'bandpass', .2); },
+    shout: v => { const g = .25 + (v || 0); noise(.22, 700, .05 * g); tone(260, .16, 'sawtooth', .025 * g, 0, 1.25); tone(330, .14, 'sawtooth', .02 * g, .16, .9); },
+  };
+  const sound = (n, a) => { try { SFX[n]?.(a); } catch {} };
+  function updateSound() { $('sound').textContent = soundOn ? '♫' : '♩'; $('sound').setAttribute('aria-pressed', String(soundOn)); $('sound').title = soundOn ? '关闭游戏音效' : '开启游戏音效'; }
+
+  /* ---------- 面板与提示 ---------- */
+  function notify(msg) {
+    const t = $('toast'); (panel.open ? panel : document.body).append(t);
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 2800);
+  }
+  function callout(text) {
+    const c = $('callout'); c.textContent = text; c.hidden = false;
+    clearTimeout(calloutTimer); calloutTimer = setTimeout(() => c.hidden = true, 3200);
+  }
+  function closePanel(resume = true) {
+    if (!panel.open) return;
+    const mode = panelMode;
+    panelMode = ''; panel.close(); document.body.append($('toast'));
+    panel.classList.remove('wide');
+    if (mission && resume) {
+      if (mode === 'interaction') mission.menuClosed();
+      else mission.setPaused(false);
+      $('field').focus({ preventScroll: true });
+    }
+  }
+  function openPanel(title, html, mode = 'station', wide = false) {
+    panelMode = mode;
+    if (mission && mode !== 'interaction') mission.setPaused(true);
+    $('panel-title').textContent = title; $('panel-body').innerHTML = html;
+    panel.classList.toggle('wide', !!wide);
+    if (!panel.open) panel.showModal();
+    if (mode !== 'interaction' || !panel.dataset.keep) $('panel-body').scrollTop = 0;
+  }
+  function refresh() {
+    const s = Station.summary();
+    $('save-status').textContent = s.runs ? '本机存档 · 已完成 ' + s.runs + ' 次行动 · 成功撤离 ' + s.wins + ' 次' : '本机存档';
+    $('fac-store').textContent = s.materials ? '库存材料 ' + s.materials + ' 件 · 余额 ' + s.credits + ' 券' : '每件物资的样子和化学式';
+    $('fac-bench').textContent = s.mastered ? '已掌握 ' + s.mastered + ' 个配方' : '按实验手册配药、做弹药';
+    $('fac-crew').textContent = s.hired ? (s.crew ? '林栎随队出发' : '林栎留守基地') : '招募林栎、分配装备';
+    $('tutorial-button').classList.toggle('pulse', !s.tutorialDone);
+    $('tutorial-button').innerHTML = s.tutorialDone ? '新手教程 <span>↻</span>' : '新手教程 <span>★ 先玩这个</span>';
+  }
+  function showScreen(active) {
+    $('home').hidden = active; $('mission').hidden = !active;
+    document.body.classList.toggle('in-field', active);
+    $('base-status').textContent = active ? '外勤行动中' : '基地在线';
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- HUD ---------- */
+  /* ---------- 物品小窗：点药品栏 / 投掷物 / 武器，单独弹出这个物品的界面 ---------- */
+  let card = null, cardSig = '';
+  function closeCard() { card = null; cardSig = ''; const el = $('item-card'); if (el) { el.hidden = true; el.innerHTML = ''; } }
+  function toggleCard(c) { if (card && card.kind === c.kind && card.id === c.id) closeCard(); else { card = c; cardSig = ''; renderCard(); } }
+  function renderCard() {
+    const el = $('item-card'), s = lastHud;
+    if (!el) return;
+    if (!card || !s || !mission) { el.hidden = true; return; }
+    el.hidden = false;
+    let sig, html;
+    if (card.kind === 'med') {
+      const id = card.id, it = D.ITEMS[id], n = s.meds[id] || 0, band = id === 'medkit' && s.bandage;
+      sig = 'med' + id + n + !!band;
+      html = '<div class="card-head">' + P.iconImg(id, 56) + '<div><b>' + esc(it.name) + '</b><small>' + esc(it.formula || '') + '</small><span class="card-n">× ' + n + '</span></div><button class="card-x" data-do="card:close" aria-label="关闭">×</button></div>' +
+        '<p>' + esc(D.MEDS[id].effect) + '</p>' +
+        (band ? '<div class="card-anim"><span class="bandage-roll"></span><span class="bandage-cross">+</span><div class="card-prog"><i id="card-prog"></i></div></div><p class="muted">正在包扎 · 每秒恢复 20 生命 · 开枪或翻滚会打断</p>' : '') +
+        '<div class="card-btns">' + (band ? '<button class="primary" data-do="bandage:cancel">取消包扎</button>' : '<button class="primary" data-do="med:' + id + '"' + (n ? '' : ' disabled') + '>' + (id === 'medkit' ? '开始包扎' : '使用') + '（' + D.MEDS[id].key + '）</button>') + '<button data-do="card:close">关闭</button></div>';
+    } else if (card.kind === 'throw') {
+      const list = D.THROW_ORDER.filter(t => s.throws[t] > 0);
+      sig = 'throw' + list.map(t => t + s.throws[t]).join() + s.throwSel;
+      html = '<div class="card-head"><div><b>投掷物</b><small>点一种投掷物 → 在地图上左键扔出；双击左键或右键 = 不扔</small></div><button class="card-x" data-do="card:close" aria-label="关闭">×</button></div>' +
+        (list.length ? '<div class="card-list">' + list.map(t => '<button class="card-item' + (t === s.throwSel ? ' on' : '') + '" data-do="throwmode:' + t + '">' + P.iconImg(t, 40) + '<span><b>' + esc(D.ITEMS[t].name) + ' × ' + s.throws[t] + '</b><small>' + esc(D.EFFECT[t] || '') + '</small></span></button>').join('') + '</div>' : '<p class="muted">没有投掷物了，可以在合成台合成。</p>');
+    }
+    if (sig !== cardSig) { cardSig = sig; el.innerHTML = html; }
+    const pg = $('card-prog'); if (pg && s.bandage) pg.style.width = Math.round(s.bandage.t / s.bandage.dur * 100) + '%';
+  }
+  function buildHotbar() {
+    $('hotbar').innerHTML = D.MED_ORDER.map(m => '<button class="slot" data-do="card:med:' + m + '" title="' + esc('点开' + D.ITEMS[m].name + '：' + D.MEDS[m].effect + '（快捷键 ' + D.MEDS[m].key + '）') + '"><kbd>' + D.MEDS[m].key + '</kbd>' + hudIcon(m, 30) + '<b id="med-' + m + '">0</b><small>' + D.ITEMS[m].name + '</small></button>').join('');
+  }
+  const STATUS = { burn: ['着火', '#ff7a3a'], frozen: ['冻僵', '#8ad8ff'], ammonia: ['氨气·跑不动', '#e8f0f6'], gas: ['氯气中毒', '#c8e070'], chill: ['冷冻减速', '#a8e8ff'], adrenaline: ['肾上腺素', '#ffcf5a'], energy: ['能量饮料', '#7ab8ff'], heal: ['治疗中', '#7ae08a'] };
+  function hud(s) {
+    lastHud = s;
+    $('hp').textContent = s.hp; $('hp-bar').style.width = s.hp + '%';
+    $('st').textContent = s.exhausted ? '跑不动' : s.stamina; $('st-bar').style.width = s.stamina + '%';
+    $('st-bar').parentElement.classList.toggle('tired', s.exhausted);
+    $('helmet').innerHTML = '头盔 <b>' + s.helmet + '</b>'; $('vest').innerHTML = '护甲 <b>' + s.vest + '</b>';
+    $('helmet').classList.toggle('empty', !s.helmet); $('vest').classList.toggle('empty', !s.vest);
+    $('bag').textContent = '背包 ' + s.bagUsed + (s.bagCap === Infinity ? ' 件' : '/' + s.bagCap); $('rig').textContent = '胸挂 ' + s.rigUsed + (s.rigCap === Infinity ? ' 格' : '/' + s.rigCap);
+    $('bag').classList.toggle('full', s.bagUsed >= s.bagCap); $('rig').classList.toggle('full', s.rigUsed >= s.rigCap);
+    $('status').innerHTML = Object.entries(s.status).filter(([, v]) => v).map(([k]) => '<span style="border-color:' + STATUS[k][1] + ';color:' + STATUS[k][1] + '">' + STATUS[k][0] + '</span>').join('');
+    $('clock').textContent = s.tutorial ? '新手训练' : timeText(s.seconds);
+    $('clock').classList.toggle('low', !s.tutorial && s.seconds < 300);
+    const eb = $('evac-banner'); eb.hidden = !s.evac;
+    if (s.evac) eb.textContent = s.evac.arrived ? '直升机已到达 · 回接应区登机' : '直升机 ' + s.evac.remaining + ' 秒后到达';
+    $('air').hidden = s.area !== 'water';
+    if (s.area === 'water') { $('air-val').textContent = s.air + ' 秒'; $('air-bar').style.width = Math.max(0, s.air / s.airMax * 100) + '%'; $('air').classList.toggle('low', s.air < 10); }
+    for (const m of D.MED_ORDER) { const el = $('med-' + m); if (el) { el.textContent = s.meds[m]; el.parentElement.classList.toggle('none', !s.meds[m]); } }
+    const A = D.AMMO[s.magType];
+    $('weapon').innerHTML = '<div class="w-top"><span class="ammo-name" style="color:' + A.color + '"><i class="ammo-dot" style="background:' + A.color + '"></i>' + A.name + ((s.runs || []).length > 1 ? ' · 混装' : s.mag && s.ammoType !== s.magType ? ' → ' + D.AMMO[s.ammoType].short : '') + '</span><b class="mag" style="color:' + A.color + '">' + (s.reloading ? '换弹中' : s.mag + '<small> / ' + s.reserve + '</small>') + '</b></div>' +
+      '<div class="mag-strip" title="弹匣：左边是最上面（先打出）">' + (s.runs || []).map(r => '<i style="flex:' + r.n + ';background:' + D.AMMO[r.t].color + '"></i>').join('') + (s.mag < 30 ? '<i class="empty" style="flex:' + (30 - s.mag) + '"></i>' : '') + '</div>' +
+      '<div class="w-types">' + D.AMMO_ORDER.map(t => '<span class="' + (t === s.ammoType ? 'on' : '') + '" style="--c:' + D.AMMO[t].color + '">' + D.AMMO[t].short + ' ' + (s.ammo[t] + ((s.inMag || {})[t] || 0)) + '</span>').join('') + '<kbd>Tab</kbd></div>';
+    $('throwable').innerHTML = s.throwTotal ? hudIcon(s.throwSel, 30) + '<div><b>' + D.ITEMS[s.throwSel].name + ' × ' + s.throwCount + '</b><small>G 投掷 · T 切换（共 ' + s.throwTotal + '）</small></div>' : '<div><b>没有投掷物</b><small>工作台可以合成</small></div>';
+    renderCard();
+    const al = $('ally-chip'); al.hidden = !s.ally;
+    if (s.ally) al.innerHTML = s.ally.down ? s.ally.name + ' · 倒下' : s.ally.name + ' <b>' + s.ally.hp + '</b> · ' + (s.ally.follow ? '跟随' : '待命') + ' <i class="ammo-dot" style="background:' + D.AMMO[s.ally.magType].color + '"></i>';
+    const tb = $('tut-box'); tb.hidden = !s.tut;
+    if (s.tut) { $('tut-title').textContent = s.tut.title; $('tut-step').textContent = s.tut.i + ' / ' + s.tut.n; $('tut-text').textContent = s.tut.text; }
+  }
+
+  /* ---------- 行动内菜单（不暂停游戏） ---------- */
+  function menu(spec) {
+    let html = spec.intro ? '<p class="menu-intro">' + esc(spec.intro) + '</p>' : '';
+    for (const sec of spec.sections || []) {
+      if (!sec.rows || !sec.rows.length) continue;
+      html += '<section class="menu-sec">' + (sec.title ? '<h4>' + esc(sec.title) + '</h4>' : '');
+      for (const r of sec.rows) {
+        const input = !r.input ? '' : r.input.type === 'range'
+          ? '<span class="range-row"><input type="range" min="' + (r.input.min ?? 1) + '" max="' + (r.input.max ?? 1) + '" step="1" value="' + (r.input.value ?? r.input.max ?? 1) + '" data-field-input="' + esc(r.input.id) + '"><b class="range-val">' + (r.input.value ?? r.input.max ?? 1) + '</b><span class="unit">' + esc(r.input.unit || '') + '</span></span>'
+          : '<span class="answer-row"><input type="text" inputmode="decimal" autocomplete="off" data-field-input="' + esc(r.input.id) + '" placeholder="输入数字"><span class="unit">' + esc(r.input.unit) + '</span></span>';
+        html += '<div class="item-line">' + (r.icon ? icon(r.icon, 36) : '<span class="no-icon"></span>') + '<div><b>' + esc(r.name) + '</b>' + (r.sub ? '<small>' + esc(r.sub) + '</small>' : '') + '</div>' +
+          (input || (r.count != null ? '<span class="qty">× ' + r.count + '</span>' : '<span class="qty"></span>')) +
+          '<span class="btns">' + (r.buttons || []).map(b => '<button class="panel-btn small' + (b.primary ? ' primary' : '') + '" data-field="' + esc(b.id) + '"' + (b.withInput ? ' data-with-input="' + esc(b.withInput) + '"' : '') + (b.disabled ? ' disabled' : '') + '>' + esc(b.label) + '</button>').join('') + '</span></div>';
+      }
+      html += '</section>';
+    }
+    html += '<div class="dialog-actions">' + (spec.footer || []).map(b => '<button class="panel-btn' + (b.primary ? ' primary' : '') + '" data-field="' + esc(b.id) + '"' + (b.withInput ? ' data-with-input="' + esc(b.withInput) + '"' : '') + (b.disabled ? ' disabled' : '') + '>' + esc(b.label) + '</button>').join('') + '</div>';
+    const keep = panel.open && panelMode === 'interaction' && $('panel-title').textContent === spec.title;
+    const top = $('panel-body').scrollTop;
+    openPanel(spec.title, html, 'interaction', true);
+    if (keep) $('panel-body').scrollTop = top;
+    const field = $('panel-body').querySelector('[data-field-input]');
+    if (field && field.type !== 'range') field.focus();
+  }
+  function closeMenu() { if (panel.open && panelMode === 'interaction') { panelMode = ''; panel.close(); panel.classList.remove('wide'); document.body.append($('toast')); $('field').focus({ preventScroll: true }); } }
+
+  /* ---------- 开始与结束 ---------- */
+  function start(mode = 'raid') {
+    if (mission) return;
+    if (!window.World || !window.FieldPlay || !window.Station) { notify('游戏文件没有加载完整，请从完整的项目文件夹打开。'); return; }
+    closePanel(false);
+    const loading = $('loading'); loading.hidden = false;
+    setTimeout(() => {
+      try { World.build(); } catch (e) { loading.hidden = true; notify('地图生成失败：' + e.message); console.error(e); return; }
+      const kit = Station.launch(mode);
+      if (!kit) { loading.hidden = true; return; }
+      showScreen(true); buildHotbar();
+      try {
+        mission = FieldPlay.start($('field'), kit, { hud, menu, closeMenu, notice: notify, callout, end, sound, minimap: $('minimap'), answered: id => Station.recordMastery(id) });
+      } catch (e) {
+        console.error(e); Station.finish({ won: false, runId: kit.runId, player: {}, stats: { reason: '地图加载失败' } }); showScreen(false);
+        notify('地图加载失败：' + e.message);
+      }
+      loading.hidden = true;
+      $('field').focus({ preventScroll: true });
+      sound('step');
+    }, 40);
+  }
+  function end(result) {
+    closePanel(false); mission = null; closeCard(); showScreen(false);
+    const rec = Station.finish(result);
+    if (result.mode === 'tutorial') {
+      openPanel(result.won ? '训练完成！' : '训练结束', '<p>' + (result.won ? '你已经学会了移动、冲刺与体力、搜箱、喝能量饮料、射击、三种子弹、投掷、翻滚、撬锁、野外合成和治疗。' : '可以随时从行动中心重新开始训练。') + '</p>' +
+        (rec?.reward ? '<div class="panel-card"><h3>训练奖励</h3><div class="mini-items">' + ['salt', 'water', 'ethanol', 'sugar', 'caffeine', 'saline', 'energy'].map(k => icon(k, 28)).join(' ') + '</div><p class="muted">食盐 ×2、蒸馏水 ×4、酒精、白砂糖、咖啡因、生理盐水和能量饮料已经放进仓库。</p></div>' : '') +
+        '<div class="panel-card"><h3>下一步：自己配一袋生理盐水</h3><p>到实验工作台选“生理盐水”，先看原理和例题，再做练习题。答对后就能用食盐和蒸馏水合成。</p></div>' +
+        '<div class="dialog-actions"><button class="primary" data-station="recipe" data-value="saline">去工作台</button><button data-do="dismiss">回到基地</button></div>', 'results');
+      sound(result.won ? 'unlock' : 'down');
+      return;
+    }
+    const st = result.stats || {}, bag = rec?.bag || {};
+    const items = Object.entries(bag).filter(([k, n]) => n > 0 && D.ITEMS[k]);
+    openPanel(result.won ? '安全撤离' : '行动失败',
+      '<p>' + esc(result.won ? '直升机已经返回据点，带出的物资都进了仓库。' : (result.reason || '这次没有撤离出来。') + ' 本局带进去和搜到的东西都丢了，插板的损耗保留。') + '</p>' +
+      '<div class="panel-card"><div class="panel-row"><span>行动用时</span><strong>' + timeText(Math.floor(st.elapsed || 0)) + '</strong></div><div class="panel-row"><span>搜箱 / 击倒</span><strong>' + (st.opened || 0) + ' / ' + (st.kills || 0) + '</strong></div>' +
+      '<div class="panel-row"><span>带出估值</span><strong>' + (rec?.value || 0) + ' 券</strong></div>' + (result.ally ? '<div class="panel-row"><span>林栎</span><strong>' + (result.ally.extracted ? '一起撤离' : result.ally.down ? '倒下了（物资丢失）' : '没赶上直升机') + '</strong></div>' : '') +
+      (items.length ? '<div class="mini-items">' + items.map(([k, n]) => icon(k, 28) + '<span>' + D.ITEMS[k].name + ' ×' + n + '</span>').join('') + '</div>' : '') + '</div>' +
+      '<div class="dialog-actions"><button class="primary" data-do="dismiss">回到基地</button><button data-tab="workbench">去工作台</button><button data-tab="warehouse">看仓库</button></div>', 'results');
+    sound(result.won ? 'unlock' : 'down');
+  }
+
+  /* ---------- 地图、帮助、暂停 ---------- */
+  function map() {
+    const W = World.build();
+    const info = mission ? mission.bigMap() : { area: 'land', A: W.land, player: W.land.points.spawn, exits: W.land.points.exits, doors: W.land.doors, enemies: [] };
+    openPanel(info.area === 'water' ? '湖底地图' : '行动地图', '<canvas class="map-canvas" id="map-preview"></canvas><div class="legend"><span><i style="background:#ffe070"></i>你</span><span><i style="background:#6ae0a0"></i>林栎</span><span><i style="background:#9be0d0"></i>信号弹撤离</span><span><i style="background:#ffc070"></i>材料撤离</span><span><i style="background:#ff5a5a"></i>门禁（红卡 / 蓝卡）</span><span><i style="background:#ff4a3a"></i>队友报点的敌人</span></div>' +
+      '<p class="muted">实验室危险品储藏室和泵站控制室的门禁卡，在附近巡逻队长身上。码头可以下潜到湖底沉船。</p>', mission ? 'map' : 'station', true);
+    const A = info.A, cv = $('map-preview'), scale = 1 / 3;
+    cv.width = Math.round(A.W * scale); cv.height = Math.round(A.H * scale);
+    const c = cv.getContext('2d');
+    c.imageSmoothingEnabled = true; c.drawImage(A.ground, 0, 0, cv.width, cv.height);
+    for (const t of A.trees || []) { c.fillStyle = t.kind === 'pine' ? '#25452e' : '#3c6a34'; c.fillRect(t.x * scale - 2, t.y * scale - 4, 4, 5); }
+    for (const b of A.buildings || []) { c.globalAlpha = .9; c.drawImage(b.roofArt, b.x * scale, (b.y - b.lift) * scale, b.w * scale, (b.h + b.lift) * scale); c.globalAlpha = 1; }
+    const dot = (x, y, col, r = 5) => { c.fillStyle = '#10140f'; c.beginPath(); c.arc(x * scale, y * scale, r + 2, 0, 6.3); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(x * scale, y * scale, r, 0, 6.3); c.fill(); };
+    c.font = 'bold 13px "Microsoft YaHei",sans-serif'; c.textAlign = 'center';
+    for (const l of A.labels || []) { const w = c.measureText(l.t).width; c.fillStyle = 'rgba(16,26,20,.82)'; c.fillRect(l.x * scale - w / 2 - 4, l.y * scale - 13, w + 8, 18); c.fillStyle = '#ffe9b0'; c.fillText(l.t, l.x * scale, l.y * scale); }
+    if (info.area === 'land') {
+      for (const x of info.exits) dot(x.x, x.y, x.kind === 'paid' ? '#ffc070' : '#9be0d0', 6);
+      for (const d of info.doors) dot(d.x + d.w / 2, d.y + d.h / 2, d.open ? '#6a7a6a' : d.card === 'card_lab' ? '#ff5a5a' : '#5a8aff', 4);
+      dot(W.land.points.dive.x, W.land.points.dive.y, '#6ac8ff', 4);
+    } else dot(W.water.points.ascend.x, W.water.points.ascend.y, '#9ce8ff', 6);
+    for (const e of info.enemies) dot(e.x, e.y, '#ff4a3a', 4);
+    if (info.ally) dot(info.ally.x, info.ally.y, '#6ae0a0', 5);
+    if (mission) dot(info.player.x, info.player.y, '#ffe070', 6);
+  }
+  function help() {
+    const rows = [['WASD / 方向键', '移动；按住 Shift 冲刺（消耗体力，跑多了会跑不动）'], ['空格', '翻滚躲避（消耗体力）；身上着火时翻滚可以灭火'], ['鼠标左键', '瞄准并射击（按住连射）'], ['R（或鼠标中键）', '一键换弹：用当前选中的子弹把弹匣补满'], ['Tab（或按住中键 + 左键）', '弹匣面板：看弹匣里子弹的顺序；把子弹拆分出想要的数量装进弹匣（可以混装几种子弹，最后装的最先打出）；从最上面退出子弹'],
+      ['长按 R / 按住鼠标右键 / X', '换子弹种类：轮盘里移到想要的子弹上松开，换一个新弹匣，旧弹匣的子弹回到胸挂（快速点右键 = 换下一种）· 普通（金黄）· 燃烧（橙红）· 冰冻（青蓝）'],
+      ['G / T', '投掷 / 切换投掷物：手雷、烟雾弹、燃烧瓶、氯气弹、液氮冰冻弹、氨气干扰弹'], ['E', '搜箱、开锁、刷门禁卡、下潜 / 上浮、呼叫直升机、看队友背包'], ['F', '背包里的便携合成台：用身上的材料现场合成（没掌握的配方要先答题；“爆炸配方”直接出手雷或炸药）'], ['1 2 3 4', '生理盐水 · 急救包 · 能量饮料 · 肾上腺素'], ['B / V / C', '我的背包 / 林栎的背包 / 让林栎跟随或待命'], ['M / Esc', '地图 / 暂停']];
+    openPanel('操作指南', '<div class="panel-card">' + rows.map(([k, v]) => '<div class="panel-row"><b>' + k + '</b><span>' + v + '</span></div>').join('') + '</div>' +
+      '<p class="muted">背包专门装物品（材料、贵重物品、插板、开锁工具），胸挂装弹药、投掷物和药品，两个都不限格子，搜到的东西都能带走。每个士兵的盒子里有 10 件合成材料，小队长有 20 件。鼠标滚轮可以拉近、拉远镜头。士兵听到枪声会转头看，看得到你就开火，看不到就提高警惕过来查看；发现你会大喊叫人。</p>' +
+      '<p class="muted">小队长（戴贝雷帽）血量是普通士兵的 2 倍、会连发，还带更多手雷和燃烧瓶。小队听到动静时，小队长会派一名侦察兵（头上蓝色问号）过去查看，其他人原地警戒；侦察兵一旦看到你，整个小队都会朝你开火。干掉侦察兵，小队长会带全队过来；干掉小队长，队员就没人指挥了。普通士兵每次只打一两发。敌人子弹无限，但盒子里只掉 40–60 发。</p>' +
+      '<p class="muted">双锁箱有三种开法：撬锁小游戏（安静）、铝热剂熔锁（约 5 秒）、爆破炸药（4 秒引信，巨响，会炸到自己）。门禁卡在巡逻队长身上。不带氧气罐只能在水下待 30 秒，带上能待 120 秒。木信号弹撤离 20 秒到机，林缘材料撤离要上交估值 30 的材料、30 秒到机。</p>' +
+      (mission ? '' : '<div class="dialog-actions"><button class="primary" data-do="tutorial">开始新手教程</button></div>'), 'help', true);
+  }
+  function pause() {
+    if (!mission) return;
+    const s = mission.getState();
+    openPanel('行动暂停', '<p>' + (s.tutorial ? '新手训练暂停中。' : '本局剩余 ' + timeText(s.seconds)) + '</p><div class="dialog-actions"><button class="primary" data-do="dismiss">继续</button><button data-do="map">地图</button><button data-do="help">操作指南</button><button data-do="leave">' + (s.tutorial ? '退出训练' : '放弃并回基地') + '</button></div>', 'pause');
+  }
+  function command(id) {
+    if (id === 'start') start('raid');
+    else if (id === 'tutorial') start('tutorial');
+    else if (id === 'dismiss') closePanel();
+    else if (id === 'help') help();
+    else if (id === 'map') map();
+    else if (id === 'pause' || (id === 'home' && mission)) pause();
+    else if (id === 'home') { closePanel(); showScreen(false); }
+    else if (id === 'fullscreen') {
+      if (document.fullscreenElement) document.exitFullscreen?.();
+      else { const p = document.documentElement.requestFullscreen?.(); if (p && p.catch) p.catch(() => notify('浏览器没有允许全屏，可以按 F11')); else if (!p) notify('可以按 F11 全屏'); }
+    }
+    else if (id === 'sound') { soundOn = !soundOn; updateSound(); try { localStorage.setItem('creek.sound', soundOn ? 'on' : 'off'); } catch {} if (soundOn) tone(440); }
+    else if (id === 'leave') openPanel('放弃这次行动？', '<p>' + (mission?.getState().tutorial ? '训练进度不会保存。' : '本局带进去和新搜到的物资都会丢失。仓库里的物资不受影响。') + '</p><div class="dialog-actions"><button data-do="dismiss" class="primary">继续行动</button><button data-do="retire">确认返回基地</button></div>', 'pause');
+    else if (id === 'retire') { closePanel(false); mission?.setPaused(false); mission?.action('retire'); }
+    else if (id.startsWith('card:')) { const r = id.slice(5); if (r === 'close') closeCard(); else if (r.startsWith('med:')) toggleCard({ kind: 'med', id: r.slice(4) }); else if (r === 'throw') toggleCard({ kind: 'throw' }); }
+    else if (id.startsWith('throwmode:')) { mission?.action(id); closeCard(); }
+    else if (mission) mission.action(id);
+  }
+
+  /* ---------- 事件 ---------- */
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'panel-close') { closePanel(); return; }
+    if (b.dataset.tab) { if (mission) return; Station.show(b.dataset.tab); }
+    else if (b.dataset.field) {
+      if (b.dataset.withInput) { const f = $('panel-body').querySelector('[data-field-input="' + b.dataset.withInput + '"]'); mission?.action(b.dataset.field + ':' + (f ? f.value.trim() : '')); }
+      else mission?.action(b.dataset.field);
+    }
+    else if (b.dataset.do) command(b.dataset.do);
+  });
+  panel.addEventListener('cancel', e => { e.preventDefault(); closePanel(); });
+  panel.addEventListener('input', e => {
+    const f = e.target.closest?.('input[type=range][data-field-input]');
+    if (f) { const v = f.parentElement.querySelector('.range-val'); if (v) v.textContent = f.value; }
+  });
+  panel.addEventListener('wheel', e => {
+    const f = $('panel-body').querySelector('input[type=range][data-field-input]');
+    if (!f || !e.target.closest?.('.range-row')) return;
+    e.preventDefault();
+    f.value = String(Math.max(+f.min, Math.min(+f.max, +f.value + (e.deltaY < 0 ? 1 : -1))));
+    f.dispatchEvent(new Event('input', { bubbles: true }));
+  }, { passive: false });
+  panel.addEventListener('keydown', e => {
+    const f = e.target.closest?.('[data-field-input]');
+    if (!f || e.key !== 'Enter') return;
+    e.preventDefault();
+    $('panel-body').querySelector('[data-with-input="' + f.dataset.fieldInput + '"]')?.click();
+  });
+  document.addEventListener('keydown', e => {
+    if (!mission || e.repeat) return;
+    if (panel.open) { if (e.code === 'KeyM' && panelMode === 'map') { e.preventDefault(); closePanel(); } return; }
+    if (e.code === 'Escape') { if (mission.isBusy()) return; e.preventDefault(); pause(); }
+    if (e.code === 'KeyM') { e.preventDefault(); map(); }
+  });
+  document.querySelectorAll('[data-move]').forEach(b => {
+    b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); mission?.input(...b.dataset.move.split(',').map(Number)); });
+    b.addEventListener('lostpointercapture', () => mission?.input(0, 0));
+  });
+  updateSound(); applyUi();
+  document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; document.querySelectorAll('[data-do=fullscreen]').forEach(b => { b.textContent = b.classList.contains('icon-button') ? (on ? '⤡' : '⛶') : (on ? '退出全屏' : '全屏'); }); setTimeout(applyUi, 60); });
+  window.__creek = { get mission() { return mission; } };
+  $('fac-plate').src = P.iconURL('plate', 3);
+  Station.init({ openPanel, closePanel, notify, refresh, sound, start });
+  refresh();
+})();

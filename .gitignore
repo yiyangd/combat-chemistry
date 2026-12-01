@@ -1,0 +1,7 @@
+.agents/
+.codex/
+旧版备份_v0.1/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
