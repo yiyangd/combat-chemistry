@@ -398,7 +398,7 @@
       const friendly = t === player || t === ally;
       if (friendly) {
         if (t.roll && t.roll.iframe > 0 && (src.kind === 'bullet' || src.kind === 'shrapnel')) return;
-        if (t.status.adrenaline > 0) amount *= .7;
+        if (t.status.adrenaline > 0) amount *= .8;   // 肾上腺素让人没那么觉得疼
         if (src.kind === 'bullet' || src.kind === 'blast' || src.kind === 'shrapnel') {
           let part = chance(.3) ? 'helmet' : 'vest';
           const other = part === 'helmet' ? 'vest' : 'helmet';
@@ -529,7 +529,7 @@
       if (a.area === 'water' || a.reloadT > 0 || a.fireT > 0 || a.status.frozen > 0 || a.roll) return false;
       if (inv.mag <= 0) { startReload(a); return false; }
       const spec = D.AMMO[inv.magType];
-      const spread = a === player ? (a.moving ? .05 : .025) + (a.sprinting ? .06 : 0) : .07;
+      const spread = a === player ? (a.moving ? .05 : .025) + (a.sprinting ? .06 : 0) + (a.status.tremor > 0 ? .07 : 0) : .07;
       fireBullet(a, (angle ?? a.aim) + rand(-spread, spread), { speed: 430, dmg: spec.damage, ammo: inv.magType, color: spec.color, flash: spec.glow });
       inv.rounds.pop(); syncMag(inv); a.fireT = a === player ? .12 : .2; stats.shots += a === player ? 1 : 0;
       noise(a.x, a.y, 260, a.area, a);
@@ -668,7 +668,9 @@
           const d = Math.hypot(t.x - x, t.y - y);
           if (d > r || !rayClear(run[area], x, y - 4, t.x, t.y - 6, F.SHOT)) continue;
           const friendly = t === player || t === ally;
-          t.status.frozen = friendly ? 1.4 : D.THROWS.freezeNade.freeze;
+          // 液氮（−196 °C）泼到身上：冷休克让人僵住一下，接着冻伤持续掉血、手脚发僵变慢（人不会被瞬间冻成冰块）
+          t.status.frozen = friendly ? .8 : D.THROWS.freezeNade.freeze;
+          t.status.chill = 5; t.status.frost = 4; t.status.frostBy = gr.owner;
           if (t.status.burn > 0) { t.status.burn = 0; if (!friendly) { t.state = 'combat'; t.burnPhase = null; } }
           if (!friendly && gr.owner && !t.target) { t.target = gr.owner; t.lastSeen = { x: gr.owner.x, y: gr.owner.y }; }
         }
@@ -737,19 +739,20 @@
     }
 
     /* ================= 状态 ================= */
+    const staminaLocked = a => a.status.energy > 0 || a.status.adrenaline > 0;
     function speedMod(a) {
       const st = a.status, RA = RAof(a);
       let m = 1;
       if (st.ammonia > 0) m *= a === player || a === ally ? .65 : .6;
       if (st.frost > 0) m *= .55; else if (st.chill > 0) m *= .75;
-      if (st.adrenaline > 0) m *= 1.2;
+      if (st.adrenaline > 0) m *= 1.15;
       if (a.area === 'land' && (flagAt(RA, a.x, a.y) & F.SHALLOW)) m *= .72;
       if (frosts.some(f => f.area === a.area && Math.hypot(a.x - f.x, a.y - f.y) < f.r)) m *= .55;
       return m;
     }
     function tickStatus(a, dt) {
       const st = a.status;
-      for (const k of ['chill', 'frozen', 'ammonia', 'adrenaline', 'energy', 'rollCd']) if (st[k] > 0) st[k] -= dt;
+      for (const k of ['chill', 'frozen', 'ammonia', 'adrenaline', 'energy', 'hydrate', 'tremor', 'rollCd']) if (st[k] > 0) st[k] -= dt;
       if (st.chill <= 0) st.chillN = 0;
       if (st.scorch > 0) {
         st.scorch -= dt; damage(a, 6 * dt, { kind: 'dot', owner: st.scorchBy, ammo: 'incendiary' });
@@ -782,7 +785,7 @@
         if (chance(dt * 3)) a.bubble = a === player ? null : { text: '咳咳…', t: .8 };
       } else st.gasT = Math.max(0, st.gasT - dt);
       if (inCloud(a, 'ammonia')) {
-        if (st.ammonia <= 0 && a.stamina != null) a.stamina = Math.max(0, a.stamina - (a.inv?.tools?.gasmask ? 5 : 20));
+        if (st.ammonia <= 0 && a.stamina != null && !staminaLocked(a)) a.stamina = Math.max(0, a.stamina - (a.inv?.tools?.gasmask ? 5 : 20));
         st.ammonia = Math.max(st.ammonia, 1.5);
         if (a === player && noticeCd <= 0) { notice(a.inv.tools.gasmask ? '防毒面具过滤了大部分氨气' : '氨气呛人 · 体力在下降，跑不快了'); noticeCd = 3; }
       }
@@ -806,10 +809,10 @@
       if (!inv.meds[id]) { if (a === player) { notice('没有' + D.ITEMS[id].name + ' · 可以在工作台合成'); sound('denied'); } return false; }
       inv.meds[id]--;
       const st = a.status;
-      if (id === 'saline') st.heals.push({ rate: 35 / 4, t: 4 });
-      if (id === 'medkit') { st.burn = 0; if (a === player) { st.heals.push({ rate: 20, t: 5, bandage: true }); a.bandage = { t: 0, dur: 5 }; } else st.heals.push({ rate: 20, t: 4 }); }
-      if (id === 'energy') { a.stamina = Math.min(100, (a.stamina ?? 100) + 70); a.exhausted = false; st.energy = 25; st.ammonia = 0; }
-      if (id === 'adrenaline') { a.stamina = 100; a.exhausted = false; a.hp = Math.min(a.maxHp, a.hp + 20); st.adrenaline = 12; }
+      if (id === 'electrolyte') st.hydrate = 20;
+      if (id === 'medkit') { if (a === player) { st.heals.push({ rate: 20, t: 5, bandage: true }); a.bandage = { t: 0, dur: 5 }; } else st.heals.push({ rate: 20, t: 4 }); }
+      if (id === 'energy') { st.energy = 30; a.energyOn = true; }
+      if (id === 'adrenaline') { if (a.stamina != null) { a.stamina = Math.min(100, a.stamina + 50); if (a.stamina >= 35) a.exhausted = false; } st.adrenaline = 12; a.adrenOn = true; }
       if (a === player) { notice('使用了 ' + D.ITEMS[id].name + ' · ' + D.MEDS[id].effect); tut.flags['used_' + id] = true; }
       sound(id === 'energy' ? 'drink' : 'heal');
       return true;
@@ -825,7 +828,7 @@
       const L = Math.hypot(dx, dy);
       if (p.bandage) cancelBandage('翻滚 · 包扎中断');
       p.roll = { t: .34, max: .34, dx: dx / L, dy: dy / L, iframe: .22 };
-      p.stamina -= 22;
+      if (!staminaLocked(p)) p.stamina -= 22;
       if (p.status.burn > 0) { p.status.burn = 0; notice('就地翻滚，火被压灭了（停、躺、滚）'); }
       tut.flags.rolled = true;
       sound('roll');
@@ -862,15 +865,18 @@
         if (wantSprint && p.exhausted && noticeCd <= 0) { notice('跑不动了 · 体力恢复到三分之一才能再冲刺'); noticeCd = 3; }
       }
       if (p.sprinting) {
-        p.stamina -= 20 * dt * (st.adrenaline > 0 ? .5 : 1);
+        if (!staminaLocked(p)) p.stamina -= 20 * dt;
         tut.flags.sprinted = true;
-        if (p.stamina <= 0) { p.stamina = 0; p.exhausted = true; notice('体力耗尽 · 跑不动了，歇一会儿或喝能量饮料'); sound('pant'); }
+        if (p.stamina <= 0) { p.stamina = 0; p.exhausted = true; notice('体力耗尽 · 跑不动了，歇一会儿或喝电解质水慢慢补回来'); sound('pant'); }
       } else if (!p.roll && st.ammonia <= 0) {
-        const regen = (p.moving ? 8 : 14) * (st.energy > 0 ? 1.7 : 1);
+        const regen = p.moving ? 8 : 14;
         p.stamina = Math.min(100, p.stamina + regen * dt);
         if (p.exhausted && p.stamina >= 35) p.exhausted = false;
       }
-      if (st.ammonia > 0) p.stamina = Math.max(0, p.stamina - 14 * dt * (inv.tools.gasmask ? .25 : 1));
+      if (st.ammonia > 0 && !staminaLocked(p)) p.stamina = Math.max(0, p.stamina - 14 * dt * (inv.tools.gasmask ? .25 : 1));
+      if (st.hydrate > 0) { p.stamina = Math.min(100, p.stamina + 4 * dt); if (p.exhausted && p.stamina >= 35) p.exhausted = false; }   // 电解质水：慢慢补回来，跑动时也在补
+      if (p.energyOn && st.energy <= 0) { p.energyOn = false; if (p.stamina > 20) p.stamina = 20; notice('能量饮料的劲儿过了 · 疲劳一下子回来，体力掉到 20'); sound('pant'); }
+      if (p.adrenOn && st.adrenaline <= 0) { p.adrenOn = false; st.tremor = 6; notice('肾上腺素药效过了 · 心跳还很快，手在发抖（6 秒内射击变散）'); }
       if (p.bandage) {
         p.bandage.t += dt;
         if (p.bandage.t >= p.bandage.dur || p.hp >= p.maxHp) { cancelBandage(); notice('包扎完成'); sound('heal'); }
@@ -997,7 +1003,7 @@
       }
       stats.crafted++;
       tut.flags.crafted = true;
-      if (r.id === 'saline') tut.flags.craftedSaline = true;
+      if (r.id === 'electrolyte') tut.flags.craftedSaline = true;
       notice('合成完成：' + got.join('、'));
       sound('craft');
     }
@@ -1014,7 +1020,7 @@
       if (a.reloadT > 0) { a.reloadT -= dt; if (a.reloadT <= 0) finishReload(a); }
       if (a.status.frozen > 0) { a.moving = false; return; }
       if (a.hp < 45 && a.healCd <= 0 && !a.status.heals.length) {
-        const med = a.inv.meds.medkit ? 'medkit' : a.inv.meds.saline ? 'saline' : null;
+        const med = a.inv.meds.medkit ? 'medkit' : null;   // 只有急救包能处理伤口
         if (med) { useMed(a, med); a.healCd = 6; a.bubble = { text: '我包扎一下', t: 1.5 }; }
       }
       if (a.status.ammonia > 0 && a.inv.meds.energy && chance(dt * .5)) useMed(a, 'energy');
@@ -1907,16 +1913,16 @@
       { title: '移动', text: '用 W A S D 走到闪烁的 ★ 标记。', marker: { x: 300, y: 1640 }, check: () => near({ x: 300, y: 1640 }, 16) },
       { title: '冲刺与体力', text: '按住 Shift 冲刺到下一个 ★。左上角的黄色体力条会下降——跑多了会跑不动，要歇一会儿才能恢复。', marker: { x: 420, y: 1600 }, check: () => near({ x: 420, y: 1600 }, 18) && tut.flags.sprinted },
       { title: '搜索物资', text: '走到黄条木箱旁按 E 搜索，把物资全部拿走（食盐和蒸馏水待会儿要用）。材料放进背包，弹药、投掷物和药品放进胸挂，两个都不限格子。每件物资都画出了它在生活中的样子，还标着化学式。', target: () => containers.find(c => c.kind === 'training'), check: () => tut.flags.looted },
-      { title: '喝能量饮料', text: '按 3 喝能量饮料，体力会立刻恢复。它的配方就是：水 + 糖 + 咖啡因 + 一点盐。', check: () => tut.flags.used_energy },
+      { title: '喝能量饮料', text: '按 3 喝能量饮料。它不会给你补体力——咖啡因只是让你暂时不觉得累：接下来 30 秒体力条不会往下掉，冲刺随便跑；但劲儿一过，疲劳会一下子回来，体力掉到 20。配方：水 + 糖 + 咖啡因 + 一点盐。', check: () => tut.flags.used_energy },
       { title: '射击', text: '移动鼠标瞄准，按住左键射击右边的稻草靶，命中 3 次。', target: () => enemies[0], check: () => tut.dummyHits >= 3 },
       { title: '子弹类型', text: '长按 R（或按住鼠标右键）弹出子弹轮盘，移到想要的子弹上再松开，就会换一个装满这种子弹的弹匣：普通弹（金黄）、燃烧弹（橙红，用镁，打中后持续掉血）、冰冻弹（青蓝，用液氮，持续掉血并减速）。换一种特殊子弹再打中靶子。', target: () => enemies[1], check: () => tut.specialHit },
       { title: '换弹', text: '按 R（或鼠标中键）一键换弹，弹匣最多装 30 发，打空也会自动换弹。按 Tab 打开弹匣：可以把几种子弹拆分出来按顺序装进去混装——最后装进去的最先打出去。', check: () => tut.flags.reloaded },
       { title: '投掷物', text: '按 T 选择烟雾弹，再按 G 扔向鼠标位置。烟雾里的人看不到外面，外面也看不到里面。（敌人也会扔手雷和燃烧瓶，听到“给你吃个小甜瓜！”就赶紧跑开。）', check: () => tut.flags.threw_smoke },
       { title: '翻滚', text: '按 空格 翻滚躲避，会消耗体力。身上着火时，翻滚能把火压灭（停、躺、滚）。', check: () => tut.flags.rolled },
       { title: '撬锁', text: '对着双锁箱按 E，选“撬锁”。按 A/D 左右移动撬棍，听到“咔哒”、锁芯发光时按空格。两道锁都对才会开，第二道错了会复原。打开后把里面的东西拿走。', target: () => containers.find(c => c.tutorial && c.kind === 'locked'), check: () => tut.flags.picked },
-      { title: '野外合成', text: '按 F 打开背包里的便携合成台，用训练箱里的食盐和蒸馏水现场配一袋生理盐水——要先答对实验手册的练习题，然后站着不动 2 秒。双锁箱里的“爆炸配方”也能在这里直接做成手雷或爆破炸药（加密配方，不显示做法）。', check: () => tut.flags.craftedSaline },
-      { title: '治疗', text: '按 1 用你刚配好的生理盐水恢复生命。它是 0.9% 的氯化钠溶液，浓度和人体血浆一样。', check: () => tut.flags.used_saline },
-      { title: '完成训练', text: '走到营地的 ★ 结束训练。回基地后到工作台，按“实验手册”自己配一袋生理盐水吧！', marker: { x: 200, y: 1700 }, check: () => near({ x: 200, y: 1700 }, 16) },
+      { title: '野外合成', text: '按 F 打开背包里的便携合成台，用训练箱里的食盐、白砂糖和蒸馏水现场配一瓶电解质水——要先答对实验手册的练习题，然后站着不动 2 秒。双锁箱里的“爆炸配方”也能在这里直接做成手雷或爆破炸药（加密配方，不显示做法）。', check: () => tut.flags.craftedSaline },
+      { title: '补水', text: '按 1 喝你刚配好的电解质水：接下来 20 秒体力会慢慢回升。出汗丢的是水和钠，电解质水里的钠和糖一起被吸收，补水比白水快——但它治不了伤，受伤要用急救包包扎。', check: () => tut.flags.used_electrolyte },
+      { title: '完成训练', text: '走到营地的 ★ 结束训练。回基地后到工作台，按“实验手册”自己配一瓶电解质水吧！', marker: { x: 200, y: 1700 }, check: () => near({ x: 200, y: 1700 }, 16) },
     ];
     const near = (pt, r) => player.area === 'land' && Math.hypot(player.x - pt.x, player.y - pt.y) < r;
     function updateTutorial() {
@@ -2496,7 +2502,7 @@
         meds: { ...inv.meds }, tools: { ...inv.tools }, keys: { ...inv.keys }, bagUsed: bagUsed(inv), bagCap: inv.bagCap, rigUsed: rigUsed(inv), rigCap: inv.rigCap,
         area: p.area, air: Math.ceil(p.air), airMax: p.airMax, onTank: p.onTank,
         bandage: p.bandage ? { t: p.bandage.t, dur: p.bandage.dur } : null, throwMode: throwMode ? throwMode.t : null, throws: { ...inv.throws },
-        status: { burn: p.status.burn > 0, frozen: p.status.frozen > 0, ammonia: p.status.ammonia > 0, gas: p.status.gasT > 0, adrenaline: p.status.adrenaline > 0, energy: p.status.energy > 0, heal: p.status.heals.length > 0, chill: p.status.chill > 0 },
+        status: { burn: p.status.burn > 0, frozen: p.status.frozen > 0, ammonia: p.status.ammonia > 0, gas: p.status.gasT > 0, adrenaline: p.status.adrenaline > 0, energy: p.status.energy > 0, hydrate: p.status.hydrate > 0, tremor: p.status.tremor > 0, heal: p.status.heals.length > 0, chill: p.status.chill > 0 },
         evac: evac ? { kind: evac.kind, remaining: Math.ceil(evac.remaining), arrived: evac.arrived } : null,
         near: n ? n.label : '',
         ally: ally ? { name: ally.name, hp: Math.ceil(ally.hp), down: ally.down, follow: ally.follow, mag: ally.inv.mag, magType: ally.inv.magType } : null,
@@ -2545,7 +2551,7 @@
       if (e.repeat) return;
       if (e.code === 'KeyR') { rHold = { t0: time }; return; }
       const map = { Tab: magMenu, KeyE: interact, KeyX: cycleAmmo, KeyG: doThrow, KeyT: cycleThrow, KeyB: packMenu, KeyF: craftMenu, KeyV: () => action('ally'), KeyC: () => action('allyfollow'), Space: startRoll,
-        Digit1: () => useMed(player, 'saline'), Digit2: () => useMed(player, 'medkit'), Digit3: () => useMed(player, 'energy'), Digit4: () => useMed(player, 'adrenaline') };
+        Digit1: () => useMed(player, 'electrolyte'), Digit2: () => useMed(player, 'medkit'), Digit3: () => useMed(player, 'energy'), Digit4: () => useMed(player, 'adrenaline') };
       if (map[e.code]) map[e.code]();
     });
     listen(window, 'keyup', e => {

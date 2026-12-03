@@ -132,18 +132,18 @@
     chlorine: { name: '氯气弹', formula: 'Cl₂', cat: 'throwable', value: 4,
       look: '黄绿色标记的密封罐。', life: '84 消毒液遇酸放出氯气——这正是现实中不能混用清洁剂的原因。', where: '工作台合成' },
     freezeNade: { name: '液氮冰冻弹', formula: 'N₂(l)', cat: 'throwable', value: 4,
-      look: '白蓝相间的保温罐，外壁挂着霜。', life: '液氮瞬间气化吸热，冻住范围内的人。', where: '工作台合成' },
+      look: '白蓝相间的保温罐，外壁挂着霜。', life: '液氮瞬间气化吸热，让附近的人冷得一下子僵住、皮肤冻伤、手脚发僵变慢。', where: '工作台合成' },
     ammoniaNade: { name: '氨气干扰弹', formula: 'NH₃', cat: 'throwable', value: 3,
       look: '白色小罐，装着氯化铵和熟石灰。', life: '干扰兵的装备：铵盐和碱反应放出刺激性的氨气，让人呛咳、跑不动。', where: '干扰兵身上' },
     // 医疗与补给
-    saline: { name: '生理盐水', formula: '0.9% NaCl', cat: 'med', value: 3,
-      look: '透明输液袋，蓝色标签。', life: '和人体血浆浓度相同的氯化钠溶液。', where: '工作台合成 · 药品柜' },
+    electrolyte: { name: '电解质水', formula: 'NaCl + 糖 + H₂O', cat: 'med', value: 3,
+      look: '透明塑料瓶，橙色瓶盖，蓝色标签上画着一滴水。', life: '出汗时丢的不只是水，还有钠离子。电解质水里的钠和糖一起被小肠吸收，补水比只喝白水快。它不是药，治不了伤口。', where: '工作台合成 · 冰箱 · 补给箱' },
     medkit: { name: '急救包', formula: '75% 酒精', cat: 'med', value: 4,
-      look: '白色小包，里面有 75% 酒精棉和绷带。', life: '先消毒、再包扎。', where: '工作台合成 · 药品柜' },
+      look: '白色小包，里面有 75% 酒精棉、纱布和绷带。', life: '先消毒、再压住伤口包扎止血。包扎要花时间，人得慢下来；它不能灭火。', where: '工作台合成 · 药品柜' },
     energy: { name: '能量饮料', formula: '糖 + 咖啡因', cat: 'med', value: 3,
-      look: '银色易拉罐，没有任何口味。', life: '只有水、糖、咖啡因和一点盐。', where: '工作台合成 · 冰箱 · 士兵' },
+      look: '银色易拉罐，没有任何口味。', life: '只有水、糖、咖啡因和一点盐。咖啡因让人暂时不觉得累，但没有真的恢复体力；劲儿过了会更累。', where: '工作台合成 · 冰箱 · 士兵' },
     adrenaline: { name: '肾上腺素笔', formula: '1 mg/mL', cat: 'med', value: 6,
-      look: '黄色注射笔，蓝色安全帽。', life: '稀释到 1 mg/mL 的肾上腺素，让人瞬间爆发。', where: '工作台合成 · 保险箱' },
+      look: '黄色注射笔，蓝色安全帽。', life: '稀释到 1 mg/mL 的肾上腺素：心跳加快、把肝糖原变成血糖，让人瞬间有力气、不太觉得疼。它治不了伤；药效过后会心慌手抖。', where: '工作台合成 · 保险箱' },
     // 工具
     thermite: { name: '铝热剂', formula: 'Al + Fe₂O₃', cat: 'tool', value: 4,
       look: '小铁罐，装着银灰和红褐混合的粉末，插着一根镁条引燃。', life: '铝热反应放出的热能把锁熔穿。', where: '工作台合成' },
@@ -185,18 +185,18 @@
     smoke: { name: '烟雾弹', color: '#d8dcd6', radius: 74, duration: 14 },
     molotov: { name: '燃烧瓶', color: '#ff8a3a', radius: 46, duration: 8 },
     chlorine: { name: '氯气弹', color: '#c6e05a', radius: 66, duration: 11, dps: 8 },
-    freezeNade: { name: '液氮冰冻弹', color: '#a8f0ff', radius: 60, freeze: 3.5 },
+    freezeNade: { name: '液氮冰冻弹', color: '#a8f0ff', radius: 60, freeze: 1.2 },
     ammoniaNade: { name: '氨气干扰弹', color: '#e8f0f6', radius: 58, duration: 8 },
   };
   const THROW_ORDER = ['frag', 'smoke', 'molotov', 'chlorine', 'freezeNade', 'ammoniaNade'];
 
   const MEDS = {
-    saline: { key: '1', effect: '4 秒内恢复 35 生命' },
-    medkit: { key: '2', effect: '包扎：每秒恢复 20 生命（最多 5 秒，满血自动停），可以随时取消；也能扑灭身上的火' },
-    energy: { key: '3', effect: '立刻恢复 70 体力，25 秒内体力恢复加快' },
-    adrenaline: { key: '4', effect: '体力回满、恢复 20 生命，12 秒内移速 +20%、受伤 −30%' },
+    electrolyte: { key: '1', effect: '补水：20 秒内体力慢慢回升（每秒 +4，跑动时也在恢复）；不能治伤' },
+    medkit: { key: '2', effect: '包扎：每秒恢复 20 生命（最多 5 秒，满血自动停），包扎时走得慢，可以随时取消；开枪或翻滚会打断' },
+    energy: { key: '3', effect: '30 秒内体力条不会往下掉（并不恢复体力）；药效过后体力掉到 20' },
+    adrenaline: { key: '4', effect: '体力 +50；12 秒内体力不会下降、移速 +15%、痛感减轻（受伤 −20%）；药效过后手抖 6 秒，射击变散' },
   };
-  const MED_ORDER = ['saline', 'medkit', 'energy', 'adrenaline'];
+  const MED_ORDER = ['electrolyte', 'medkit', 'energy', 'adrenaline'];
 
   const EFFECT = {
     ammo_normal: '伤害 16 · 金黄色曳光',
@@ -206,9 +206,9 @@
     smoke: '白色烟幕 14 秒，烟里烟外互相看不见',
     molotov: '火焰 8 秒，点燃敌人和树木（木屋烧不着）',
     chlorine: '黄绿色毒气 11 秒，持续伤害（戴防毒面具可减免）',
-    freezeNade: '冻住范围内所有人 3.5 秒，留下减速冰面',
+    freezeNade: '液氮急速降温：范围内的人冷得僵住约 1 秒，接着 4 秒冻伤掉血、动作变慢；地面留下减速的冰霜',
     ammoniaNade: '刺激性氨气 8 秒：敌人变慢、打不准',
-    saline: MEDS.saline.effect, medkit: MEDS.medkit.effect, energy: MEDS.energy.effect, adrenaline: MEDS.adrenaline.effect,
+    electrolyte: MEDS.electrolyte.effect, medkit: MEDS.medkit.effect, energy: MEDS.energy.effect, adrenaline: MEDS.adrenaline.effect,
     thermite: '把锁慢慢熔穿（约 5 秒），声音小，水下也能用',
     c4: '放在锁旁点燃引信，4 秒后爆炸，箱子炸出一个洞（响声大，离远点）',
     oxygen: '水下可以呼吸 120 秒',
@@ -220,17 +220,21 @@
   /* ---------- 配方与实验手册 ---------- */
   const R = (id, data) => ({ id, ...data });
   const RECIPES = [
-    R('saline', {
-      group: '医疗', out: { saline: 2 }, inputs: { salt: 1, water: 2 },
-      principle: '生理盐水是浓度 0.9%（每 100 mL 溶液含 0.9 g NaCl）的氯化钠溶液。它和人体血浆的渗透压差不多，输进血管里，红细胞既不会吸水胀破，也不会失水皱缩。',
-      equation: 'm(NaCl) = 0.9 g / 100 mL × V(溶液)',
-      life: '医院输液、冲洗伤口、隐形眼镜护理液都用到它。用纯水冲伤口会刺痛，用生理盐水就不会，因为它的浓度和体液一样。',
-      example: { q: '配制 1000 mL 0.9% 的生理盐水，需要多少克 NaCl？',
-        steps: ['每 100 mL 含 0.9 g NaCl', 'm = 0.9 g/100 mL × 1000 mL = 9 g', '称 9 g NaCl，用少量蒸馏水溶解，再加蒸馏水到 1000 mL'], a: '9 g' },
+    R('electrolyte', {
+      group: '医疗', out: { electrolyte: 2 }, inputs: { salt: 1, sugar: 1, water: 2 },
+      principle: '大量出汗会同时丢掉水和钠离子（Na⁺）。只喝白水会把体液冲淡；电解质水里有钠也有糖，小肠吸收钠的时候会顺带把葡萄糖和水一起“拉”进身体，补水更快。世界卫生组织的口服补液盐（低渗配方）每升含 NaCl 2.6 g、葡萄糖 13.5 g，另有氯化钾和柠檬酸钠。我们用食盐、白砂糖和蒸馏水配一个简化版：每升 2.6 g 盐、13.5 g 糖。',
+      equation: 'm(溶质) = 质量浓度 ρ × V(溶液)',
+      life: '运动饮料、药店卖的口服补液盐都是这个道理。腹泻、中暑或者大量出汗以后，喝它比只喝白水好。注意：糖和盐不是越多越好，太浓反而会把身体里的水“吸”到肠道里。',
+      example: { q: '按每升 2.6 g NaCl、13.5 g 糖，配制 500 mL 电解质水，各需要多少克？',
+        steps: ['500 mL = 0.5 L', 'm(NaCl) = 2.6 g/L × 0.5 L = 1.3 g', 'm(糖) = 13.5 g/L × 0.5 L = 6.75 g', '称好后用蒸馏水溶解，再加水到 500 mL'], a: 'NaCl 1.3 g，糖 6.75 g' },
       exercise() {
-        const v = pick([200, 250, 300, 400, 500, 750, 1500, 2000]);
-        return { q: `配制 ${v} mL 0.9% 的生理盐水，需要多少克 NaCl？`, answer: v * 0.009, unit: 'g',
-          steps: [`m = 0.9 g/100 mL × ${v} mL`, `m = ${fmt(v * 0.009)} g`] };
+        const v = pick([200, 250, 400, 600, 750, 1500, 2000]);
+        if (Math.random() < 0.5) {
+          return { q: `按每升 2.6 g NaCl 配制 ${v} mL 电解质水，需要多少克 NaCl？`, answer: v / 1000 * 2.6, unit: 'g',
+            steps: [`${v} mL = ${fmt(v / 1000)} L`, `m = 2.6 g/L × ${fmt(v / 1000)} L = ${fmt(v / 1000 * 2.6)} g`] };
+        }
+        return { q: `按每升 13.5 g 糖配制 ${v} mL 电解质水，需要多少克糖？`, answer: v / 1000 * 13.5, unit: 'g',
+          steps: [`${v} mL = ${fmt(v / 1000)} L`, `m = 13.5 g/L × ${fmt(v / 1000)} L = ${fmt(v / 1000 * 13.5)} g`] };
       } }),
     R('medkit', {
       group: '医疗', out: { medkit: 1 }, inputs: { ethanol: 1, water: 1 },
@@ -247,7 +251,7 @@
       } }),
     R('energy', {
       group: '医疗', out: { energy: 2 }, inputs: { water: 1, sugar: 1, caffeine: 1 },
-      principle: '能量饮料的“能量”来自糖：糖在体内被氧化，放出能量。“提神”来自咖啡因。再加一点盐补充出汗丢失的电解质。我们这瓶没有任何口味，只有水、糖、咖啡因和一点盐。',
+      principle: '能量饮料的“能量”来自糖：糖在体内被氧化，放出能量。“提神”来自咖啡因：它挡住大脑里感受疲劳的腺苷受体，让人暂时不觉得累——但累并没有消失。等咖啡因被代谢掉、血糖先升后降，疲劳会一下子回来（俗称“能量崩溃”）。我们这瓶没有任何口味，只有水、糖、咖啡因和一点盐。',
       equation: 'C₁₂H₂₂O₁₁ + 12O₂ → 12CO₂ + 11H₂O（糖在体内氧化放能）',
       life: '常见能量饮料 250 mL 约含咖啡因 80 mg、糖 27 g。成年人每天咖啡因不宜超过 400 mg，青少年更要少喝。',
       example: { q: '一罐 250 mL 的饮料，咖啡因浓度是 32 mg/100 mL，一罐含多少 mg 咖啡因？',
@@ -262,20 +266,20 @@
           steps: [`m = 11 g/100 mL × ${v} mL`, `m = ${fmt(v * 0.11)} g`] };
       } }),
     R('adrenaline', {
-      group: '医疗', out: { adrenaline: 2 }, inputs: { epinephrine: 1, saline: 1 },
-      principle: '肾上腺素（C₉H₁₃NO₃）是人体自己分泌的激素：心跳加快、血管收缩、呼吸道扩张，让人瞬间进入“战斗或逃跑”状态。原液是 10 mg/mL，要用生理盐水稀释到 1 mg/mL 才能装进注射笔。',
+      group: '医疗', out: { adrenaline: 2 }, inputs: { epinephrine: 1, water: 1 },
+      principle: '肾上腺素（C₉H₁₃NO₃）是人体自己分泌的激素：心跳加快、血管收缩、呼吸道扩张，肝脏把肝糖原分解成葡萄糖，让人瞬间进入“战斗或逃跑”状态，也没那么觉得疼。它不会治好伤口，药效过后常会心慌、手抖。原液是 10 mg/mL，要用注射用水（无菌蒸馏水）稀释到 1 mg/mL 才能装进注射笔；医院也常用 0.9% 的生理盐水稀释。',
       equation: 'c₁V₁ = c₂V₂ → 10 mg/mL × V₁ = 1 mg/mL × V₂',
       life: '过敏急救笔每支注射约 0.3 mg；医院抢救心脏骤停也会用肾上腺素。现实中药品只能在医生指导下使用。',
       example: { q: '要得到 5 mL 浓度 1 mg/mL 的注射液，需要 10 mg/mL 的原液多少 mL？',
-        steps: ['10 mg/mL × V₁ = 1 mg/mL × 5 mL', 'V₁ = 0.5 mL', '再加生理盐水 5 − 0.5 = 4.5 mL'], a: '0.5 mL' },
+        steps: ['10 mg/mL × V₁ = 1 mg/mL × 5 mL', 'V₁ = 0.5 mL', '再加注射用水 5 − 0.5 = 4.5 mL'], a: '0.5 mL' },
       exercise() {
         const v = pick([2, 3, 4, 6, 8, 10, 12]);
         if (Math.random() < 0.5) {
           return { q: `要得到 ${v} mL 浓度 1 mg/mL 的注射液，需要 10 mg/mL 原液多少 mL？`, answer: v / 10, unit: 'mL',
             steps: [`10 × V₁ = 1 × ${v}`, `V₁ = ${fmt(v / 10)} mL`] };
         }
-        return { q: `要得到 ${v} mL 浓度 1 mg/mL 的注射液，取了 10 mg/mL 原液 ${fmt(v / 10)} mL，还要加生理盐水多少 mL？`, answer: v - v / 10, unit: 'mL',
-          steps: [`总体积 ${v} mL − 原液 ${fmt(v / 10)} mL`, `= ${fmt(v - v / 10)} mL 生理盐水`] };
+        return { q: `要得到 ${v} mL 浓度 1 mg/mL 的注射液，取了 10 mg/mL 原液 ${fmt(v / 10)} mL，还要加注射用水多少 mL？`, answer: v - v / 10, unit: 'mL',
+          steps: [`总体积 ${v} mL − 原液 ${fmt(v / 10)} mL`, `= ${fmt(v - v / 10)} mL 注射用水`] };
       } }),
     R('oxygen', {
       group: '补给', out: { oxygen: 1 }, inputs: { h2o2: 2 }, catalyst: { mno2: 1 },
@@ -369,7 +373,7 @@
       } }),
     R('freezeNade', {
       group: '投掷物', out: { freezeNade: 1 }, inputs: { ln2: 2 },
-      principle: '液氮的沸点是 −196 °C。罐子破裂后，大量液氮瞬间气化、吸收热量，周围温度骤降，把附近的人冻得动弹不得。',
+      principle: '液氮的沸点是 −196 °C。罐子破裂后，大量液氮瞬间气化、吸收热量，周围温度骤降：人会因为冷休克僵住一下，皮肤冻伤，肌肉变冷后动作明显变慢。人体有体温，不会被瞬间冻成冰块。',
       equation: 'T(K) = t(°C) + 273',
       life: '液氮倒在桌上会像小珠子一样到处乱滚——底部瞬间气化，形成一层气垫（莱顿弗罗斯特效应）。',
       example: { q: '液氮的沸点 −196 °C 等于多少 K？',
@@ -443,17 +447,17 @@
   // [物品, 最少, 最多, 概率]
   const LOOT = {
     kitchen: { rolls: [2, 4], items: [['salt', 1, 2, .7], ['sugar', 1, 2, .6], ['vinegar', 1, 1, .6], ['aluminum', 1, 1, .5], ['caffeine', 1, 1, .45], ['water', 1, 2, .5]] },
-    fridge: { rolls: [1, 3], items: [['water', 1, 2, .8], ['energy', 1, 1, .35], ['sugar', 1, 1, .3], ['saline', 1, 1, .15]] },
-    bathroom: { rolls: [1, 3], items: [['bleach', 1, 1, .75], ['hcl', 1, 1, .6], ['h2o2', 1, 1, .45], ['saline', 1, 1, .2]] },
-    bedroom: { rolls: [1, 3], items: [['battery', 1, 2, .6], ['silver', 1, 1, .2], ['ethanol', 1, 1, .3], ['saline', 1, 1, .25], ['energy', 1, 1, .2]] },
+    fridge: { rolls: [1, 3], items: [['water', 1, 2, .8], ['energy', 1, 1, .35], ['sugar', 1, 1, .3], ['electrolyte', 1, 1, .15]] },
+    bathroom: { rolls: [1, 3], items: [['bleach', 1, 1, .75], ['hcl', 1, 1, .6], ['h2o2', 1, 1, .45], ['electrolyte', 1, 1, .2]] },
+    bedroom: { rolls: [1, 3], items: [['battery', 1, 2, .6], ['silver', 1, 1, .2], ['ethanol', 1, 1, .3], ['electrolyte', 1, 1, .25], ['energy', 1, 1, .2]] },
     shed: { rolls: [2, 3], items: [['lead', 1, 2, .6], ['copper', 1, 1, .5], ['ethanol', 1, 1, .45], ['battery', 1, 1, .4], ['rust', 1, 1, .4], ['carbon', 1, 2, .45]] },
     greenhouse: { rolls: [2, 3], items: [['ammonia', 1, 1, .75], ['bleach', 1, 1, .35], ['rust', 1, 1, .5], ['aluminum', 1, 1, .3], ['water', 1, 2, .45]] },
-    supply: { rolls: [2, 4], items: [['saline', 1, 1, .5], ['medkit', 1, 1, .35], ['energy', 1, 1, .45], ['ammo_normal', 20, 30, .6], ['ammo_incendiary', 10, 15, .25], ['ammo_freeze', 10, 15, .2], ['frag', 1, 1, .3], ['smoke', 1, 1, .3], ['molotov', 1, 1, .2], ['plate', 1, 1, .15], ['salt', 1, 2, .3], ['water', 1, 2, .3], ['ethanol', 1, 1, .25]] },
+    supply: { rolls: [2, 4], items: [['electrolyte', 1, 1, .5], ['medkit', 1, 1, .35], ['energy', 1, 1, .45], ['ammo_normal', 20, 30, .6], ['ammo_incendiary', 10, 15, .25], ['ammo_freeze', 10, 15, .2], ['frag', 1, 1, .3], ['smoke', 1, 1, .3], ['molotov', 1, 1, .2], ['plate', 1, 1, .15], ['salt', 1, 2, .3], ['water', 1, 2, .3], ['ethanol', 1, 1, .25]] },
     crate: { rolls: [1, 3], items: [['battery', 1, 1, .4], ['copper', 1, 1, .35], ['zinc', 1, 1, .35], ['lead', 1, 1, .35], ['rust', 1, 1, .3], ['sugar', 1, 1, .2], ['ammo_normal', 15, 30, .3], ['energy', 1, 1, .12]] },
     ammo: { rolls: [1, 3], items: [['ammo_normal', 20, 40, .9], ['ammo_incendiary', 10, 20, .25], ['frag', 1, 1, .3], ['smoke', 1, 1, .2], ['blueprint', 1, 1, .12]] },
-    footlocker: { rolls: [1, 3], items: [['caffeine', 1, 1, .5], ['sugar', 1, 1, .4], ['aramid', 1, 1, .35], ['saline', 1, 1, .3], ['energy', 1, 1, .3], ['battery', 1, 1, .3]] },
+    footlocker: { rolls: [1, 3], items: [['caffeine', 1, 1, .5], ['sugar', 1, 1, .4], ['aramid', 1, 1, .35], ['electrolyte', 1, 1, .3], ['energy', 1, 1, .3], ['battery', 1, 1, .3]] },
     reagent: { rolls: [2, 4], items: [['ethanol', 1, 1, .6], ['h2o2', 1, 1, .5], ['mno2', 1, 1, .45], ['hcl', 1, 1, .5], ['salt', 1, 1, .4], ['water', 1, 2, .7], ['magnesium', 1, 1, .25], ['ammonia', 1, 1, .25], ['ln2', 1, 1, .1]] },
-    medfridge: { rolls: [1, 3], items: [['epinephrine', 1, 1, .55], ['saline', 1, 2, .6], ['water', 1, 1, .4], ['medkit', 1, 1, .25]] },
+    medfridge: { rolls: [1, 3], items: [['epinephrine', 1, 1, .55], ['electrolyte', 1, 2, .6], ['water', 1, 1, .4], ['medkit', 1, 1, .25]] },
     metals: { rolls: [2, 3], items: [['magnesium', 1, 1, .6], ['aluminum', 1, 1, .5], ['copper', 1, 1, .4], ['zinc', 1, 1, .4]] },
     dewar: { rolls: [1, 1], items: [['ln2', 1, 2, 1]] },
     parts: { rolls: [2, 3], items: [['copper', 1, 2, .7], ['zinc', 1, 1, .5], ['battery', 1, 2, .5], ['magnesium', 1, 1, .4], ['lead', 1, 1, .3]] },
@@ -467,8 +471,8 @@
     labLocked: { rolls: [3, 4], items: [['epinephrine', 1, 2, .7], ['ln2', 1, 1, .6], ['plate', 1, 1, .4], ['adrenaline', 1, 1, .4], ['gold', 1, 1, .2], ['magnesium', 1, 1, .4], ['blueprint', 1, 1, .15]] },
     pumpLocked: { rolls: [2, 4], items: [['magnesium', 1, 2, .6], ['copper', 1, 2, .6], ['plate', 1, 1, .4], ['c4', 1, 1, .4], ['ammo_freeze', 20, 20, .35], ['blueprint', 1, 1, .2]] },
     // 敌人子弹无限，但盒子里只掉 40–60 发
-    soldier: { rolls: [2, 4], items: [['ammo_normal', 40, 60, 1], ['saline', 1, 1, .15], ['energy', 1, 1, .15], ['caffeine', 1, 1, .15], ['aramid', 1, 1, .12], ['frag', 1, 1, .12], ['plate', 1, 1, .08], ['smoke', 1, 1, .08], ['c4', 1, 1, .05], ['blueprint', 1, 1, .05]] },
-    disruptor: { rolls: [2, 4], items: [['ammo_normal', 40, 60, 1], ['ammoniaNade', 1, 2, .85], ['ammonia', 1, 1, .3], ['salt', 1, 1, .3], ['saline', 1, 1, .2]] },
+    soldier: { rolls: [2, 4], items: [['ammo_normal', 40, 60, 1], ['electrolyte', 1, 1, .15], ['energy', 1, 1, .15], ['caffeine', 1, 1, .15], ['aramid', 1, 1, .12], ['frag', 1, 1, .12], ['plate', 1, 1, .08], ['smoke', 1, 1, .08], ['c4', 1, 1, .05], ['blueprint', 1, 1, .05]] },
+    disruptor: { rolls: [2, 4], items: [['ammo_normal', 40, 60, 1], ['ammoniaNade', 1, 2, .85], ['ammonia', 1, 1, .3], ['salt', 1, 1, .3], ['electrolyte', 1, 1, .2]] },
     leader: { rolls: [3, 5], items: [['ammo_normal', 40, 60, 1], ['blueprint', 1, 1, .4], ['ammo_incendiary', 10, 20, .3], ['plate', 1, 1, .25], ['frag', 1, 1, .3], ['adrenaline', 1, 1, .15]] },
   };
 

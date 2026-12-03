@@ -16,21 +16,24 @@
   const initial = () => ({
     version: 2, credits: 60,
     stock: { salt: 2, water: 4, sugar: 1, caffeine: 1, copper: 2, zinc: 1, lead: 2, ethanol: 2, battery: 1, rust: 1, aluminum: 1,
-      ammo_normal: 120, ammo_incendiary: 20, ammo_freeze: 0, saline: 2, energy: 1, smoke: 1, molotov: 1, thermite: 1, c4: 1, oxygen: 1 },
+      ammo_normal: 120, ammo_incendiary: 20, ammo_freeze: 0, electrolyte: 2, energy: 1, smoke: 1, molotov: 1, thermite: 1, c4: 1, oxygen: 1 },
     plates: [], gear: { helmet: [PLATE], vest: [PLATE] }, tankAir: 0,
-    bring: { ammo_normal: 120, ammo_incendiary: 20, ammo_freeze: 20, smoke: 1, molotov: 1, frag: 1, chlorine: 1, freezeNade: 1, ammoniaNade: 1, saline: 2, medkit: 1, energy: 1, adrenaline: 1, thermite: 1, c4: 1, oxygen: 1, gasmask: 1, blueprint: 1, card_lab: 1, card_pump: 1 },
+    bring: { ammo_normal: 120, ammo_incendiary: 20, ammo_freeze: 20, smoke: 1, molotov: 1, frag: 1, chlorine: 1, freezeNade: 1, ammoniaNade: 1, electrolyte: 2, medkit: 1, energy: 1, adrenaline: 1, thermite: 1, c4: 1, oxygen: 1, gasmask: 1, blueprint: 1, card_lab: 1, card_pump: 1 },
     ammoType: 'normal',
-    crew: { hired: false, assigned: false, gear: { helmet: [], vest: [PLATE] }, bring: { ammo_normal: 60, ammo_incendiary: 0, ammo_freeze: 0, saline: 1, energy: 0, smoke: 0, frag: 0, molotov: 0, freezeNade: 0, chlorine: 0, medkit: 0 }, ammoType: 'normal' },
+    crew: { hired: false, assigned: false, gear: { helmet: [], vest: [PLATE] }, bring: { ammo_normal: 60, ammo_incendiary: 0, ammo_freeze: 0, electrolyte: 1, energy: 0, smoke: 0, frag: 0, molotov: 0, freezeNade: 0, chlorine: 0, medkit: 0 }, ammoType: 'normal' },
     mastery: {}, tutorialDone: false, manualSeen: false,
     runs: 0, wins: 0, history: [], active: null,
   });
   let state, hooks, activeTab = null, memoryOnly = false, initialized = false;
   const tabId = uid();
-  const ui = { recipe: 'saline', group: '医疗', exercise: {}, answer: {}, feedback: {}, unlocked: {}, showExample: {}, item: null, whCat: 'material', bringFor: 'player' };
+  const ui = { recipe: 'electrolyte', group: '医疗', exercise: {}, answer: {}, feedback: {}, unlocked: {}, showExample: {}, item: null, whCat: 'material', bringFor: 'player' };
 
   function normalize(raw) {
     const s = initial();
     if (!raw || raw.version !== 2) return s;
+    // 旧存档：生理盐水改成了电解质水
+    const ren = o => { if (o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, 'saline')) { o.electrolyte = (o.electrolyte | 0) + (o.saline | 0); delete o.saline; } };
+    ren(raw.stock); ren(raw.bring); ren(raw.crew?.bring);
     s.credits = int(raw.credits, s.credits);
     s.stock = {};
     for (const [k, v] of Object.entries(raw.stock || {})) if (own(D.ITEMS, k)) s.stock[k] = int(v);
@@ -404,7 +407,7 @@
       const first = !state.tutorialDone;
       if (result.won) {
         state.tutorialDone = true;
-        if (first) { for (const [k, n] of Object.entries({ salt: 2, water: 4, ethanol: 1, sugar: 1, caffeine: 1, saline: 1, energy: 1 })) add(k, n); }
+        if (first) { for (const [k, n] of Object.entries({ salt: 2, water: 4, ethanol: 1, sugar: 1, caffeine: 1, electrolyte: 1, energy: 1 })) add(k, n); }
       }
       save(); hooks?.refresh?.();
       return { tutorial: true, won: result.won, first, reward: first && result.won };

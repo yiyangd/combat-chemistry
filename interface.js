@@ -154,7 +154,7 @@
   function buildHotbar() {
     $('hotbar').innerHTML = D.MED_ORDER.map(m => '<button class="slot" data-do="card:med:' + m + '" title="' + esc('点开' + D.ITEMS[m].name + '：' + D.MEDS[m].effect + '（快捷键 ' + D.MEDS[m].key + '）') + '"><kbd>' + D.MEDS[m].key + '</kbd>' + hudIcon(m, 30) + '<b id="med-' + m + '">0</b><small>' + D.ITEMS[m].name + '</small></button>').join('');
   }
-  const STATUS = { burn: ['着火', '#ff7a3a'], frozen: ['冻僵', '#8ad8ff'], ammonia: ['氨气·跑不动', '#e8f0f6'], gas: ['氯气中毒', '#c8e070'], chill: ['冷冻减速', '#a8e8ff'], adrenaline: ['肾上腺素', '#ffcf5a'], energy: ['能量饮料', '#7ab8ff'], heal: ['治疗中', '#7ae08a'] };
+  const STATUS = { burn: ['着火', '#ff7a3a'], frozen: ['冻僵', '#8ad8ff'], ammonia: ['氨气·跑不动', '#e8f0f6'], gas: ['氯气中毒', '#c8e070'], chill: ['冷冻减速', '#a8e8ff'], adrenaline: ['肾上腺素·体力不掉', '#ffcf5a'], energy: ['咖啡因·体力不掉', '#7ab8ff'], hydrate: ['补水中', '#6ad8e8'], tremor: ['手抖', '#ffb08a'], heal: ['包扎中', '#7ae08a'] };
   function hud(s) {
     lastHud = s;
     $('hp').textContent = s.hp; $('hp-bar').style.width = s.hp + '%';
@@ -237,9 +237,9 @@
     const rec = Station.finish(result);
     if (result.mode === 'tutorial') {
       openPanel(result.won ? '训练完成！' : '训练结束', '<p>' + (result.won ? '你已经学会了移动、冲刺与体力、搜箱、喝能量饮料、射击、三种子弹、投掷、翻滚、撬锁、野外合成和治疗。' : '可以随时从行动中心重新开始训练。') + '</p>' +
-        (rec?.reward ? '<div class="panel-card"><h3>训练奖励</h3><div class="mini-items">' + ['salt', 'water', 'ethanol', 'sugar', 'caffeine', 'saline', 'energy'].map(k => icon(k, 28)).join(' ') + '</div><p class="muted">食盐 ×2、蒸馏水 ×4、酒精、白砂糖、咖啡因、生理盐水和能量饮料已经放进仓库。</p></div>' : '') +
-        '<div class="panel-card"><h3>下一步：自己配一袋生理盐水</h3><p>到实验工作台选“生理盐水”，先看原理和例题，再做练习题。答对后就能用食盐和蒸馏水合成。</p></div>' +
-        '<div class="dialog-actions"><button class="primary" data-station="recipe" data-value="saline">去工作台</button><button data-do="dismiss">回到基地</button></div>', 'results');
+        (rec?.reward ? '<div class="panel-card"><h3>训练奖励</h3><div class="mini-items">' + ['salt', 'water', 'ethanol', 'sugar', 'caffeine', 'electrolyte', 'energy'].map(k => icon(k, 28)).join(' ') + '</div><p class="muted">食盐 ×2、蒸馏水 ×4、酒精、白砂糖、咖啡因、电解质水和能量饮料已经放进仓库。</p></div>' : '') +
+        '<div class="panel-card"><h3>下一步：自己配一瓶电解质水</h3><p>到实验工作台选“电解质水”，先看原理和例题，再做练习题。答对后就能用食盐、白砂糖和蒸馏水合成。</p></div>' +
+        '<div class="dialog-actions"><button class="primary" data-station="recipe" data-value="electrolyte">去工作台</button><button data-do="dismiss">回到基地</button></div>', 'results');
       sound(result.won ? 'unlock' : 'down');
       return;
     }
@@ -281,7 +281,7 @@
   function help() {
     const rows = [['WASD / 方向键', '移动；按住 Shift 冲刺（消耗体力，跑多了会跑不动）'], ['空格', '翻滚躲避（消耗体力）；身上着火时翻滚可以灭火'], ['鼠标左键', '瞄准并射击（按住连射）'], ['R（或鼠标中键）', '一键换弹：用当前选中的子弹把弹匣补满'], ['Tab（或按住中键 + 左键）', '弹匣面板：看弹匣里子弹的顺序；把子弹拆分出想要的数量装进弹匣（可以混装几种子弹，最后装的最先打出）；从最上面退出子弹'],
       ['长按 R / 按住鼠标右键 / X', '换子弹种类：轮盘里移到想要的子弹上松开，换一个新弹匣，旧弹匣的子弹回到胸挂（快速点右键 = 换下一种）· 普通（金黄）· 燃烧（橙红）· 冰冻（青蓝）'],
-      ['G / T', '投掷 / 切换投掷物：手雷、烟雾弹、燃烧瓶、氯气弹、液氮冰冻弹、氨气干扰弹'], ['E', '搜箱、开锁、刷门禁卡、下潜 / 上浮、呼叫直升机、看队友背包'], ['F', '背包里的便携合成台：用身上的材料现场合成（没掌握的配方要先答题；“爆炸配方”直接出手雷或炸药）'], ['1 2 3 4', '生理盐水 · 急救包 · 能量饮料 · 肾上腺素'], ['B / V / C', '我的背包 / 林栎的背包 / 让林栎跟随或待命'], ['M / Esc', '地图 / 暂停']];
+      ['G / T', '投掷 / 切换投掷物：手雷、烟雾弹、燃烧瓶、氯气弹、液氮冰冻弹、氨气干扰弹'], ['E', '搜箱、开锁、刷门禁卡、下潜 / 上浮、呼叫直升机、看队友背包'], ['F', '背包里的便携合成台：用身上的材料现场合成（没掌握的配方要先答题；“爆炸配方”直接出手雷或炸药）'], ['1 2 3 4', '电解质水 · 急救包 · 能量饮料 · 肾上腺素'], ['B / V / C', '我的背包 / 林栎的背包 / 让林栎跟随或待命'], ['M / Esc', '地图 / 暂停']];
     openPanel('操作指南', '<div class="panel-card">' + rows.map(([k, v]) => '<div class="panel-row"><b>' + k + '</b><span>' + v + '</span></div>').join('') + '</div>' +
       '<p class="muted">背包专门装物品（材料、贵重物品、插板、开锁工具），胸挂装弹药、投掷物和药品，两个都不限格子，搜到的东西都能带走。每个士兵的盒子里有 10 件合成材料，小队长有 20 件。鼠标滚轮可以拉近、拉远镜头。士兵听到枪声会转头看，看得到你就开火，看不到就提高警惕过来查看；发现你会大喊叫人。</p>' +
       '<p class="muted">小队长（戴贝雷帽）血量是普通士兵的 2 倍、会连发，还带更多手雷和燃烧瓶。小队听到动静时，小队长会派一名侦察兵（头上蓝色问号）过去查看，其他人原地警戒；侦察兵一旦看到你，整个小队都会朝你开火。干掉侦察兵，小队长会带全队过来；干掉小队长，队员就没人指挥了。普通士兵每次只打一两发。敌人子弹无限，但盒子里只掉 40–60 发。</p>' +

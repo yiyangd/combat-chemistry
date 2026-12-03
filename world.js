@@ -712,7 +712,7 @@
     A.reserve(TG.x - 10, TG.y - 10, TG.w + 30, TG.h + 30);
     A.points.training = TG;
     A.points.dummies = [{ x: 520, y: 1520 }, { x: 538, y: 1568 }, { x: 512, y: 1612 }];
-    A.containers.push({ kind: 'training', loot: 'training', x: 392, y: 1524, area: 'land', tutorial: true, fixed: { energy: 1, salt: 1, water: 2, copper: 1 } },
+    A.containers.push({ kind: 'training', loot: 'training', x: 392, y: 1524, area: 'land', tutorial: true, fixed: { energy: 1, salt: 1, sugar: 1, water: 2, copper: 1 } },
       { kind: 'locked', loot: 'training', x: 448, y: 1524, area: 'land', tutorial: true, locked: true, fixed: { blueprint: 1, ammo_freeze: 20, smoke: 1 } });
     const pad = (x, y, paid) => {
       disc(g, x + 3, y + 3, 36, 24, 'rgba(20,30,20,.3)');

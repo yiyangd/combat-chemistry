@@ -407,11 +407,11 @@
     p.rect(7, 9, 10, 13, '#eef2f4'); p.rect(8, 8, 8, 1, '#eef2f4'); p.rect(9, 5, 6, 3, '#3a6ad0');
     p.rect(7, 14, 10, 3, '#3a6ad0'); cube(p, 3, 18, 2, '#ffffff'); cube(p, 18, 19, 2, '#ffffff'); cube(p, 19, 15, 2, '#f4f8fa');
   });
-  I('saline', p => {
-    p.rect(6, 4, 12, 14, '#d8eef6'); p.rect(7, 3, 10, 1, '#d8eef6'); p.rect(11, 1, 2, 2, null); p.rect(10, 1, 4, 1, '#d8eef6');
-    p.rect(7, 18, 10, 1, '#d8eef6'); p.rect(11, 19, 2, 4, '#b8d8e4');
-    p.rect(7, 8, 10, 6, '#3a7fd0'); p.rect(9, 10, 6, 1, '#ffffff', 0); p.rect(9, 12, 4, 1, '#cfe2f6', 0);
-    p.rect(7, 5, 1, 12, '#ffffff', 0);
+  // 电解质水：透明塑料瓶、橙色瓶盖、蓝色标签上一滴水
+  I('electrolyte', p => {
+    bottle(p, 7, 7, 10, 15, '#e6f4f8', { neck: 4, neckH: 2, cap: '#f08a2a', capW: 6, liquid: '#b8eae0', level: 3, label: '#2f8fd8', labelY: 9, labelH: 7 });
+    p.ellipse(12, 13.4, 1.8, 1.9, '#ffffff', 0); p.poly([[10.9, 12.6], [13.1, 12.6], [12, 10.2]], '#ffffff', 0);
+    p.rect(8, 17.5, 8, .8, '#8fd0c4', 2); p.px(9, 19, '#ffffff', 0); p.px(14, 18, '#ffffff', 0);
   });
   I('medkit', p => {
     p.rect(3, 8, 18, 13, '#f0f0ea'); p.rect(5, 6, 14, 2, '#c8c8c0'); p.rect(9, 4, 6, 2, '#8a8a84');
