@@ -1,12 +1,12 @@
 /* 战地化学 Combat Chemistry · 据点：仓库（物资图鉴）、实验工作台（实验手册 + 例题 + 练习 + 合成）、
-   凯夫拉插板、出发配装、队友和行动记录。存档保存在浏览器本地。 */
+   防护与维修、出发配装、队友和行动记录。存档保存在浏览器本地。 */
 (() => {
   'use strict';
   const D = window.GameData, P = window.Pixel;
   const STORAGE_KEY = 'creek.station.v2', OLD_KEY = 'creek.station.v1';
-  const HIRE = 35, MASTERY = 3, PLATE = D.PLATE_MAX, BASIC_AMMO = 60;
+  const HIRE = 35, MASTERY = 3, AMAX = D.ARMOR_MAX, DUR = D.DUR, BASIC_AMMO = 60;
   const LIMIT = { thermite: 3, c4: 2, oxygen: 2, gasmask: 1, blueprint: 3 };
-  const TABS = { loadout: '出发配装', armor: '凯夫拉防护', workbench: '实验工作台', warehouse: '物资仓库', crew: '外勤队友', records: '行动记录' };
+  const TABS = { loadout: '出发配装', armor: '防护与维修', workbench: '实验工作台', warehouse: '物资仓库', crew: '外勤队友', records: '行动记录' };
   const uid = () => (globalThis.crypto?.randomUUID?.() || (Date.now().toString(36) + Math.random().toString(36).slice(2)));
   const clone = v => JSON.parse(JSON.stringify(v));
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -17,10 +17,10 @@
     version: 2, credits: 60,
     stock: { salt: 2, water: 4, sugar: 1, caffeine: 1, copper: 2, zinc: 1, lead: 2, ethanol: 2, battery: 1, rust: 1, aluminum: 1,
       ammo_normal: 120, ammo_incendiary: 20, ammo_freeze: 0, electrolyte: 2, energy: 1, smoke: 1, molotov: 1, thermite: 1, c4: 1, oxygen: 1 },
-    plates: [], gear: { helmet: [PLATE], vest: [PLATE] }, tankAir: 0,
-    bring: { ammo_normal: 120, ammo_incendiary: 20, ammo_freeze: 20, smoke: 1, molotov: 1, frag: 1, chlorine: 1, freezeNade: 1, ammoniaNade: 1, electrolyte: 2, medkit: 1, energy: 1, adrenaline: 1, thermite: 1, c4: 1, oxygen: 1, gasmask: 1, blueprint: 1, card_lab: 1, card_pump: 1 },
+    gear: { helmet: [AMAX.helmet], vest: [AMAX.vest] }, wear: { medkit: [], armorkit: [] }, tankAir: 0,
+    bring: { ammo_normal: 120, ammo_incendiary: 20, ammo_freeze: 20, smoke: 1, molotov: 1, frag: 1, chlorine: 1, freezeNade: 1, ammoniaNade: 1, electrolyte: 2, medkit: 1, energy: 1, adrenaline: 1, armorkit: 1, thermite: 1, c4: 1, oxygen: 1, gasmask: 1, blueprint: 1, card_lab: 1, card_pump: 1 },
     ammoType: 'normal',
-    crew: { hired: false, assigned: false, gear: { helmet: [], vest: [PLATE] }, bring: { ammo_normal: 60, ammo_incendiary: 0, ammo_freeze: 0, electrolyte: 1, energy: 0, smoke: 0, frag: 0, molotov: 0, freezeNade: 0, chlorine: 0, medkit: 0 }, ammoType: 'normal' },
+    crew: { hired: false, assigned: false, gear: { helmet: [0], vest: [AMAX.vest] }, bring: { ammo_normal: 60, ammo_incendiary: 0, ammo_freeze: 0, electrolyte: 1, energy: 0, smoke: 0, frag: 0, molotov: 0, freezeNade: 0, chlorine: 0, medkit: 0, armorkit: 0 }, ammoType: 'normal' },
     mastery: {}, tutorialDone: false, manualSeen: false,
     runs: 0, wins: 0, history: [], active: null,
   });
@@ -28,6 +28,7 @@
   const tabId = uid();
   const ui = { recipe: 'electrolyte', group: '医疗', exercise: {}, answer: {}, feedback: {}, unlocked: {}, showExample: {}, item: null, whCat: 'material', bringFor: 'player' };
 
+  const have0 = (st, id) => st.stock[id] || 0;
   function normalize(raw) {
     const s = initial();
     if (!raw || raw.version !== 2) return s;
@@ -37,8 +38,13 @@
     s.credits = int(raw.credits, s.credits);
     s.stock = {};
     for (const [k, v] of Object.entries(raw.stock || {})) if (own(D.ITEMS, k)) s.stock[k] = int(v);
-    s.plates = Array.isArray(raw.plates) ? raw.plates.map(v => Math.min(PLATE, Math.max(0, +v || 0))).slice(0, 30) : [];
-    const gearOf = g => ({ helmet: (g?.helmet || []).map(v => Math.min(PLATE, Math.max(0, +v || 0))).slice(0, 1), vest: (g?.vest || []).map(v => Math.min(PLATE, Math.max(0, +v || 0))).slice(0, 2) });
+    // 旧存档：备用插板（和仓库里的插板）换成护甲维修包
+    const spare = (Array.isArray(raw.plates) ? raw.plates.filter(v => +v > 0).length : 0) + int(raw.stock?.plate);
+    if (spare) s.stock.armorkit = (s.stock.armorkit || 0) + spare;
+    for (const id of Object.keys(DUR)) s.wear[id] = (Array.isArray(raw.wear?.[id]) ? raw.wear[id] : []).map(v => Math.min(DUR[id], Math.max(0, +v || 0))).filter(v => v > 0 && v < DUR[id]).slice(0, have0(s, id));
+    // 头盔、护甲各一件，记耐久；旧存档的插板按护甲值加起来
+    const sum = a => (Array.isArray(a) ? a : []).reduce((t, v) => t + Math.max(0, +v || 0), 0);
+    const gearOf = g => ({ helmet: [Math.min(AMAX.helmet, sum(g?.helmet))], vest: [Math.min(AMAX.vest, sum(g?.vest))] });
     s.gear = gearOf(raw.gear);
     s.tankAir = Math.min(120, int(raw.tankAir));
     for (const k of Object.keys(s.bring)) if (raw.bring && own(raw.bring, k)) s.bring[k] = int(raw.bring[k]);
@@ -80,7 +86,33 @@
   }
   const have = id => state.stock[id] || 0;
   const add = (id, n) => { if (n > 0) state.stock[id] = have(id) + n; };
-  const take = (id, n) => { if (have(id) < n) return false; state.stock[id] -= n; if (!state.stock[id]) delete state.stock[id]; return true; };
+  const take = (id, n) => {
+    if (have(id) < n) return false;
+    state.stock[id] -= n; if (!state.stock[id]) delete state.stock[id];
+    if (DUR[id]) { const w = state.wear[id]; w.sort((a, b) => a - b); while (w.length > have(id)) w.pop(); }   // 先拿走满的，残的留下
+    return true;
+  };
+  // 有耐久的物品：取出 n 个（先拿残的），返回每个的耐久
+  function takeKits(id, n) {
+    n = Math.min(n, have(id)); if (n <= 0) return [];
+    const w = state.wear[id]; w.sort((a, b) => a - b);
+    const out = w.splice(0, Math.min(n, w.length));
+    while (out.length < n) out.push(DUR[id]);
+    state.stock[id] -= n; if (!state.stock[id]) delete state.stock[id];
+    return out;
+  }
+  function addKits(id, pts) { for (const v of pts) { const x = Math.min(DUR[id], Math.max(0, +v || 0)); if (x <= 0) continue; add(id, 1); if (x < DUR[id]) state.wear[id].push(x); } }
+  const kitTotal = id => (state.wear[id] || []).reduce((a, b) => a + b, 0) + (have(id) - (state.wear[id] || []).length) * DUR[id];
+  function usePts(id, n) {   // 用掉 n 点耐久：先用残的
+    const w = state.wear[id], full = have(id) - w.length;
+    for (let k = 0; k < full; k++) w.push(DUR[id]);
+    w.sort((a, b) => a - b);
+    let left = n;
+    while (left > 1e-6 && w.length) { const t = Math.min(w[0], left); w[0] -= t; left -= t; if (w[0] <= 1e-6) { w.shift(); state.stock[id]--; } }
+    state.wear[id] = w.filter(v => v < DUR[id]);
+    if (!state.stock[id]) delete state.stock[id];
+    return n - left;
+  }
 
   /* ---------- HTML 小件 ---------- */
   const icon = (id, size = 40, cls = '') => P.iconImg(id, size * 1.2, cls);
@@ -89,8 +121,8 @@
   const row = (l, v) => '<div class="panel-row"><span>' + l + '</span><strong>' + v + '</strong></div>';
   const note = t => '<p class="muted">' + t + '</p>';
   const grid = (...c) => '<div class="panel-grid">' + c.join('') + '</div>';
-  const plateBar = v => '<span class="plate-bar"><i style="width:' + Math.round(v / PLATE * 100) + '%"></i></span>';
-  const armorText = arr => arr.length ? arr.map(v => Math.round(v)).join(' + ') + ' = <b>' + Math.round(arr.reduce((a, b) => a + b, 0)) + '</b>' : '<span class="muted">空</span>';
+  const plateBar = (v, max) => '<span class="plate-bar"><i style="width:' + Math.round(v / max * 100) + '%"></i></span>';
+  const armorText = (g, part) => '<b>' + Math.round(g[part][0] || 0) + '</b> / ' + AMAX[part];
   function itemLine(id, n, extra = '') {
     const it = D.ITEMS[id];
     return '<div class="item-line">' + icon(id, 36) + '<div><b>' + esc(it.name) + '</b> <span class="formula">' + esc(it.formula) + '</span>' + (extra ? '<small>' + extra + '</small>' : '') + '</div><span class="qty">' + (n == null ? '' : '× ' + n) + '</span></div>';
@@ -143,33 +175,33 @@
     const gear = state.gear;
     const crew = state.crew.hired ? (state.crew.assigned ? '林栎随队 · ' + btn('让他留守', 'assign') : '林栎留守基地 · ' + btn('带他出发', 'assign', '', { primary: true })) : '还没有队友 · ' + btn('去招募', 'open', 'crew');
     return grid(
-      card('防护', row('头盔插板', armorText(gear.helmet)) + row('护甲插板', armorText(gear.vest)) + btn('管理凯夫拉插板', 'open', 'armor')),
+      card('防护', row('头盔耐久', armorText(gear, 'helmet')) + row('护甲耐久', armorText(gear, 'vest')) + btn('去维修', 'open', 'armor')),
       card('队友', '<div class="panel-row">' + crew + '</div>' + (state.crew.assigned ? btn('给林栎配装', 'open', 'crew') : ''))
     ) + bringBlock('player') + '<div class="dialog-actions">' + btn('开始行动', 'launch', '', { primary: true }) + '</div>';
   }
 
-  /* ---------- 凯夫拉插板 ---------- */
+  /* ---------- 防护与维修 ---------- */
   function armorPage() {
+    const kits = kitTotal('armorkit');
     const slot = (who, part) => {
-      const g = who === 'ally' ? state.crew.gear : state.gear, max = part === 'helmet' ? 1 : 2;
-      const plates = g[part].map((v, i) => '<div class="plate-slot">' + icon('plate', 30) + plateBar(v) + '<b>' + Math.round(v) + '</b>' + btn('卸下', 'unplate', who + ':' + part + ':' + i, { small: true }) + '</div>').join('');
-      const empty = Array.from({ length: max - g[part].length }, () => '<div class="plate-slot empty">空槽 ' + btn('装上最好的备用插板', 'plate', who + ':' + part, { small: true, disabled: !state.plates.length }) + '</div>').join('');
-      return '<h4>' + (part === 'helmet' ? '头盔（1 块）' : '护甲（2 块）') + ' · 护甲值 ' + Math.round(g[part].reduce((a, b) => a + b, 0)) + '</h4>' + plates + empty;
+      const g = who === 'ally' ? state.crew.gear : state.gear, v = Math.round(g[part][0] || 0), miss = AMAX[part] - v;
+      return '<div class="plate-slot">' + icon('plate', 30) + '<b>' + (part === 'helmet' ? '头盔' : '护甲') + '</b>' + plateBar(v, AMAX[part]) + '<b>' + v + ' / ' + AMAX[part] + '</b>' +
+        btn(miss > 0 ? '修好（用 ' + Math.min(miss, Math.floor(kits)) + ' 点）' : '完好', 'repair', who + ':' + part, { small: true, disabled: miss <= 0 || kits <= 0 }) + '</div>';
     };
-    const spare = state.plates.length ? state.plates.map((v, i) => '<div class="plate-slot">' + icon('plate', 30) + plateBar(v) + '<b>' + Math.round(v) + '</b>' + (v < PLATE * .3 ? btn('丢弃', 'scrap', i, { small: true }) : '') + '</div>').join('') : note('没有备用插板。');
-    return note('没有护甲等级：头盔可以插 1 块、护甲可以插 2 块凯夫拉插板。每块插板护甲值 50，能挡下约 60% 的子弹或爆炸伤害；挡伤害时护甲值会下降，打空就失效了。') +
-      grid(card('我的防护', slot('player', 'helmet') + slot('player', 'vest')), state.crew.hired ? card('林栎的防护', slot('ally', 'helmet') + slot('ally', 'vest')) : '', card('备用插板 · ' + state.plates.length + ' 块', spare + btn('去工作台合成插板', 'recipe', 'plate')));
+    const kitLine = have('armorkit') ? '护甲维修包 × ' + have('armorkit') + ' · 一共还剩 <b>' + Math.floor(kits) + '</b> 点耐久（每个 50 点）' : '仓库里没有护甲维修包';
+    return note('头盔和护甲没有等级，只有耐久：头盔最多 ' + AMAX.helmet + ' 点，护甲最多 ' + AMAX.vest + ' 点。有耐久时能挡下约 60% 的子弹、破片和爆炸伤害，挡伤害时耐久会下降，打空就不防弹了。用护甲维修包修：缺多少修多少，修多少点就用掉维修包多少点耐久。') +
+      grid(card('我的防护', slot('player', 'helmet') + slot('player', 'vest')), state.crew.hired ? card('林栎的防护', slot('ally', 'helmet') + slot('ally', 'vest')) : '', card('维修包', note(kitLine) + btn('去工作台合成护甲维修包', 'recipe', 'armorkit')));
   }
 
   /* ---------- 仓库 ---------- */
   function warehousePage() {
     const cats = Object.keys(D.CATS);
-    const counts = c => Object.keys(state.stock).filter(k => D.ITEMS[k]?.cat === c && have(k) > 0).length + (c === 'armor' ? state.plates.length : 0);
+    const counts = c => Object.keys(state.stock).filter(k => D.ITEMS[k]?.cat === c && have(k) > 0).length;
     const tabs = '<div class="seg">' + cats.map(c => btn(D.CATS[c] + ' ' + counts(c), 'wh-cat', c, { small: true, primary: ui.whCat === c })).join('') + '</div>';
     let ids = Object.keys(D.ITEMS).filter(k => D.ITEMS[k].cat === ui.whCat && (have(k) > 0 || ui.whCat === 'material'));
     if (ui.whCat === 'material') ids.sort((a, b) => (have(b) > 0) - (have(a) > 0));
     const cells = ids.map(k => '<button type="button" class="wh-cell' + (have(k) ? '' : ' none') + (ui.item === k ? ' sel' : '') + '" data-station="wh-item" data-value="' + k + '">' + icon(k, 48) + '<b>' + D.ITEMS[k].name + '</b><small>' + D.ITEMS[k].formula + '</small><span>' + (D.ITEMS[k].perUnit ? have(k) + ' 发' : '× ' + have(k)) + '</span></button>').join('');
-    const plates = ui.whCat === 'armor' && state.plates.length ? note('另有备用插板 ' + state.plates.length + ' 块（在“凯夫拉防护”里管理）。') : '';
+    const plates = ui.whCat === 'med' ? note('急救包每个 100 点耐久、护甲维修包每个 50 点：' + ['medkit', 'armorkit'].filter(k => have(k)).map(k => D.ITEMS[k].name + '还剩 ' + Math.floor(kitTotal(k)) + ' 点').join('，') + (have('medkit') || have('armorkit') ? '。' : '仓库里还没有。')) : '';
     return '<div class="balance">据点余额 <b>' + state.credits + '</b> 券</div>' + tabs + (ui.item ? detail(ui.item) : '') + '<div class="wh-grid">' + (cells || note('这一类还没有东西。')) + '</div>' + plates;
   }
   function detail(id) {
@@ -254,7 +286,7 @@
   function crewPage() {
     if (!state.crew.hired) return '<div class="balance">据点余额 <b>' + state.credits + '</b> 券</div>' + card('林栎 · 溪谷外勤员', note('会跟着你行动；看到敌人会第一时间报点（方向、人数、有没有小队长），然后开火掩护。可以打开他的背包看他带了什么、给他子弹和投掷物，也能让他帮你背战利品。') + row('雇佣费', HIRE + ' 券') + btn('雇佣林栎', 'hire', '', { primary: true, disabled: state.credits < HIRE }));
     const g = state.crew.gear;
-    return card('林栎', row('出勤', state.crew.assigned ? '随队' : '留守基地') + btn(state.crew.assigned ? '让他留守' : '带他出发', 'assign', '', { primary: !state.crew.assigned }) + row('头盔插板', armorText(g.helmet)) + row('护甲插板', armorText(g.vest)) + btn('管理插板', 'open', 'armor') +
+    return card('林栎', row('出勤', state.crew.assigned ? '随队' : '留守基地') + btn(state.crew.assigned ? '让他留守' : '带他出发', 'assign', '', { primary: !state.crew.assigned }) + row('头盔耐久', armorText(g, 'helmet')) + row('护甲耐久', armorText(g, 'vest')) + btn('去维修', 'open', 'armor') +
       note('行动中靠近林栎按 E（或 V）可以打开他的背包；按 C 让他跟随或原地待命。')) + bringBlock('ally') + note('队友带的东西从仓库里扣；成功一起撤离的话，剩下的会还回仓库。');
   }
 
@@ -301,16 +333,14 @@
       case 'ally-ammo': if (D.AMMO[val]) state.crew.ammoType = val; break;
       case 'assign': if (state.crew.hired) state.crew.assigned = !state.crew.assigned; break;
       case 'hire': if (state.crew.hired || state.credits < HIRE) return; state.credits -= HIRE; state.crew.hired = state.crew.assigned = true; msg = '林栎加入了外勤队'; break;
-      case 'plate': {
-        const [who, part] = val.split(':'), g = who === 'ally' ? state.crew.gear : state.gear, max = part === 'helmet' ? 1 : 2;
-        if (!state.plates.length || g[part].length >= max) return;
-        state.plates.sort((a, b) => b - a); g[part].push(state.plates.shift()); msg = '插板已装上'; break;
+      case 'repair': {
+        const [who, part] = val.split(':'), g = who === 'ally' ? state.crew.gear : state.gear;
+        if (!AMAX[part]) return;
+        const miss = AMAX[part] - (g[part][0] || 0); if (miss <= 0) return;
+        const got = usePts('armorkit', miss); if (got <= 0) return;
+        g[part][0] = Math.min(AMAX[part], (g[part][0] || 0) + got);
+        msg = (part === 'helmet' ? '头盔' : '护甲') + '修好了 ' + Math.round(got) + ' 点 · 维修包还剩 ' + Math.floor(kitTotal('armorkit')) + ' 点'; hooks.sound?.('craft'); break;
       }
-      case 'unplate': {
-        const [who, part, i] = val.split(':'), g = who === 'ally' ? state.crew.gear : state.gear;
-        const v = g[part]?.splice(+i, 1)[0]; if (v == null) return; state.plates.push(v); break;
-      }
-      case 'scrap': state.plates.splice(+val, 1); msg = '丢弃了一块报废插板'; break;
       case 'wh-cat': if (D.CATS[val]) { ui.whCat = val; ui.item = null; } break;
       case 'wh-item': ui.item = val || null; keepScroll = false; break;
       case 'sell': {
@@ -336,7 +366,6 @@
         if (!r.noQuiz && !ui.unlocked[val] && !mastered(val)) return;
         for (const [k, n] of Object.entries(r.inputs)) take(k, n);
         for (const [k, n] of Object.entries(r.out)) add(k, n);
-        if (val === 'plate') { take('plate', 1); state.plates.push(PLATE); }
         if (!r.noQuiz) { ui.unlocked[val] = false; ui.exercise[val] = null; ui.feedback[val] = null; ui.answer[val] = undefined; ui.showExample[val] = false; }
         msg = '合成完成：' + Object.entries(r.out).map(([k, n]) => D.ITEMS[k].name + ' × ' + n).join('、');
         hooks.sound?.('craft');
@@ -353,12 +382,12 @@
   /* ---------- 出发与结算 ---------- */
   function kitFrom(cfg, ammoType, gear, includeTools, basic = 0, cap = D.CAP.rig) {
     const pick = (id, max = 1e9) => { const n = Math.min(cfg[id] || 0, have(id), max); take(id, n); return n; };
-    const kit = { ammo: {}, throws: {}, meds: {}, tools: {}, keys: {}, ammoType, armor: clone(gear) };
+    const kit = { ammo: {}, throws: {}, meds: {}, tools: {}, keys: {}, wear: {}, ammoType, armor: clone(gear) };
     const plan = rigPlan(cfg, basic, cap);
     const takeRig = id => { const n = plan.alloc[id] || 0; take(id, n); return n; };
     for (const t of D.AMMO_ORDER) kit.ammo[t] = takeRig(D.AMMO[t].item);
     for (const t of D.THROW_ORDER) kit.throws[t] = takeRig(t);
-    for (const m of D.MED_ORDER) kit.meds[m] = takeRig(m);
+    for (const m of D.MED_ORDER) { if (DUR[m]) { kit.wear[m] = takeKits(m, plan.alloc[m] || 0); kit.meds[m] = kit.wear[m].length; } else kit.meds[m] = takeRig(m); }
     if (includeTools) {
       for (const t of ['thermite', 'c4', 'oxygen', 'gasmask', 'blueprint']) kit.tools[t] = pick(t, LIMIT[t]);
       for (const k of ['card_lab', 'card_pump']) kit.keys[k] = pick(k, 1) > 0;
@@ -373,7 +402,7 @@
     const runId = uid();
     let kit;
     if (mode === 'tutorial') {
-      kit = { runId, mode, player: { ammo: { normal: 60, incendiary: 20, freeze: 20 }, ammoType: 'normal', throws: { smoke: 2 }, meds: {}, tools: {}, keys: {}, armor: { helmet: [PLATE], vest: [PLATE] }, flare: 0 }, ally: null, mastery: clone(state.mastery) };
+      kit = { runId, mode, player: { ammo: { normal: 60, incendiary: 20, freeze: 20 }, ammoType: 'normal', throws: { smoke: 2 }, meds: {}, tools: {}, keys: {}, armor: { helmet: [AMAX.helmet], vest: [AMAX.vest] }, flare: 0 }, ally: null, mastery: clone(state.mastery) };
     } else {
       const player = kitFrom(state.bring, state.ammoType, state.gear, true, BASIC_AMMO);
       player.flare = 1;
@@ -391,13 +420,12 @@
     if (!k) return;
     for (const t of D.AMMO_ORDER) add(D.AMMO[t].item, int(k.ammo?.[t]));
     for (const t of D.THROW_ORDER) add(t, int(k.throws?.[t]));
-    for (const m of D.MED_ORDER) add(m, int(k.meds?.[m]));
+    for (const m of D.MED_ORDER) { if (DUR[m]) addKits(m, Array.isArray(k.wear?.[m]) ? k.wear[m].slice(0, int(k.meds?.[m])) : Array(int(k.meds?.[m])).fill(DUR[m])); else add(m, int(k.meds?.[m])); }
     for (const t of ['thermite', 'c4', 'oxygen', 'gasmask', 'blueprint']) add(t, int(k.tools?.[t]));
     for (const [id, n] of Object.entries(k.bag || {})) if (D.ITEMS[id]) add(id, int(n));
     for (const c of ['card_lab', 'card_pump']) if (k.keys?.[c]) add(c, 1);
-    for (const v of k.plates || []) state.plates.push(Math.min(PLATE, Math.max(0, +v || 0)));
   }
-  const gearBack = (target, armor) => { if (!armor) return; target.helmet = (armor.helmet || []).map(Number).filter(v => v > 0).slice(0, 1); target.vest = (armor.vest || []).map(Number).filter(v => v > 0).slice(0, 2); };
+  const gearBack = (target, armor) => { if (!armor) return; for (const part of ['helmet', 'vest']) target[part] = [Math.min(AMAX[part], Math.max(0, +(armor[part]?.[0]) || 0))]; };
   function finish(result) {
     state = load();
     const run = state.active;

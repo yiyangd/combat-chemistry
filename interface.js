@@ -136,12 +136,17 @@
     el.hidden = false;
     let sig, html;
     if (card.kind === 'med') {
-      const id = card.id, it = D.ITEMS[id], n = s.meds[id] || 0, band = id === 'medkit' && s.bandage;
-      sig = 'med' + id + n + !!band;
+      const id = card.id, it = D.ITEMS[id], n = s.meds[id] || 0, band = id === 'medkit' && s.bandage, rep = id === 'armorkit' && s.repair;
+      const wear = (s.wear && s.wear[id]) || [], pts = wear.reduce((a, b) => a + b, 0);
+      sig = 'med' + id + n + !!band + rep + Math.floor(pts) + (id === 'armorkit' ? s.helmet + ':' + s.vest : '');
       html = '<div class="card-head">' + P.iconImg(id, 56) + '<div><b>' + esc(it.name) + '</b><small>' + esc(it.formula || '') + '</small><span class="card-n">× ' + n + '</span></div><button class="card-x" data-do="card:close" aria-label="关闭">×</button></div>' +
         '<p>' + esc(D.MEDS[id].effect) + '</p>' +
+        (wear.length ? '<p class="muted">耐久：' + wear.map(v => v + ' / ' + (id === 'medkit' ? 100 : 50)).join(' · ') + '（一共 ' + pts + ' 点）</p>' : '') +
+        (id === 'armorkit' ? '<p>头盔 <b>' + s.helmet + '</b> / ' + s.armorMax.helmet + ' · 护甲 <b>' + s.vest + '</b> / ' + s.armorMax.vest + '</p>' : '') +
         (band ? '<div class="card-anim"><span class="bandage-roll"></span><span class="bandage-cross">+</span><div class="card-prog"><i id="card-prog"></i></div></div><p class="muted">正在包扎 · 每秒恢复 20 生命 · 开枪或翻滚会打断</p>' : '') +
-        '<div class="card-btns">' + (band ? '<button class="primary" data-do="bandage:cancel">取消包扎</button>' : '<button class="primary" data-do="med:' + id + '"' + (n ? '' : ' disabled') + '>' + (id === 'medkit' ? '开始包扎' : '使用') + '（' + D.MEDS[id].key + '）</button>') + '<button data-do="card:close">关闭</button></div>';
+        '<div class="card-btns">' + (band ? '<button class="primary" data-do="bandage:cancel">取消包扎</button>' : rep ? '<button class="primary" data-do="med:armorkit">停止维修</button>' :
+          id === 'armorkit' ? '<button data-do="repairpart:helmet"' + (n && s.helmet < s.armorMax.helmet ? '' : ' disabled') + '>修头盔</button><button data-do="repairpart:vest"' + (n && s.vest < s.armorMax.vest ? '' : ' disabled') + '>修护甲</button><button class="primary" data-do="med:armorkit"' + (n ? '' : ' disabled') + '>都修（5）</button>' :
+          '<button class="primary" data-do="med:' + id + '"' + (n ? '' : ' disabled') + '>' + (id === 'medkit' ? '开始包扎' : '使用') + '（' + D.MEDS[id].key + '）</button>') + '<button data-do="card:close">关闭</button></div>';
     } else if (card.kind === 'throw') {
       const list = D.THROW_ORDER.filter(t => s.throws[t] > 0);
       sig = 'throw' + list.map(t => t + s.throws[t]).join() + s.throwSel;
@@ -246,7 +251,7 @@
     const st = result.stats || {}, bag = rec?.bag || {};
     const items = Object.entries(bag).filter(([k, n]) => n > 0 && D.ITEMS[k]);
     openPanel(result.won ? '安全撤离' : '行动失败',
-      '<p>' + esc(result.won ? '直升机已经返回据点，带出的物资都进了仓库。' : (result.reason || '这次没有撤离出来。') + ' 本局带进去和搜到的东西都丢了，插板的损耗保留。') + '</p>' +
+      '<p>' + esc(result.won ? '直升机已经返回据点，带出的物资都进了仓库。' : (result.reason || '这次没有撤离出来。') + ' 本局带进去和搜到的东西都丢了，头盔和护甲的损耗保留。') + '</p>' +
       '<div class="panel-card"><div class="panel-row"><span>行动用时</span><strong>' + timeText(Math.floor(st.elapsed || 0)) + '</strong></div><div class="panel-row"><span>搜箱 / 击倒</span><strong>' + (st.opened || 0) + ' / ' + (st.kills || 0) + '</strong></div>' +
       '<div class="panel-row"><span>带出估值</span><strong>' + (rec?.value || 0) + ' 券</strong></div>' + (result.ally ? '<div class="panel-row"><span>林栎</span><strong>' + (result.ally.extracted ? '一起撤离' : result.ally.down ? '倒下了（物资丢失）' : '没赶上直升机') + '</strong></div>' : '') +
       (items.length ? '<div class="mini-items">' + items.map(([k, n]) => icon(k, 28) + '<span>' + D.ITEMS[k].name + ' ×' + n + '</span>').join('') + '</div>' : '') + '</div>' +
@@ -281,9 +286,9 @@
   function help() {
     const rows = [['WASD / 方向键', '移动；按住 Shift 冲刺（消耗体力，跑多了会跑不动）'], ['空格', '翻滚躲避（消耗体力）；身上着火时翻滚可以灭火'], ['鼠标左键', '瞄准并射击（按住连射）'], ['R（或鼠标中键）', '一键换弹：用当前选中的子弹把弹匣补满'], ['Tab（或按住中键 + 左键）', '弹匣面板：看弹匣里子弹的顺序；把子弹拆分出想要的数量装进弹匣（可以混装几种子弹，最后装的最先打出）；从最上面退出子弹'],
       ['长按 R / 按住鼠标右键 / X', '换子弹种类：轮盘里移到想要的子弹上松开，换一个新弹匣，旧弹匣的子弹回到胸挂（快速点右键 = 换下一种）· 普通（金黄）· 燃烧（橙红）· 冰冻（青蓝）'],
-      ['G / T', '投掷 / 切换投掷物：手雷、烟雾弹、燃烧瓶、氯气弹、液氮冰冻弹、氨气干扰弹'], ['E', '搜箱、开锁、刷门禁卡、下潜 / 上浮、呼叫直升机、看队友背包'], ['F', '背包里的便携合成台：用身上的材料现场合成（没掌握的配方要先答题；“爆炸配方”直接出手雷或炸药）'], ['1 2 3 4', '电解质水 · 急救包 · 能量饮料 · 肾上腺素'], ['B / V / C', '我的背包 / 林栎的背包 / 让林栎跟随或待命'], ['M / Esc', '地图 / 暂停']];
+      ['F（靠近倒地的林栎）', '救人：站着别动 4 秒，把他拉起来（生命 50）'], ['H', '拖着倒地的林栎走（走得慢、不能开枪），再按一次放下'], ['倒地时按住 F', '自救 8 秒（生命 50）；林栎没倒的话会跑过来救你；60 秒内没救起来就失败'], ['5', '护甲维修包：修头盔和护甲，修多少用多少耐久'], ['G / T', '投掷 / 切换投掷物：手雷、烟雾弹、燃烧瓶、氯气弹、液氮冰冻弹、氨气干扰弹'], ['E', '搜箱、开锁、刷门禁卡、下潜 / 上浮、呼叫直升机、看队友背包'], ['F', '背包里的便携合成台：用身上的材料现场合成（没掌握的配方要先答题；“爆炸配方”直接出手雷或炸药）'], ['1 2 3 4', '电解质水 · 急救包 · 能量饮料 · 肾上腺素'], ['B / V / C', '我的背包 / 林栎的背包 / 让林栎跟随或待命'], ['M / Esc', '地图 / 暂停']];
     openPanel('操作指南', '<div class="panel-card">' + rows.map(([k, v]) => '<div class="panel-row"><b>' + k + '</b><span>' + v + '</span></div>').join('') + '</div>' +
-      '<p class="muted">背包专门装物品（材料、贵重物品、插板、开锁工具），胸挂装弹药、投掷物和药品，两个都不限格子，搜到的东西都能带走。每个士兵的盒子里有 10 件合成材料，小队长有 20 件。鼠标滚轮可以拉近、拉远镜头。士兵听到枪声会转头看，看得到你就开火，看不到就提高警惕过来查看；发现你会大喊叫人。</p>' +
+      '<p class="muted">背包专门装物品（材料、贵重物品、开锁工具），胸挂装弹药、投掷物和药品，两个都不限格子，搜到的东西都能带走。每个士兵的盒子里有 10 件合成材料，小队长有 20 件。鼠标滚轮可以拉近、拉远镜头。士兵听到枪声会转头看，看得到你就开火，看不到就提高警惕过来查看；发现你会大喊叫人。</p>' +
       '<p class="muted">小队长（戴贝雷帽）血量是普通士兵的 2 倍、会连发，还带更多手雷和燃烧瓶。小队听到动静时，小队长会派一名侦察兵（头上蓝色问号）过去查看，其他人原地警戒；侦察兵一旦看到你，整个小队都会朝你开火。干掉侦察兵，小队长会带全队过来；干掉小队长，队员就没人指挥了。普通士兵每次只打一两发。敌人子弹无限，但盒子里只掉 40–60 发。</p>' +
       '<p class="muted">双锁箱有三种开法：撬锁小游戏（安静）、铝热剂熔锁（约 5 秒）、爆破炸药（4 秒引信，巨响，会炸到自己）。门禁卡在巡逻队长身上。不带氧气罐只能在水下待 30 秒，带上能待 120 秒。木信号弹撤离 20 秒到机，林缘材料撤离要上交估值 30 的材料、30 秒到机。</p>' +
       (mission ? '' : '<div class="dialog-actions"><button class="primary" data-do="tutorial">开始新手教程</button></div>'), 'help', true);

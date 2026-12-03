@@ -407,6 +407,13 @@
     p.rect(7, 9, 10, 13, '#eef2f4'); p.rect(8, 8, 8, 1, '#eef2f4'); p.rect(9, 5, 6, 3, '#3a6ad0');
     p.rect(7, 14, 10, 3, '#3a6ad0'); cube(p, 3, 18, 2, '#ffffff'); cube(p, 18, 19, 2, '#ffffff'); cube(p, 19, 15, 2, '#f4f8fa');
   });
+  // 护甲维修包：黄色工具包，金黄色芳纶补片 + 一管环氧胶
+  I('armorkit', p => {
+    p.rect(3, 8, 18, 13, '#d8a830'); p.rect(3, 8, 18, 2, '#f0c850', 0); p.rect(3, 19, 18, 2, '#9a7420', 2);
+    p.rect(9, 5, 6, 3, '#5a4a30'); p.rect(10, 6, 4, 2, null);
+    p.rect(5, 11, 7, 7, '#c89a3a'); for (let k = 0; k < 4; k++) { p.rect(5, 11 + k * 2, 7, .6, '#e8c060', 0); p.rect(5 + k * 2, 11, .6, 7, '#a87a28', 2); }
+    p.rect(14, 11, 5, 8, '#e8ecef'); p.rect(14, 11, 5, 2, '#3a6ad0'); p.rect(15.5, 9.5, 2, 1.5, '#5a5e64'); p.rect(15, 15, 3, 1, '#9aa0a8', 2);
+  });
   // 电解质水：透明塑料瓶、橙色瓶盖、蓝色标签上一滴水
   I('electrolyte', p => {
     bottle(p, 7, 7, 10, 15, '#e6f4f8', { neck: 4, neckH: 2, cap: '#f08a2a', capW: 6, liquid: '#b8eae0', level: 3, label: '#2f8fd8', labelY: 9, labelH: 7 });

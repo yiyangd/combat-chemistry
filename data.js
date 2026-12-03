@@ -139,7 +139,7 @@
     electrolyte: { name: '电解质水', formula: 'NaCl + 糖 + H₂O', cat: 'med', value: 3,
       look: '透明塑料瓶，橙色瓶盖，蓝色标签上画着一滴水。', life: '出汗时丢的不只是水，还有钠离子。电解质水里的钠和糖一起被小肠吸收，补水比只喝白水快。它不是药，治不了伤口。', where: '工作台合成 · 冰箱 · 补给箱' },
     medkit: { name: '急救包', formula: '75% 酒精', cat: 'med', value: 4,
-      look: '白色小包，里面有 75% 酒精棉、纱布和绷带。', life: '先消毒、再压住伤口包扎止血。包扎要花时间，人得慢下来；它不能灭火。', where: '工作台合成 · 药品柜' },
+      look: '白色小包，里面有 75% 酒精棉、纱布和绷带。', life: '先消毒、再压住伤口包扎止血。每个急救包有 100 点耐久：回了多少血，就用掉多少耐久。包扎要花时间，人得慢下来；它不能灭火。', where: '工作台合成 · 药品柜' },
     energy: { name: '能量饮料', formula: '糖 + 咖啡因', cat: 'med', value: 3,
       look: '银色易拉罐，没有任何口味。', life: '只有水、糖、咖啡因和一点盐。咖啡因让人暂时不觉得累，但没有真的恢复体力；劲儿过了会更累。', where: '工作台合成 · 冰箱 · 士兵' },
     adrenaline: { name: '肾上腺素笔', formula: '1 mg/mL', cat: 'med', value: 6,
@@ -157,8 +157,8 @@
       look: '黄色潜水气瓶，黑色阀门。', life: '带上它可以在水下待 120 秒；不带只能憋气 30 秒。', where: '码头潜水小屋 · 工作台充氧' },
     gasmask: { name: '防毒面具', formula: '活性炭', cat: 'tool', value: 5,
       look: '橡胶面罩，前面拧着一个装活性炭的圆形滤罐。', life: '活性炭的小孔会吸附毒气分子。', where: '工作台合成' },
-    plate: { name: '凯夫拉插板', formula: '芳纶', cat: 'armor', value: 6,
-      look: '金黄色芳纶纤维压成的防弹插板。', life: '插进头盔或护甲，护甲值 50，能挡住大部分伤害。', where: '军营 · 士兵 · 工作台合成' },
+    armorkit: { name: '护甲维修包', formula: '芳纶 + 环氧树脂', cat: 'med', value: 6,
+      look: '黄色小工具包：几片金黄色芳纶补片、一管环氧胶和一把压片钳。', life: '把芳纶补片用环氧树脂胶压在打坏的地方，补好头盔和护甲的防弹层。每个维修包有 50 点耐久：修了多少护甲，就用掉多少耐久。', where: '工作台合成 · 保险箱 · 小队长' },
     // 门禁卡
     card_lab: { name: '实验室门禁卡', formula: '红卡', cat: 'key', value: 0,
       look: '红色门禁卡。', life: '打开实验室危险品储藏室。巡逻队长随身携带。', where: '实验室巡逻队长' },
@@ -192,11 +192,15 @@
 
   const MEDS = {
     electrolyte: { key: '1', effect: '补水：20 秒内体力慢慢回升（每秒 +4，跑动时也在恢复）；不能治伤' },
-    medkit: { key: '2', effect: '包扎：每秒恢复 20 生命（最多 5 秒，满血自动停），包扎时走得慢，可以随时取消；开枪或翻滚会打断' },
+    medkit: { key: '2', effect: '包扎：每秒恢复 20 生命，掉了多少补多少，回多少血就用掉多少耐久（每个 100 点）；包扎时走得慢，可以随时取消，开枪或翻滚会打断' },
     energy: { key: '3', effect: '30 秒内体力条不会往下掉（并不恢复体力）；药效过后体力掉到 20' },
+    armorkit: { key: '5', effect: '修头盔和护甲：每秒修 25 点，缺多少修多少，修多少就用掉多少耐久（每个 50 点）；开枪或翻滚会打断' },
     adrenaline: { key: '4', effect: '体力 +50；12 秒内体力不会下降、移速 +15%、痛感减轻（受伤 −20%）；药效过后手抖 6 秒，射击变散' },
   };
-  const MED_ORDER = ['electrolyte', 'medkit', 'energy', 'adrenaline'];
+  const MED_ORDER = ['electrolyte', 'medkit', 'energy', 'adrenaline', 'armorkit'];
+  // 有耐久的物品（点数）；头盔和护甲的最大耐久
+  const DUR = { medkit: 100, armorkit: 50 };
+  const ARMOR_MAX = { helmet: 50, vest: 100 };
 
   const EFFECT = {
     ammo_normal: '伤害 16 · 金黄色曳光',
@@ -208,13 +212,12 @@
     chlorine: '黄绿色毒气 11 秒，持续伤害（戴防毒面具可减免）',
     freezeNade: '液氮急速降温：范围内的人冷得僵住约 1 秒，接着 4 秒冻伤掉血、动作变慢；地面留下减速的冰霜',
     ammoniaNade: '刺激性氨气 8 秒：敌人变慢、打不准',
-    electrolyte: MEDS.electrolyte.effect, medkit: MEDS.medkit.effect, energy: MEDS.energy.effect, adrenaline: MEDS.adrenaline.effect,
+    electrolyte: MEDS.electrolyte.effect, medkit: MEDS.medkit.effect, energy: MEDS.energy.effect, adrenaline: MEDS.adrenaline.effect, armorkit: MEDS.armorkit.effect,
     thermite: '把锁慢慢熔穿（约 5 秒），声音小，水下也能用',
     c4: '放在锁旁点燃引信，4 秒后爆炸，箱子炸出一个洞（响声大，离远点）',
     oxygen: '水下可以呼吸 120 秒',
     blueprint: '插进合成台，直接生产 1 颗破片手雷或 1 块爆破炸药（工艺保密，一次性）',
     gasmask: '毒气伤害和氨气的体力消耗减少 75%',
-    plate: '护甲值 50，挡下 60% 伤害，打空后失效',
   };
 
   /* ---------- 配方与实验手册 ---------- */
@@ -398,8 +401,8 @@
           { q: 'Al₂O₃ 中铝元素的化合价是？', choices: ['0', '+2', '+3', '−3'], answer: 2, steps: ['O 为 −2 价：2x + 3 × (−2) = 0，x = +3'] },
         ]);
       } }),
-    R('plate', {
-      group: '防护', out: { plate: 1 }, inputs: { aramid: 2 },
+    R('armorkit', {
+      group: '防护', out: { armorkit: 1 }, inputs: { aramid: 2 },
       principle: '凯夫拉是一种芳纶：由许多苯环和酰胺键（–CO–NH–）连成的长链高分子。分子链笔直、排列整齐，链与链之间有大量氢键，所以同样重量下强度约是钢的 5 倍。子弹打上来时，纤维网把冲击分散开。',
       equation: '重复单元：–[CO–C₆H₄–CO–NH–C₆H₄–NH]–',
       life: '防弹衣、防弹头盔、消防服、赛车服、光缆的加强芯都用芳纶。',
@@ -409,7 +412,7 @@
         return pick([
           { q: '凯夫拉分子中连接单体的化学键是？', choices: ['酯键', '酰胺键', '醚键', '离子键'], answer: 1, steps: ['芳纶属于聚酰胺，单体之间以酰胺键 –CO–NH– 相连'] },
           { q: '凯夫拉链与链之间最主要的作用力是？', choices: ['氢键', '离子键', '金属键'], answer: 0, steps: ['N–H 与 C=O 之间形成氢键'] },
-          { q: '一块插板用了 2 kg 芳纶。如果要同样强度的钢，质量约是芳纶的 5 倍，需要多少 kg 钢？', answer: 10, unit: 'kg', steps: ['2 kg × 5 = 10 kg'] },
+          { q: '一件防弹衣用了 2 kg 芳纶。如果要同样强度的钢，质量约是芳纶的 5 倍，需要多少 kg 钢？', answer: 10, unit: 'kg', steps: ['2 kg × 5 = 10 kg'] },
         ]);
       } }),
     R('gasmask', {
@@ -452,7 +455,7 @@
     bedroom: { rolls: [1, 3], items: [['battery', 1, 2, .6], ['silver', 1, 1, .2], ['ethanol', 1, 1, .3], ['electrolyte', 1, 1, .25], ['energy', 1, 1, .2]] },
     shed: { rolls: [2, 3], items: [['lead', 1, 2, .6], ['copper', 1, 1, .5], ['ethanol', 1, 1, .45], ['battery', 1, 1, .4], ['rust', 1, 1, .4], ['carbon', 1, 2, .45]] },
     greenhouse: { rolls: [2, 3], items: [['ammonia', 1, 1, .75], ['bleach', 1, 1, .35], ['rust', 1, 1, .5], ['aluminum', 1, 1, .3], ['water', 1, 2, .45]] },
-    supply: { rolls: [2, 4], items: [['electrolyte', 1, 1, .5], ['medkit', 1, 1, .35], ['energy', 1, 1, .45], ['ammo_normal', 20, 30, .6], ['ammo_incendiary', 10, 15, .25], ['ammo_freeze', 10, 15, .2], ['frag', 1, 1, .3], ['smoke', 1, 1, .3], ['molotov', 1, 1, .2], ['plate', 1, 1, .15], ['salt', 1, 2, .3], ['water', 1, 2, .3], ['ethanol', 1, 1, .25]] },
+    supply: { rolls: [2, 4], items: [['electrolyte', 1, 1, .5], ['medkit', 1, 1, .35], ['energy', 1, 1, .45], ['ammo_normal', 20, 30, .6], ['ammo_incendiary', 10, 15, .25], ['ammo_freeze', 10, 15, .2], ['frag', 1, 1, .3], ['smoke', 1, 1, .3], ['molotov', 1, 1, .2], ['armorkit', 1, 1, .15], ['salt', 1, 2, .3], ['water', 1, 2, .3], ['ethanol', 1, 1, .25]] },
     crate: { rolls: [1, 3], items: [['battery', 1, 1, .4], ['copper', 1, 1, .35], ['zinc', 1, 1, .35], ['lead', 1, 1, .35], ['rust', 1, 1, .3], ['sugar', 1, 1, .2], ['ammo_normal', 15, 30, .3], ['energy', 1, 1, .12]] },
     ammo: { rolls: [1, 3], items: [['ammo_normal', 20, 40, .9], ['ammo_incendiary', 10, 20, .25], ['frag', 1, 1, .3], ['smoke', 1, 1, .2], ['blueprint', 1, 1, .12]] },
     footlocker: { rolls: [1, 3], items: [['caffeine', 1, 1, .5], ['sugar', 1, 1, .4], ['aramid', 1, 1, .35], ['electrolyte', 1, 1, .3], ['energy', 1, 1, .3], ['battery', 1, 1, .3]] },
@@ -465,15 +468,15 @@
     dive: { rolls: [1, 2], items: [['lead', 1, 2, .6], ['battery', 1, 1, .4], ['energy', 1, 1, .25]] },
     tower: { rolls: [2, 3], items: [['ammo_normal', 15, 30, .6], ['energy', 1, 1, .4], ['lead', 1, 1, .4], ['battery', 1, 1, .3], ['frag', 1, 1, .15]] },
     wreck: { rolls: [2, 3], items: [['bronze', 1, 2, .75], ['silver', 1, 1, .4], ['lead', 1, 1, .3], ['copper', 1, 1, .3]] },
-    wreckLocked: { rolls: [2, 4], items: [['gold', 1, 2, .85], ['silver', 1, 1, .5], ['epinephrine', 1, 1, .4], ['plate', 1, 1, .3]] },
+    wreckLocked: { rolls: [2, 4], items: [['gold', 1, 2, .85], ['silver', 1, 1, .5], ['epinephrine', 1, 1, .4], ['armorkit', 1, 1, .3]] },
     safe: { rolls: [2, 3], items: [['silver', 1, 1, .5], ['gold', 1, 1, .25], ['adrenaline', 1, 1, .35], ['epinephrine', 1, 1, .3], ['c4', 1, 1, .25], ['medkit', 1, 1, .4], ['blueprint', 1, 1, .15]] },
-    campLocked: { rolls: [2, 4], items: [['blueprint', 1, 2, .6], ['c4', 1, 1, .5], ['plate', 1, 1, .5], ['frag', 1, 2, .6], ['aramid', 1, 2, .5], ['ammo_incendiary', 20, 20, .35]] },
-    labLocked: { rolls: [3, 4], items: [['epinephrine', 1, 2, .7], ['ln2', 1, 1, .6], ['plate', 1, 1, .4], ['adrenaline', 1, 1, .4], ['gold', 1, 1, .2], ['magnesium', 1, 1, .4], ['blueprint', 1, 1, .15]] },
-    pumpLocked: { rolls: [2, 4], items: [['magnesium', 1, 2, .6], ['copper', 1, 2, .6], ['plate', 1, 1, .4], ['c4', 1, 1, .4], ['ammo_freeze', 20, 20, .35], ['blueprint', 1, 1, .2]] },
+    campLocked: { rolls: [2, 4], items: [['blueprint', 1, 2, .6], ['c4', 1, 1, .5], ['armorkit', 1, 1, .5], ['frag', 1, 2, .6], ['aramid', 1, 2, .5], ['ammo_incendiary', 20, 20, .35]] },
+    labLocked: { rolls: [3, 4], items: [['epinephrine', 1, 2, .7], ['ln2', 1, 1, .6], ['armorkit', 1, 1, .4], ['adrenaline', 1, 1, .4], ['gold', 1, 1, .2], ['magnesium', 1, 1, .4], ['blueprint', 1, 1, .15]] },
+    pumpLocked: { rolls: [2, 4], items: [['magnesium', 1, 2, .6], ['copper', 1, 2, .6], ['armorkit', 1, 1, .4], ['c4', 1, 1, .4], ['ammo_freeze', 20, 20, .35], ['blueprint', 1, 1, .2]] },
     // 敌人子弹无限，但盒子里只掉 40–60 发
-    soldier: { rolls: [2, 4], items: [['ammo_normal', 40, 60, 1], ['electrolyte', 1, 1, .15], ['energy', 1, 1, .15], ['caffeine', 1, 1, .15], ['aramid', 1, 1, .12], ['frag', 1, 1, .12], ['plate', 1, 1, .08], ['smoke', 1, 1, .08], ['c4', 1, 1, .05], ['blueprint', 1, 1, .05]] },
+    soldier: { rolls: [2, 4], items: [['ammo_normal', 40, 60, 1], ['electrolyte', 1, 1, .15], ['energy', 1, 1, .15], ['caffeine', 1, 1, .15], ['aramid', 1, 1, .12], ['frag', 1, 1, .12], ['armorkit', 1, 1, .08], ['smoke', 1, 1, .08], ['c4', 1, 1, .05], ['blueprint', 1, 1, .05]] },
     disruptor: { rolls: [2, 4], items: [['ammo_normal', 40, 60, 1], ['ammoniaNade', 1, 2, .85], ['ammonia', 1, 1, .3], ['salt', 1, 1, .3], ['electrolyte', 1, 1, .2]] },
-    leader: { rolls: [3, 5], items: [['ammo_normal', 40, 60, 1], ['blueprint', 1, 1, .4], ['ammo_incendiary', 10, 20, .3], ['plate', 1, 1, .25], ['frag', 1, 1, .3], ['adrenaline', 1, 1, .15]] },
+    leader: { rolls: [3, 5], items: [['ammo_normal', 40, 60, 1], ['blueprint', 1, 1, .4], ['ammo_incendiary', 10, 20, .3], ['armorkit', 1, 1, .25], ['frag', 1, 1, .3], ['adrenaline', 1, 1, .15]] },
   };
 
   function rollLoot(table) {
@@ -531,6 +534,6 @@
 
   window.GameData = {
     ITEMS, CATS, AMMO, AMMO_ORDER, THROWS, THROW_ORDER, MEDS, MED_ORDER, EFFECT,
-    RECIPES, RECIPE, RECIPE_GROUPS, LOOT, rollLoot, rollMaterials, enemyLoot, valueOf, usesOf, bagged, inRig, CAP, fmt, PLATE_MAX: 50,
+    RECIPES, RECIPE, RECIPE_GROUPS, LOOT, rollLoot, rollMaterials, enemyLoot, valueOf, usesOf, bagged, inRig, CAP, fmt, DUR, ARMOR_MAX,
   };
 })();
