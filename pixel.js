@@ -408,11 +408,19 @@
     p.rect(7, 14, 10, 3, '#3a6ad0'); cube(p, 3, 18, 2, '#ffffff'); cube(p, 18, 19, 2, '#ffffff'); cube(p, 19, 15, 2, '#f4f8fa');
   });
   // 护甲维修包：黄色工具包，金黄色芳纶补片 + 一管环氧胶
+  // 护甲维修包：黄色工具包，一排白色陶瓷片 + 金黄色芳纶补片 + 一管环氧胶
   I('armorkit', p => {
-    p.rect(3, 8, 18, 13, '#d8a830'); p.rect(3, 8, 18, 2, '#f0c850', 0); p.rect(3, 19, 18, 2, '#9a7420', 2);
+    p.rect(2, 8, 20, 13, '#d8a830'); p.rect(2, 8, 20, 2, '#f0c850', 0); p.rect(2, 19, 20, 2, '#9a7420', 2);
     p.rect(9, 5, 6, 3, '#5a4a30'); p.rect(10, 6, 4, 2, null);
-    p.rect(5, 11, 7, 7, '#c89a3a'); for (let k = 0; k < 4; k++) { p.rect(5, 11 + k * 2, 7, .6, '#e8c060', 0); p.rect(5 + k * 2, 11, .6, 7, '#a87a28', 2); }
-    p.rect(14, 11, 5, 8, '#e8ecef'); p.rect(14, 11, 5, 2, '#3a6ad0'); p.rect(15.5, 9.5, 2, 1.5, '#5a5e64'); p.rect(15, 15, 3, 1, '#9aa0a8', 2);
+    for (const [x, y] of [[4, 11], [7, 11], [4, 14.5], [7, 14.5]]) { p.rect(x, y, 2.6, 3, '#eef0ee'); p.rect(x, y, 2.6, .8, '#ffffff', 0); }
+    p.rect(10.5, 11, 5, 6.5, '#c89a3a'); for (let k = 0; k < 3; k++) { p.rect(10.5, 11.5 + k * 2, 5, .6, '#e8c060', 0); p.rect(11 + k * 2, 11, .6, 6.5, '#a87a28', 2); }
+    p.rect(17, 11, 3.5, 7, '#e8ecef'); p.rect(17, 11, 3.5, 1.8, '#3a6ad0'); p.rect(17.8, 9.6, 1.8, 1.4, '#5a5e64');
+  });
+  // 氧化铝陶瓷片：一摞白色六角瓷片
+  I('ceramic', p => {
+    const hex = (cx, cy, r, c) => { const pts = []; for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + Math.PI / 6; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * .8]); } p.poly(pts, c); };
+    hex(8, 15, 6, '#c8ccc8'); hex(8, 14, 6, '#eef0ec'); hex(16, 12, 5.5, '#c8ccc8'); hex(16, 11, 5.5, '#f6f8f4'); hex(12, 18, 5, '#d8dcd8');
+    p.line(6, 13, 10, 15, '#b0b4b0', 2); p.px(15, 9, '#ffffff', 0); p.px(7, 12, '#ffffff', 0);
   });
   // 电解质水：透明塑料瓶、橙色瓶盖、蓝色标签上一滴水
   I('electrolyte', p => {

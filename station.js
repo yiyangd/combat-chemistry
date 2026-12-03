@@ -20,7 +20,7 @@
     gear: { helmet: [AMAX.helmet], vest: [AMAX.vest] }, wear: { medkit: [], armorkit: [] }, tankAir: 0,
     bring: { ammo_normal: 120, ammo_incendiary: 20, ammo_freeze: 20, smoke: 1, molotov: 1, frag: 1, chlorine: 1, freezeNade: 1, ammoniaNade: 1, electrolyte: 2, medkit: 1, energy: 1, adrenaline: 1, armorkit: 1, thermite: 1, c4: 1, oxygen: 1, gasmask: 1, blueprint: 1, card_lab: 1, card_pump: 1 },
     ammoType: 'normal',
-    crew: { hired: false, assigned: false, gear: { helmet: [0], vest: [AMAX.vest] }, bring: { ammo_normal: 60, ammo_incendiary: 0, ammo_freeze: 0, electrolyte: 1, energy: 0, smoke: 0, frag: 0, molotov: 0, freezeNade: 0, chlorine: 0, medkit: 0, armorkit: 0 }, ammoType: 'normal' },
+    crew: { hired: true, assigned: true, gear: { helmet: [0], vest: [AMAX.vest] }, bring: { ammo_normal: 60, ammo_incendiary: 0, ammo_freeze: 0, electrolyte: 1, energy: 0, smoke: 0, frag: 0, molotov: 0, freezeNade: 0, chlorine: 0, medkit: 0, armorkit: 0 }, ammoType: 'normal' },
     mastery: {}, tutorialDone: false, manualSeen: false,
     runs: 0, wins: 0, history: [], active: null,
   });
@@ -49,8 +49,9 @@
     s.tankAir = Math.min(120, int(raw.tankAir));
     for (const k of Object.keys(s.bring)) if (raw.bring && own(raw.bring, k)) s.bring[k] = int(raw.bring[k]);
     if (D.AMMO[raw.ammoType]) s.ammoType = raw.ammoType;
-    s.crew.hired = raw.crew?.hired === true;
-    s.crew.assigned = s.crew.hired && raw.crew?.assigned === true;
+    // 林栎不用再花钱招募：默认带他出发，可以随时选择带不带
+    s.crew.hired = true;
+    s.crew.assigned = raw.crew?.hired === true ? raw.crew?.assigned === true : true;
     s.crew.gear = gearOf(raw.crew?.gear || s.crew.gear);
     for (const k of Object.keys(s.crew.bring)) if (raw.crew?.bring && own(raw.crew.bring, k)) s.crew.bring[k] = int(raw.crew.bring[k]);
     if (D.AMMO[raw.crew?.ammoType]) s.crew.ammoType = raw.crew.ammoType;
@@ -217,7 +218,7 @@
 
   /* ---------- 实验工作台 ---------- */
   function exerciseFor(r) {
-    if (!ui.exercise[r.id]) ui.exercise[r.id] = r.exercise();
+    if (!ui.exercise[r.id]) ui.exercise[r.id] = D.makeExercise(r);
     return ui.exercise[r.id];
   }
   const mastered = id => (state.mastery[id] || 0) >= MASTERY;
@@ -284,9 +285,9 @@
 
   /* ---------- 队友 ---------- */
   function crewPage() {
-    if (!state.crew.hired) return '<div class="balance">据点余额 <b>' + state.credits + '</b> 券</div>' + card('林栎 · 溪谷外勤员', note('会跟着你行动；看到敌人会第一时间报点（方向、人数、有没有小队长），然后开火掩护。可以打开他的背包看他带了什么、给他子弹和投掷物，也能让他帮你背战利品。') + row('雇佣费', HIRE + ' 券') + btn('雇佣林栎', 'hire', '', { primary: true, disabled: state.credits < HIRE }));
     const g = state.crew.gear;
-    return card('林栎', row('出勤', state.crew.assigned ? '随队' : '留守基地') + btn(state.crew.assigned ? '让他留守' : '带他出发', 'assign', '', { primary: !state.crew.assigned }) + row('头盔耐久', armorText(g, 'helmet')) + row('护甲耐久', armorText(g, 'vest')) + btn('去维修', 'open', 'armor') +
+    return card('林栎 · 溪谷外勤员', note('不用招募，每次出发前自己决定带不带他。他会跟着你行动；看到敌人第一时间报点，然后开火掩护；你倒地时会跑过来救你。') +
+      '<div class="seg">' + btn('带他出发', state.crew.assigned ? 'noop' : 'assign', '', { small: true, primary: state.crew.assigned }) + btn('不带他，我一个人去', state.crew.assigned ? 'assign' : 'noop', '', { small: true, primary: !state.crew.assigned }) + '</div>' + row('头盔耐久', armorText(g, 'helmet')) + row('护甲耐久', armorText(g, 'vest')) + btn('去维修', 'open', 'armor') +
       note('行动中靠近林栎按 E（或 V）可以打开他的背包；按 C 让他跟随或原地待命。')) + bringBlock('ally') + note('队友带的东西从仓库里扣；成功一起撤离的话，剩下的会还回仓库。');
   }
 
@@ -402,7 +403,10 @@
     const runId = uid();
     let kit;
     if (mode === 'tutorial') {
-      kit = { runId, mode, player: { ammo: { normal: 60, incendiary: 20, freeze: 20 }, ammoType: 'normal', throws: { smoke: 2 }, meds: {}, tools: {}, keys: {}, armor: { helmet: [AMAX.helmet], vest: [AMAX.vest] }, flare: 0 }, ally: null, mastery: clone(state.mastery) };
+      // 训练：林栎当教官，每样道具发一份练习用
+      kit = { runId, mode, mastery: clone(state.mastery),
+        player: { ammo: { normal: 60, incendiary: 20, freeze: 20 }, ammoType: 'normal', throws: { frag: 1, smoke: 1, molotov: 1 }, meds: { electrolyte: 1, energy: 1, medkit: 1, adrenaline: 1, armorkit: 1 }, tools: { gasmask: 1, oxygen: 1 }, keys: {}, armor: { helmet: [AMAX.helmet], vest: [AMAX.vest] }, flare: 0 },
+        ally: { name: '林栎', ammo: { normal: 60 }, ammoType: 'normal', throws: {}, meds: {}, tools: { gasmask: 1 }, keys: {}, armor: { helmet: [AMAX.helmet], vest: [AMAX.vest] } } };
     } else {
       const player = kitFrom(state.bring, state.ammoType, state.gear, true, BASIC_AMMO);
       player.flare = 1;

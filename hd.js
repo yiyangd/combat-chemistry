@@ -125,6 +125,7 @@
     if (o.dummy) dummy(p);
     else {
       body(p, o, frame, opts, opts.arms);
+      if (opts.mask) maskOn(p);
       p.round(21, 11, 7, 7.5, o.skin, .45, -.25, -.8);
       p.round(20, 26, 9, 10, o.jacket, .4, -.3, -.85);
     }
@@ -137,11 +138,48 @@
     }
     return cv;
   }
+  // 戴在脸上的防毒面具：橡胶面罩、一只大镜片、活性炭滤罐、绑带
+  function maskOn(p) {
+    p.ellipse(23.8, 12.4, 4.8, 5, '#3e4036'); p.rect(17.5, 9.6, 4, 1, '#26261f', 3);
+    p.ellipse(25.6, 10.4, 2.3, 2.1, '#1a2226'); p.ellipse(25.6, 10.4, 1.6, 1.4, '#9ad0e0', 0); p.px(25, 9.8, '#ffffff', 0);
+    p.rect(25.6, 14.2, 3.8, 4.4, '#4a5058'); for (const y of [15.2, 16.8]) p.rect(25.6, y, 3.8, .6, '#2a3036', 3); p.rect(25.6, 14.2, 1, 4.4, '#7a8288', 0);
+  }
   const people = new Map();
-  // arms=true：手臂垂在身侧（倒地、翻滚、水下）；false：手臂由持枪动作实时画
-  function person(kind, frame = 0, mode = 'normal', cardColor, arms = true) {
-    const key = kind + frame + mode + (cardColor || '') + (arms ? 'a' : '');
-    if (!people.has(key)) people.set(key, personSprite(kind, frame, mode, { cardColor, arms }));
+  // arms=true：手臂垂在身侧（倒地、翻滚、水下）；false：手臂由持枪动作实时画；mask：戴着防毒面具
+  function person(kind, frame = 0, mode = 'normal', cardColor, arms = true, mask = false) {
+    const key = kind + frame + mode + (cardColor || '') + (arms ? 'a' : '') + (mask ? 'm' : '');
+    if (!people.has(key)) people.set(key, personSprite(kind, frame, mode, { cardColor, arms, mask }));
+    return people.get(key);
+  }
+  // 游泳的样子（横着的人，面朝右）：潜水镜、脚蹼，背氧气罐时多一个黄色气瓶和咬嘴；frame 0–3 是划水、打腿
+  function swimSprite(kind, frame, tank) {
+    const o = look(kind), p = make(30, 14);
+    const kick = [-3, 0, 3, 0][frame], hipX = 24, hipY = 15;
+    for (const [d, col] of [[1, adjust(o.pants, -.1, -8)], [-1, o.pants]]) {   // 两条腿上下交替打水
+      const ax = 9, ay = hipY + d * kick * .8 + (d > 0 ? 1.5 : -1);
+      p.line(hipX, hipY + (d > 0 ? 1 : -1), ax, ay, col, null, 3.4);
+      p.poly([[ax + 1, ay - 1.6], [ax + 1, ay + 1.6], [ax - 8, ay + 3.6 + d * kick * .3], [ax - 8, ay - 3.6 + d * kick * .3]], '#1e3a5a');   // 脚蹼
+      p.line(ax - 7.6, ay - 3.4 + d * kick * .3, ax - 7.6, ay + 3.4 + d * kick * .3, '#4a8ab8', 0);
+    }
+    if (tank) { p.rect(25, 4.5, 17, 5, '#f0c020'); p.rect(25, 4.5, 17, 1.2, '#fff2a8', 0); p.rect(42, 5, 2.2, 3.6, '#2a2a2e'); p.rect(25, 4.5, 1.5, 5, '#8a7010', 3); }
+    p.poly([[23, 9.5], [44, 9], [45.5, 13.5], [44, 19], [23, 19.5]], o.jacket);   // 上身
+    if (o.vest) p.rect(27, 10, 13, 8.5, o.vest);
+    if (tank) { p.rect(30, 9, 1.4, 10.5, '#2a2a28', 3); p.rect(37, 9, 1.4, 10.5, '#2a2a28', 3); }
+    p.rect(23, 16.5, 3, 3, o.belt);
+    p.ellipse(49.5, 13.5, 5.4, 5, o.skin);                                     // 头
+    p.ellipse(47.5, 11.4, 4.6, 3.2, o.hair || '#2a2018');
+    p.rect(44.5, 11.2, 8.5, 1.2, '#1a1a1a', 3);                                // 潜水镜绑带
+    p.rect(50.5, 10, 5, 3.8, '#1a1a1a'); p.rect(51.2, 10.6, 3.6, 2.6, '#6ac8e8', 0); p.px(51.6, 10.8, '#ffffff', 0);
+    if (tank) { p.rect(53, 15.4, 2.4, 2, '#1a1a1a'); p.line(53, 16.4, 45, 8, '#2a2a2e', 3, 1); }   // 咬嘴和气管
+    const arms = [[58, 11.5], [52, 21], [38, 19.5], [50, 5.5]][frame];        // 划水：向前伸 → 往下划 → 收到身侧 → 抬起来
+    p.line(43, 12, arms[0], arms[1], o.jacket, null, 3);
+    p.rect(arms[0] - 1.4, arms[1] - 1.4, 2.8, 2.8, o.glove || o.skin);
+    p.shade(); p.outline('auto');
+    return out(p, 30, 14);
+  }
+  function swim(kind, frame = 0, tank = false) {
+    const key = 'swim' + kind + frame + (tank ? 't' : '');
+    if (!people.has(key)) people.set(key, swimSprite(kind, frame, tank));
     return people.get(key);
   }
 
@@ -156,7 +194,6 @@
       p.rect(9, oy + 4, 9, 2.6, Md);
       p.poly([[10, oy + 6.4], [12.8, oy + 6.4], [12, oy + 10.5], [9.2, oy + 10.5]], f);
       p.rect(12.6, oy + 6.6, 3.6, .7, Md); p.px(13.6, oy + 7.2, '#8a8e94', 0);
-      p.poly([[15.4, oy + 6.4], [18.4, oy + 6.4], [19.6, oy + 11.5], [16.6, oy + 11.5]], '#2e3236'); p.rect(16.6, oy + 10.8, 3.2, .9, band, 1);
       p.rect(19.5, oy + 1.2, 8, 3.8, f); for (let x = 20.5; x < 27; x += 2) p.rect(x, oy + 2.6, 1, 1, '#121417', 3);
       p.rect(9, oy, 18, .9, Md); for (let x = 9.5; x < 27; x += 1.5) p.px(x, oy - .4, '#4a5058', 2);
       p.rect(11, oy - 2, 4.5, 2.2, '#1e2124'); p.rect(14.6, oy - 1.6, .8, 1.4, '#ff4040', 0);
@@ -169,7 +206,6 @@
       p.line(1, oy + 4, 7, oy + 4.2, Wd, 2); p.line(1.5, oy + 6.5, 6.5, oy + 5.8, Wd, 2); p.rect(0, oy + 2.4, 1.2, 6.2, '#3a2416', 3);
       p.rect(8.4, oy + 2, 10, 4.4, M); p.rect(8.4, oy + 1.6, 10, 1, '#4a4e54', 0); p.rect(10.5, oy + 3.6, 5, .7, '#7a7e84', 0);
       p.poly([[10, oy + 6.2], [12.4, oy + 6.2], [11.6, oy + 10.4], [9, oy + 10.4]], '#4a2a1a');
-      p.poly([[14.6, oy + 6.2], [17.6, oy + 6.2], [20.4, oy + 11.8], [17.4, oy + 12.2]], '#8a4a22'); p.line(15.6, oy + 7.5, 18.4, oy + 11.6, '#a86030', 0); p.rect(17.6, oy + 11.2, 3, .9, band, 1);
       p.rect(18.4, oy + 2.6, 7, 3.4, W); p.line(18.8, oy + 4.2, 24.6, oy + 4.2, Wd, 2);
       p.rect(18.4, oy + 1.2, 8.6, 1.3, M);
       p.rect(25.4, oy + 3.2, 6.4, 1.5, M); p.rect(28.4, oy + .4, 1, 2.8, M); p.rect(31.4, oy + 2.6, 2.4, 2.6, '#1c1e20');
@@ -181,7 +217,6 @@
       p.rect(0, oy + 2.4, 6, 1, M); p.rect(0, oy + 6.4, 6, 1, M); p.rect(0, oy + 2.4, 1.2, 5, M);
       p.rect(6, oy + 1.6, 11, 4.6, '#363a40'); p.rect(6, oy + 1.6, 11, .8, '#62686e', 0); p.rect(10, oy + 2.8, 3, .8, '#121417', 3);
       p.poly([[7.6, oy + 6], [10, oy + 6], [9.4, oy + 10], [7, oy + 10]], M);
-      p.rect(12, oy + 6, 3, 6.6, '#30343a'); p.rect(12, oy + 11.8, 3, .9, band, 1);
       p.rect(17, oy + 2, 4, 3.6, '#24272a'); p.rect(18.6, oy + 5.6, 1.8, 4, M);
       p.rect(21, oy + 2.2, 11, 3.2, '#1a1c1e'); for (let x = 23; x < 31; x += 2.5) p.rect(x, oy + 2.2, .6, 3.2, '#3a3e42', 2);
       p.rect(8, oy - .6, 4, 2.2, '#1e2124'); p.rect(11.2, oy - .2, .8, 1.2, '#40ff80', 0);
@@ -194,20 +229,38 @@
       p.poly([[10, oy + 6], [12.4, oy + 6], [11.6, oy + 9.6], [9, oy + 9.6]], W);
       p.rect(16.4, oy + 2.4, 15, 1.6, M); p.rect(16.4, oy + 4.2, 12, 1.4, '#34383c');
       p.rect(18, oy + 3.8, 6.5, 2.8, '#8a5a30'); for (let x = 18.6; x < 24.5; x += 1.3) p.rect(x, oy + 3.8, .5, 2.8, '#5a3618', 2);
-      p.rect(30.6, oy + 1.8, .9, .9, '#d8c890', 0); p.rect(13, oy + 4, 3, 1.2, band, 1);
+      p.rect(30.6, oy + 1.8, .9, .9, '#d8c890', 0);
     },
   };
-  // 握把（旋转中心）和护木（另一只手）的位置，单位：世界单位
-  const GRIP = { m4: [5.5, 6.2, 11, 4.4, 17], ak: [5.4, 6, 10.8, 4.5, 17], carbine: [4.3, 5.8, 9.6, 6.8, 16], pump: [5.4, 5.8, 10.4, 4.6, 16] };
+  // 弹匣（单独一层）：弹匣底部的色带是子弹种类的颜色；霰弹枪画的是塞进去的那排霰弹
+  const MAGS = {
+    m4(p, band) { const oy = 2; p.poly([[15.4, oy + 6.4], [18.4, oy + 6.4], [19.6, oy + 11.5], [16.6, oy + 11.5]], '#2e3236'); p.rect(16.6, oy + 10.8, 3.2, .9, band, 1); p.rect(15.6, oy + 6.6, 2.6, .6, '#c8a040', 0); },
+    ak(p, band) { const oy = 2; p.poly([[14.6, oy + 6.2], [17.6, oy + 6.2], [20.4, oy + 11.8], [17.4, oy + 12.2]], '#8a4a22'); p.line(15.6, oy + 7.5, 18.4, oy + 11.6, '#a86030', 0); p.rect(17.6, oy + 11.2, 3, .9, band, 1); },
+    carbine(p, band) { const oy = 2; p.rect(12, oy + 6, 3, 6.6, '#30343a'); p.rect(12, oy + 11.8, 3, .9, band, 1); },
+    pump(p, band) { const oy = 2; p.rect(13, oy + 4, 3, 1.2, band, 1); },
+  };
+  // 握把（旋转中心）、护木（另一只手）、枪长、弹匣中心、拉机柄的位置，单位：世界单位
+  const GRIP = { m4: [5.5, 6.2, 11, 4.4, 17, 8.8, 5.6, 5.2, 1.8], ak: [5.4, 6, 10.8, 4.5, 17, 8.8, 5.6, 8.6, 2.4], carbine: [4.3, 5.8, 9.6, 6.8, 16, 6.8, 5.8, 4.2, 1.8], pump: [5.4, 5.8, 10.4, 4.6, 16, 7.2, 3.3, 10.4, 4.6] };
   const gunCache = new Map();
-  function gun(model, furn, band) {
-    const key = model + furn + band;
+  function gun(model, furn, band, withMag = true) {
+    const key = model + furn + band + (withMag ? 'm' : '');
     if (gunCache.has(key)) return gunCache.get(key);
     const p = make(17, 8);
     (GUNS[model] || GUNS.m4)(p, furn || '#2c2f33', band || '#c8703c');
+    if (withMag) (MAGS[model] || MAGS.m4)(p, band || '#c8703c');
     p.shade(); p.outline('auto');
     const cv = out(p, 17, 8), g = GRIP[model] || GRIP.m4;
-    cv.grip = { x: g[0], y: g[1] }; cv.fore = { x: g[2], y: g[3] }; cv.len = g[4];
+    cv.grip = { x: g[0], y: g[1] }; cv.fore = { x: g[2], y: g[3] }; cv.len = g[4]; cv.magC = { x: g[5], y: g[6] }; cv.chg = { x: g[7], y: g[8] };
+    gunCache.set(key, cv);
+    return cv;
+  }
+  function magSprite(model, band) {
+    const key = 'mag' + model + band;
+    if (gunCache.has(key)) return gunCache.get(key);
+    const p = make(17, 8);
+    (MAGS[model] || MAGS.m4)(p, band || '#c8703c');
+    p.shade(); p.outline('auto');
+    const cv = out(p, 17, 8);
     gunCache.set(key, cv);
     return cv;
   }
@@ -338,5 +391,5 @@
     return cv;
   }
 
-  Object.assign(P, { person, gun, look, container, texturize, HD: S });
+  Object.assign(P, { person, swim, gun, magSprite, look, container, texturize, HD: S });
 })();

@@ -197,7 +197,7 @@
     const MASTER = 3, CRAFT_TIME = 2;
     const mastery = { ...(kit.mastery || {}) }, fieldEx = {}, fieldWrong = {};
     let running = true, paused = false, raf = 0, last = performance.now(), acc = 0, time = 0, elapsed = 0, hudT = 0, miniT = 0;
-    let evac = null, menu = null, lockpick = null, wheel = null, midHeld = null, rHold = null, throwMode = null, shake = 0, hurtFlash = 0, charcoalCount = 0, noticeCd = 0;
+    let evac = null, menu = null, lockpick = null, wheel = null, quick = null, lastQuick = 'ammo', rHold = null, shake = 0, hurtFlash = 0, charcoalCount = 0, noticeCd = 0;
     const keys = new Set();
     const mouse = { sx: 0, sy: 0, wx: 0, wy: 0, down: false, inside: false };
     let touch = { x: 0, y: 0 };
@@ -442,7 +442,7 @@
       const take = Math.min(plates[i], amount * .6);
       plates[i] = Math.max(0, Math.round((plates[i] - take * 1.15) * 10) / 10);
       for (let k = 0; k < 4; k++) spark(t.x, t.y - 12, '#e8d080', t.area);
-      if (plates[i] <= 0 && t === player) notice((part === 'helmet' ? '头盔' : '护甲') + '被打坏了 · 用护甲维修包修一下（按 5）');
+      if (plates[i] <= 0 && t === player) notice((part === 'helmet' ? '头盔' : '护甲') + '被打坏了 · 用护甲维修包修一下（按 2 打开列表）');
     }
     function killEnemy(e, src) {
       e.dead = true; e.hp = 0; e.deadT = 0; e.moving = false;
@@ -493,14 +493,14 @@
       const p = player; if (p.downed) return;
       p.hp = 0; p.downed = { bleed: BLEED.player, self: 0, why };
       p.bandage = null; p.repair = null; p.rescue = null; p.dragging = false; p.roll = null; p.status.heals = p.status.heals.filter(h => !h.bandage);
-      if (lockpick) lockpick = null; if (menu) closeMenu(); mouse.down = false; throwMode = null; wheel = null;
+      if (lockpick) lockpick = null; if (menu) closeMenu(); mouse.down = false; wheel = null; quick = null; p.useAnim = null; if (p.grenade) dropHeld();
       const help = ally && !ally.down && !ally.dead && ally.area === p.area;
       notice('你倒地了！按住 F 自救（' + SELF_TIME + ' 秒）' + (help ? ' · 林栎正赶过来救你' : '') + ' · ' + BLEED.player + ' 秒内没救起来就会失血过多');
       sound('down');
     }
     function revive(a, msg) {
-      if (a === player) { a.downed = null; a.hp = Math.max(a.hp, REVIVE_HP); a.stamina = Math.max(a.stamina, 30); a.exhausted = false; a.hit = .2; }
-      else { a.down = false; a.hp = Math.max(a.hp, REVIVE_HP); a.bleed = 0; a.reviveT = 0; a.bubble = { text: '谢了，兄弟！我还能打。', t: 1.8 }; }
+      if (a === player) { if (a.downed?.demo) tut.selfRevived = true; a.downed = null; a.hp = Math.max(a.hp, REVIVE_HP); a.stamina = Math.max(a.stamina, 30); a.exhausted = false; a.hit = .2; }
+      else { if (a.demo) tut.revivedAlly = true; a.demo = false; a.down = false; a.hp = Math.max(a.hp, REVIVE_HP); a.bleed = 0; a.reviveT = 0; a.bubble = { text: '谢了，兄弟！我还能打。', t: 1.8 }; }
       if (msg) notice(msg);
       sound('heal');
     }
@@ -588,7 +588,8 @@
       for (let i = 0; i < 3; i++) particle(a.x + Math.cos(angle) * 12, a.y - 12 + Math.sin(angle) * 12, { vx: Math.cos(angle) * 40 + rand(-20, 20), vy: Math.sin(angle) * 40 + rand(-20, 20), life: .07, size: 2.5, color: o.flash || '#fff2a0', glow: true, area: a.area });
     }
     function tryFire(a, angle) {
-      if (a === player && (a.downed || a.dragging)) return false;
+      if (a === player && (a.downed || a.dragging || a.grenade)) return false;
+      if (a === player && a.useAnim) { a.useAnim = null; notice('开枪了 · 没用完，东西还在'); return false; }
       if (a === player && a.rescue) { a.rescue = null; notice('开枪了 · 救人中断'); }
       if (a === player && a.repair) { a.repair = null; notice('开枪了 · 维修中断'); }
       if (a === player && a.bandage) cancelBandage('开枪了 · 包扎中断');
@@ -614,7 +615,7 @@
     function switchAmmo(a, t) { const inv = a.inv; inv.ammoType = t; syncMag(inv); if (inv.rounds.some(r => r !== t)) { inv.swap = true; a.reloadT = 0; startReload(a); return true; } return false; }
     function startReload(a) {
       const inv = a.inv;
-      if (a.reloadT > 0 || a.area === 'water') return;
+      if (a.reloadT > 0 || a.area === 'water' || a.useAnim || a.grenade) return;
       if (inv.swap && (inv.ammo[inv.ammoType] > 0 || inMag(inv, inv.ammoType) > 0)) { a.reloadT = 1.5; sound('reload'); if (a === player) tut.flags.reloaded = true; return; }
       inv.swap = false;
       if (inv.mag >= MAG) return;
@@ -685,17 +686,18 @@
       if (a === player) { tut.flags['threw_' + type] = true; }
       return true;
     }
-    function launch(a, type, tx, ty) {
+    function launch(a, type, tx, ty, fuse) {
       const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy) || 1, maxD = 175, L = Math.min(d, maxD);
       const ex = a.x + dx / d * L, ey = a.y + dy / d * L;
       const T = .42 + L / 520, g = 520, z0 = 14;
-      grenades.push({ type, owner: a, x: a.x, y: a.y, z: z0, vx: (ex - a.x) / T, vy: (ey - a.y) / T, vz: g * T / 2 - z0 / T, g, t: 0, fuse: type === 'frag' ? 2.4 : 0, landed: false, area: a.area, spin: 0 });
+      grenades.push({ type, owner: a, x: a.x, y: a.y, z: z0, vx: (ex - a.x) / T, vy: (ey - a.y) / T, vz: g * T / 2 - z0 / T, g, t: 0, fuse: type === 'frag' ? (fuse ?? D.THROWS.frag.fuse) : 0, landed: false, area: a.area, spin: 0 });
       sound('throw');
     }
     function updateGrenades(dt) {
       for (let i = grenades.length - 1; i >= 0; i--) {
         const gr = grenades[i], RA = run[gr.area];
         gr.t += dt; gr.spin += dt * (gr.landed ? 2 : 14);
+        if (gr.type === 'smoke' && chance(dt * 30)) particle(gr.x, gr.y - gr.z - 2, { vx: rand(-8, 8), vy: rand(-14, -4), life: rand(.6, 1.2), size: rand(2, 4), color: '#e2e6e0', area: gr.area, soft: true, grow: 4 });   // 扔出去就一路冒烟
         const nx = gr.x + gr.vx * dt, ny = gr.y + gr.vy * dt;
         if (flagAt(RA, nx, gr.y) & F.SHOT) gr.vx *= -.35; else gr.x = nx;
         if (flagAt(RA, gr.x, ny) & F.SHOT) gr.vy *= -.35; else gr.y = ny;
@@ -845,16 +847,16 @@
       }
       const gas = inCloud(a, 'chlorine');
       if (gas) {
-        const mask = a.inv?.tools?.gasmask ? .25 : 1;
+        const mask = wearsMask(a) ? .05 : 1;
         damage(a, D.THROWS.chlorine.dps * dt * mask, { kind: 'gas' });
         st.gasT = .6;
-        if (a === player && noticeCd <= 0) { notice(mask < 1 ? '防毒面具挡住了大部分氯气' : '吸入氯气！快离开黄绿色的烟'); noticeCd = 3; }
+        if (a === player && noticeCd <= 0) { notice(mask < 1 ? '防毒面具挡住了氯气' : a.inv.tools.gasmask ? '吸入氯气！按 Q 戴上防毒面具，或者快离开黄绿色的烟' : '吸入氯气！快离开黄绿色的烟'); noticeCd = 3; }
         if (chance(dt * 3)) a.bubble = a === player ? null : { text: '咳咳…', t: .8 };
       } else st.gasT = Math.max(0, st.gasT - dt);
       if (inCloud(a, 'ammonia')) {
-        if (st.ammonia <= 0 && a.stamina != null && !staminaLocked(a)) a.stamina = Math.max(0, a.stamina - (a.inv?.tools?.gasmask ? 5 : 20));
+        if (st.ammonia <= 0 && a.stamina != null && !staminaLocked(a)) a.stamina = Math.max(0, a.stamina - (wearsMask(a) ? 2 : 20));
         st.ammonia = Math.max(st.ammonia, 1.5);
-        if (a === player && noticeCd <= 0) { notice(a.inv.tools.gasmask ? '防毒面具过滤了大部分氨气' : '氨气呛人 · 体力在下降，跑不快了'); noticeCd = 3; }
+        if (a === player && noticeCd <= 0) { notice(wearsMask(a) ? '防毒面具过滤了氨气' : (a.inv.tools.gasmask ? '氨气呛人 · 按 Q 戴上防毒面具！' : '氨气呛人 · 体力在下降，跑不快了')); noticeCd = 3; }
       }
     }
     function nearestFriendly(e) {
@@ -882,13 +884,44 @@
       sound('craft');
       return true;
     }
-    function useMed(a, id) {
+    // 使用动画：电解质水拧开瓶盖喝、能量饮料拉开拉环喝、急救包打开后先打一针、肾上腺素拔帽对准大腿按 3 秒
+    const USE_TIME = { electrolyte: 1.8, energy: 1.6, medkit: 1.4, adrenaline: 4.2 };
+    const USE_TEXT = { electrolyte: '拧开瓶盖喝电解质水', energy: '拉开拉环喝能量饮料', medkit: '打开急救包，先打一针', adrenaline: '拔掉安全帽，对准大腿按住 3 秒' };
+    function finishUse(u) {
+      const p = player;
+      if (u.id === 'gasmask') { p.maskOn = u.on; notice(u.on ? '防毒面具戴好了 · 活性炭滤罐会吸附毒气（再按 Q 摘下）' : '摘下了防毒面具'); sound('clink'); }
+      else if (u.id === 'diveTank' || u.id === 'diveBreath') doDive(u.id === 'diveTank');
+      else useMed(p, u.id, true);
+    }
+    const wearsMask = a => a === player ? !!a.maskOn : !!a.inv?.tools?.gasmask;
+    function toggleMask() {
+      const p = player;
+      if (p.downed || p.grenade || p.useAnim || menu || lockpick) return;
+      if (!p.inv.tools.gasmask) { notice('没有防毒面具 · 可以在工作台用活性炭（木炭）合成'); sound('denied'); return; }
+      if (p.area === 'water') { notice('水下戴不了防毒面具'); return; }
+      if (p.reloadT > 0) { notice('先把弹换完'); return; }
+      p.useAnim = { id: 'gasmask', t: 0, dur: 1.2, on: !p.maskOn, step: 0 };
+      notice(p.maskOn ? '摘下防毒面具…' : '把防毒面具扣到脸上、绑带拉到脑后…');
+    }
+    function useMed(a, id, now = false) {
       const inv = a.inv;
+      if (a === player && !now) {
+        if (a.useAnim) { if (a.useAnim.id === id) { a.useAnim = null; notice('收起来了，没用掉'); } return false; }
+        if (a.grenade) { notice('先把手里的投掷物扔出去，或者把拉环插回去'); return false; }
+      }
       if (a === player && id === 'medkit' && a.bandage) { cancelBandage('取消包扎'); return false; }
       if (a === player && id === 'armorkit' && a.repair) { a.repair = null; notice('停止维修'); return false; }
       if (a === player && (a.downed || a.rescue || a.dragging)) return false;
       if (a === player && id === 'medkit' && a.hp >= a.maxHp) { notice('生命是满的，不用包扎'); sound('denied'); return false; }
       if (a === player && id === 'armorkit') return startRepair('all');
+      if (a === player && !now && USE_TIME[id]) {
+        if (!inv.meds[id]) { notice('没有' + D.ITEMS[id].name + ' · 可以在工作台合成'); sound('denied'); return false; }
+        if (a.reloadT > 0) { notice('先把弹换完'); return false; }
+        if (a.area === 'water' && id !== 'adrenaline') { notice('水下没法喝东西'); return false; }
+        a.useAnim = { id, t: 0, dur: USE_TIME[id], step: 0 };
+        notice(USE_TEXT[id] + ' · 开枪会中断');
+        return true;
+      }
       if (!inv.meds[id]) { if (a === player) { notice('没有' + D.ITEMS[id].name + ' · 可以在工作台合成'); sound('denied'); } return false; }
       if (!D.DUR[id]) inv.meds[id]--;   // 有耐久的东西用多少扣多少
       const st = a.status;
@@ -913,7 +946,8 @@
       let dy = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) + touch.y;
       if (!dx && !dy) { dx = Math.cos(p.aim); dy = Math.sin(p.aim); }
       const L = Math.hypot(dx, dy);
-      if (p.downed || p.dragging) return;
+      if (p.downed || p.dragging || p.grenade) return;
+      if (p.useAnim) { p.useAnim = null; notice('翻滚 · 没用完，东西还在'); }
       if (p.bandage) cancelBandage('翻滚 · 包扎中断');
       if (p.repair) { p.repair = null; notice('翻滚 · 维修中断'); }
       if (p.rescue) { p.rescue = null; notice('翻滚 · 救人中断'); }
@@ -929,7 +963,7 @@
       tickStatus(p, dt);
       if (p.downed) {
         const dn = p.downed;
-        dn.bleed -= dt;
+        if (!dn.demo) dn.bleed -= dt;
         if (keys.has('KeyF')) { dn.self += dt; if (dn.self >= SELF_TIME) { revive(p, '自救成功 · 生命 ' + REVIVE_HP); return; } } else dn.self = Math.max(0, dn.self - dt * 2);
         const cx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0), cy = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0), cl = Math.hypot(cx, cy);
         if (cl > .1 && !keys.has('KeyF')) moveActor(p, cx / cl * 12 * dt, cy / cl * 12 * dt);   // 只能慢慢往掩体爬
@@ -954,7 +988,7 @@
         const wantSprint = (keys.has('ShiftLeft') || keys.has('ShiftRight')) && len > .1;
         const sprint = wantSprint && !p.exhausted && p.stamina > 0;
         let speed = water ? (sprint ? SPEED.swimFast : SPEED.swim) : sprint ? SPEED.sprint : p.exhausted ? SPEED.tired : SPEED.walk;
-        speed *= speedMod(p) * (p.bandage || p.repair ? .55 : 1) * (p.dragging ? .5 : 1);
+        speed *= speedMod(p) * (p.bandage || p.repair || p.useAnim ? .55 : 1) * (p.dragging ? .5 : 1);
         if (p.rescue && len > .1) { p.rescue = null; notice('救人被打断 · 站着别动'); }
         if (len > .1) {
           const ox = p.x, oy = p.y;
@@ -974,10 +1008,24 @@
         p.stamina = Math.min(100, p.stamina + regen * dt);
         if (p.exhausted && p.stamina >= 35) p.exhausted = false;
       }
-      if (st.ammonia > 0 && !staminaLocked(p)) p.stamina = Math.max(0, p.stamina - 14 * dt * (inv.tools.gasmask ? .25 : 1));
+      if (st.ammonia > 0 && !staminaLocked(p)) p.stamina = Math.max(0, p.stamina - 14 * dt * (wearsMask(p) ? .1 : 1));
       if (st.hydrate > 0) { p.stamina = Math.min(100, p.stamina + 4 * dt); if (p.exhausted && p.stamina >= 35) p.exhausted = false; }   // 电解质水：慢慢补回来，跑动时也在补
       if (p.energyOn && st.energy <= 0) { p.energyOn = false; if (p.stamina > 20) p.stamina = 20; notice('能量饮料的劲儿过了 · 疲劳一下子回来，体力掉到 20'); sound('pant'); }
       if (p.adrenOn && st.adrenaline <= 0) { p.adrenOn = false; st.tremor = 6; notice('肾上腺素药效过了 · 心跳还很快，手在发抖（6 秒内射击变散）'); }
+      if (p.useAnim) {
+        const u = p.useAnim; u.t += dt;
+        const k = u.t / u.dur, f = p.face < 0 ? -1 : 1;
+        if (u.id === 'electrolyte' && u.step < 1 && k >= .3) { u.step = 1; particle(p.x + f * 5, p.y - 19, { vx: f * 25, vy: -40, life: .5, size: 1.5, color: '#f08a2a', g: 200, area: p.area }); sound('clink'); }
+        if (u.id === 'energy' && u.step < 1 && k >= .22) { u.step = 1; for (let i = 0; i < 4; i++) particle(p.x + f * 5, p.y - 18, { vx: rand(-15, 15), vy: rand(-30, -10), life: .3, size: 1, color: '#e8f4ff', area: p.area }); sound('hiss'); }
+        if (u.id === 'adrenaline' && u.step < 1 && k >= .095) { u.step = 1; particle(p.x + f * 5, p.y - 14, { vx: f * 20, vy: -35, life: .5, size: 1.5, color: '#3a6ad0', g: 200, area: p.area }); sound('clink'); }
+        if ((u.id === 'electrolyte' || u.id === 'energy') && k > .5 && chance(dt * 6)) sound('step');
+        if (u.id === 'diveTank' && u.step < 3) { const ph = k < .33 ? 0 : k < .66 ? 1 : 2; if (ph > u.step - 1 && u.step < ph + 1) { u.step = ph + 1; notice(['戴上潜水镜…', '背上氧气瓶…', '穿上脚蹼…'][ph]); sound('clink'); } }
+        if (u.t >= u.dur) { p.useAnim = null; finishUse(u); }
+      }
+      if (p.grenade && p.grenade.lever) {
+        p.grenade.leverT += dt;
+        if (p.grenade.leverT >= 3) cookOff();
+      }
       if (p.repair) {
         p.repair.t += dt;
         const parts = p.repair.part === 'all' ? ['vest', 'helmet'] : [p.repair.part], q = parts.find(k => armorMissing(p, k) > 0);
@@ -1002,16 +1050,12 @@
         if (p.hp >= p.maxHp || kitPts(inv, 'medkit') < .05) { const empty = p.hp < p.maxHp; cancelBandage(); notice(empty ? '急救包用完了' : '包扎完成'); sound('heal'); }
         else if (Math.floor((p.bandage.t - dt) * 2) !== Math.floor(p.bandage.t * 2)) particle(p.x + rand(-6, 6), p.y - 20, { vx: 0, vy: -18, life: .6, size: 2, color: '#7affa8', glow: true, area: p.area });
       }
-      if (throwMode && throwMode.clickT != null && time - throwMode.clickT >= .28) {
-        const tm = throwMode; throwMode = null;
-        if (player.inv.throws[tm.t] > 0) { player.inv.throwSel = tm.t; if (throwItem(player, tm.t, tm.x, tm.y)) notice('投出 ' + D.ITEMS[tm.t].name); }
-      }
       if (mouse.inside && !busy && !wheel) p.aim = Math.atan2(mouse.wy + 12 - p.y, mouse.wx - p.x);
       p.face = Math.cos(p.aim) < 0 ? -1 : 1;
       p.fireT -= dt;
       if (p.reloadT > 0) { p.reloadT -= dt; if (p.reloadT <= 0) finishReload(p); }
       if (rHold && !wheel && !busy && !water && time - rHold.t0 >= .35) { wheel = { x: mouse.inside ? mouse.sx : canvas.width / 2, y: mouse.inside ? mouse.sy : canvas.height / 2, t0: time, sel: null, byKey: true }; mouse.down = false; }
-      if (mouse.down && !busy && !water && !wheel && !throwMode) tryFire(p);
+      if (mouse.down && !busy && !water && !wheel && !quick && !p.grenade) tryFire(p);
       if (water) {
         const rate = (p.sprinting ? 1.5 : 1) * (lockpick ? 1.5 : 1);
         p.air -= rate * dt;
@@ -1076,13 +1120,13 @@
       }
       openMenu({ kind: 'craft' }, {
         title: '便携合成台',
-        intro: '用背包里的材料现场合成，要站着不动 ' + CRAFT_TIME + ' 秒（敌人可不会等你）。没掌握的配方要先答对一道实验手册的练习题；“爆炸配方”插进来就能直接生产爆炸物，制作工艺保密、不显示。',
+        intro: '⏸ 打开合成台和做题时游戏暂停，敌人不会动。用背包里的材料现场合成，答完题后要站着不动 ' + CRAFT_TIME + ' 秒（这 2 秒敌人不会等你）。没掌握的配方要先答对一道实验手册的练习题；“爆炸配方”插进来就能直接生产爆炸物，制作工艺保密、不显示。',
         sections: [{ title: '手上的材料能做的配方', rows: rows.length ? rows : [{ name: '背包里还没有能用的材料', sub: '搜到化学材料后再来。基地工作台的实验手册里有全部配方。' }] }],
         footer: [{ id: 'pack', label: '打开背包' }, { id: 'close', label: '关闭', primary: true }],
       });
     }
     function craftQuiz(r, feedback = '', showSteps = false) {
-      if (!fieldEx[r.id]) fieldEx[r.id] = r.exercise();
+      if (!fieldEx[r.id]) fieldEx[r.id] = D.makeExercise(r);
       const e = fieldEx[r.id];
       const rows = e.choices
         ? e.choices.map((c, i) => ({ name: c, buttons: [{ id: 'ans:' + r.id + ':' + i, label: '选这个' }] }))
@@ -1090,7 +1134,7 @@
       const sections = [{ title: '题目：' + e.q, rows }, { title: '实验手册', rows: [{ name: r.equation, sub: r.principle }] }];
       if (showSteps && e.steps) sections.push({ title: '解题步骤', rows: e.steps.map(s => ({ name: s })) });
       openMenu({ kind: 'craftq', r }, {
-        title: '现场配制：' + recipeName(r), intro: feedback + '答对就开始合成（' + CRAFT_TIME + ' 秒）。答对 ' + MASTER + ' 次就算掌握，以后不用再做题。',
+        title: '现场配制：' + recipeName(r), intro: feedback + '⏸ 做题时游戏暂停，敌人不会动。答对就开始合成（' + CRAFT_TIME + ' 秒）。答对 ' + MASTER + ' 次就算掌握，以后不用再做题。',
         sections, footer: [{ id: 'newq', label: '换一道题' }, { id: 'craftmenu', label: '返回合成台' }, { id: 'close', label: '关闭' }],
       });
     }
@@ -1131,17 +1175,18 @@
       const a = ally;
       if (a.dead) return;
       if (a.bubble) { a.bubble.t -= dt; if (a.bubble.t <= 0) a.bubble = null; }
+      if (a.useAnim) { a.useAnim.t += dt; if (a.useAnim.t >= a.useAnim.dur) { if (a.useAnim.id === 'gasmask') a.maskOn = a.useAnim.on; a.useAnim = null; } }
       if (a.down) {
-        a.bleed -= dt;
+        if (!a.demo) a.bleed -= dt;
         if (player.dragging && a.area === player.area) {
           const d = dist(a, player), back = 13;
-          if (d > back) { const k = (d - back) / d; moveActor(a, (player.x - a.x) * k, (player.y - a.y) * k); }
+          if (d > back) { const k = (d - back) / d, ox = a.x, oy = a.y; moveActor(a, (player.x - a.x) * k, (player.y - a.y) * k); tut.dragDist = (tut.dragDist || 0) + Math.hypot(a.x - ox, a.y - oy); }
         }
-        if (a.bleed <= 0) allyDie();
+        if (a.bleed <= 0 && !a.demo) allyDie();
         return;
       }
-      // 玩家倒地：先去救人
-      if (player.downed && player.area === a.area) {
+      // 玩家倒地：先去救人（教程里的自救演示除外）
+      if (player.downed && player.area === a.area && !player.downed.demo) {
         const d = dist(a, player);
         if (d > 13) { steer(a, player.x + 8, player.y + 2, SPEED.allyRun * speedMod(a), dt); a.reviveT = 0; a.walkT += dt * 6; if (!a.bubble) a.bubble = { text: '坚持住！我来了！', t: 1.6 }; }
         else {
@@ -1515,7 +1560,7 @@
           if (d < 26) out.push({ type: 'door', o: dr, d, label: (p.inv.keys[dr.card] ? '刷卡打开' : '门禁 · 需要') + CARD_NAME[dr.card] });
         }
         const dv = world.land.points.dive;
-        if (dist(p, dv) < 26 && !tutorial) out.push({ type: 'dive', o: dv, d: dist(p, dv), label: '下潜到湖底沉船' });
+        if (dist(p, dv) < 26 && (!tutorial || TUT[tut.step]?.title === '潜水准备')) out.push({ type: 'dive', o: dv, d: dist(p, dv), label: '下潜到湖底沉船' });
         if (!tutorial) for (const x of exits) if (dist(p, x) < 36) out.push({ type: 'exit', o: x, d: dist(p, x), label: evac && evac.kind === x.kind ? '直升机接应中' : x.kind === 'paid' ? '上交材料呼叫直升机' : '发射信号弹呼叫直升机' });
         if (ally && !ally.down && ally.area === 'land' && dist(p, ally) < 24) out.push({ type: 'ally', o: ally, d: dist(p, ally) + 6, label: '查看' + ally.name + '的背包' });
       } else {
@@ -1708,7 +1753,7 @@
     function updateDoors(dt) { for (const d of run.land.doors) if (d.open) d.openT = Math.min(1, d.openT + dt * 2); }
 
     /* ================= 菜单 ================= */
-    function openMenu(state, spec) { menu = state; wheel = null; keys.clear(); mouse.down = false; touch = { x: 0, y: 0 }; hooks.menu && hooks.menu(spec); }
+    function openMenu(state, spec) { menu = state; wheel = null; quick = null; keys.clear(); mouse.down = false; touch = { x: 0, y: 0 }; hooks.menu && hooks.menu(spec); }
     // 子弹轮盘（按住右键）
     const WHEEL = [{ t: 'normal', a: -Math.PI / 2 }, { t: 'incendiary', a: Math.PI / 6 }, { t: 'freeze', a: Math.PI * 5 / 6 }];
     function wheelUpdate() {
@@ -1780,10 +1825,10 @@
       const rig = [
         ...D.AMMO_ORDER.filter(t => inv.ammo[t] || t === inv.magType).map(t => ({ icon: D.AMMO[t].item, name: D.AMMO[t].name, sub: (t === inv.magType ? '枪里弹匣 ' + inv.mag + ' 发（不占格）· ' : '') + '胸挂里 ' + inv.ammo[t] + ' 发，占 ' + Math.ceil(inv.ammo[t] / STACK) + ' 格', count: inv.ammo[t], buttons: inv.ammo[t] ? [{ id: 'droprig:ammo_' + t, label: '放下 30 发' }] : [] })),
         ...D.THROW_ORDER.filter(t => inv.throws[t]).map(t => ({ icon: t, name: D.ITEMS[t].name, sub: D.EFFECT[t], count: inv.throws[t], buttons: [{ id: 'droprig:' + t, label: '放下 1 个' }] })),
-        ...D.MED_ORDER.filter(m => inv.meds[m]).map(m => ({ icon: m, name: D.ITEMS[m].name + '（按 ' + D.MEDS[m].key + '）', sub: (D.DUR[m] ? '耐久 ' + inv.wear[m].map(v => Math.floor(v)).join(' / ') + '（每个 ' + D.DUR[m] + ' 点）· ' : '') + D.MEDS[m].effect, count: inv.meds[m], buttons: [{ id: 'droprig:' + m, label: '放下 1 个' }] })),
+        ...D.MED_ORDER.filter(m => inv.meds[m]).map(m => ({ icon: m, name: D.ITEMS[m].name + '（按 2 打开列表）', sub: (D.DUR[m] ? '耐久 ' + inv.wear[m].map(v => Math.floor(v)).join(' / ') + '（每个 ' + D.DUR[m] + ' 点）· ' : '') + D.MEDS[m].effect, count: inv.meds[m], buttons: [{ id: 'droprig:' + m, label: '放下 1 个' }] })),
       ];
       const worn = [
-        ...(inv.tools.gasmask ? [{ icon: 'gasmask', name: '防毒面具（戴着，不占格）', sub: D.EFFECT.gasmask, count: inv.tools.gasmask }] : []),
+        ...(inv.tools.gasmask ? [{ icon: 'gasmask', name: '防毒面具（' + (player.maskOn ? '戴在脸上' : '挂在腰上') + '，不占格）', sub: D.EFFECT.gasmask, count: inv.tools.gasmask, buttons: [{ id: 'mask', label: player.maskOn ? '摘下（Q）' : '戴上（Q）' }] }] : []),
         ...Object.entries(inv.keys).filter(([, v]) => v).map(([k]) => ({ icon: k, name: D.ITEMS[k].name + '（口袋，不占格）', sub: D.ITEMS[k].life, count: 1 })),
       ];
       openMenu({ kind: 'pack' }, {
@@ -1843,6 +1888,14 @@
       });
     }
     function dive(withTank) {
+      const p = player;
+      if (p.useAnim || p.grenade || p.downed) return;
+      if (withTank && p.inv.tankAir <= 0 && !p.inv.tools.oxygen) { notice('没有氧气罐'); return; }
+      if (p.maskOn) { p.maskOn = false; notice('先摘下防毒面具'); }
+      p.useAnim = withTank ? { id: 'diveTank', t: 0, dur: 2.4, step: 0 } : { id: 'diveBreath', t: 0, dur: 1, step: 0 };
+      notice(withTank ? '戴上潜水镜、背上氧气瓶、穿上脚蹼…' : '戴上潜水镜，深吸一口气…');
+    }
+    function doDive(withTank) {
       const inv = player.inv;
       if (withTank) {
         if (inv.tankAir <= 0) { if (!inv.tools.oxygen) return; inv.tools.oxygen--; inv.tankAir = 120; }
@@ -1861,6 +1914,7 @@
       const d = world.land.points.dive;
       player.x = d.x - 14; player.y = d.y; cam.snap = true;
       if (player.onTank) player.inv.tankAir = Math.max(0, player.air);
+      tut.flags.surfaced = true;
       player.onTank = false;
       notice(player.inv.tankAir > 0 ? '上浮了 · 气瓶还剩 ' + Math.ceil(player.inv.tankAir) + ' 秒' : '上浮了 · 呼——');
       sound('splash');
@@ -1911,7 +1965,7 @@
       if (id === 'bandage:cancel') { cancelBandage('取消包扎'); return; }
       if (id.startsWith('repairpart:')) { startRepair(id.slice(11)); return; }
       if (id.startsWith('throwmode:')) { startThrowMode(id.slice(10)); return; }
-      if (id === 'throwmode:cancel') { throwMode = null; return; }
+      if (id === 'throwmode:cancel') { stowGrenade(); return; }
       if (id === 'craftmenu') { craftMenu(); return; }
       if (id === 'unload') { unloadMenu(); return; }
       const m = menu;
@@ -1980,6 +2034,7 @@
           const k = id.slice(5);
           if (inv.bag[k] > 0) { inv.bag[k]--; if (!inv.bag[k]) delete inv.bag[k]; dropToGround(k); }
         } else if (id.startsWith('repair:')) { closeMenu(); startRepair(id.slice(7)); return; }
+        else if (id === 'mask') { closeMenu(); toggleMask(); return; }
         else if (id.startsWith('droptool:')) { const k = id.slice(9); if (inv.tools[k] > 0) { inv.tools[k]--; dropToGround(k); } }
         else if (id.startsWith('droprig:')) {
           const k = id.slice(8), it = D.ITEMS[k];
@@ -2017,19 +2072,114 @@
       pile.items[id] = (pile.items[id] || 0) + n; pile.searched = true; pile.opened = false;
       notice('放下了 ' + D.ITEMS[id].name + (n > 1 ? ' × ' + n : ''));
     }
-    function doThrow() {
-      if (menu || lockpick) return;
-      const inv = player.inv;
-      if (player.area === 'water') { notice('水下不能投掷'); return; }
-      if (!inv.throws[inv.throwSel]) { const next = D.THROW_ORDER.find(t => inv.throws[t] > 0); if (!next) { notice('没有投掷物了'); sound('denied'); return; } inv.throwSel = next; }
-      if (throwItem(player, inv.throwSel, mouse.wx, mouse.wy + 12)) notice('投出 ' + D.ITEMS[inv.throwSel].name);
-    }
-    function startThrowMode(t) {
-      const inv = player.inv;
-      if (player.area === 'water') { notice('水下不能投掷'); return; }
+    // 手里的投掷物：拉开拉环（燃烧瓶是点燃）→ 按住左键松开保险片 → 松开左键扔出；保险片没松开时可以把拉环插回去
+    const PIN = t => t !== 'molotov';
+    function readyGrenade(t) {
+      const p = player, inv = p.inv;
+      if (menu || lockpick || p.downed || p.rescue || p.dragging) return;
+      if (p.area === 'water') { notice('水下不能投掷'); return; }
+      if (p.grenade) { if (p.grenade.lever) { notice('保险片已经松开了，赶紧扔出去！'); return; } stowGrenade(true); }
       if (!D.THROWS[t] || !inv.throws[t]) { notice('没有' + (D.ITEMS[t]?.name || '投掷物')); sound('denied'); return; }
-      inv.throwSel = t; throwMode = { t, clickT: null };
-      notice('准备投掷 ' + D.ITEMS[t].name + ' · 左键扔出，双击左键取消');
+      if (p.reloadT > 0) { notice('先把弹换完'); return; }
+      p.useAnim = null; if (p.bandage) cancelBandage(); p.repair = null;
+      inv.throwSel = t; p.grenade = { t, lever: false, leverT: 0, armed: false };
+      notice(PIN(t) ? '拉开了' + D.ITEMS[t].name + '的拉环 · 按住左键松开保险片' + (t === 'frag' ? '（3 秒后爆炸，攥着不扔也会炸）' : t === 'smoke' ? '（扔出去就冒烟）' : '') + '，松开左键扔出 · 右键或 G 把拉环插回去'
+        : '点燃了燃烧瓶 · 左键扔出 · 右键或 G 把火掐灭收起来');
+      sound('clink');
+    }
+    function stowGrenade(quiet) {
+      const g = player.grenade; if (!g || g.lever) return;
+      player.grenade = null;
+      if (!quiet) notice(PIN(g.t) ? '拉环插回去了 · ' + D.ITEMS[g.t].name + '安全了，下次还能用' : '把燃烧瓶的火掐灭了，收起来');
+      sound('clink');
+    }
+    function releaseLever() {
+      const p = player, g = p.grenade; if (!g || g.lever) return;
+      g.lever = true; g.leverT = 0;
+      if (PIN(g.t)) { const f = p.face < 0 ? -1 : 1; particle(p.x + f * 5, p.y - 20, { vx: -f * 40, vy: -60, life: .6, size: 1.5, color: '#a8aeb4', g: 260, area: p.area }); sound('clink'); }
+      if (g.t === 'frag') notice('保险片弹开了！3 秒内扔出去');
+    }
+    function throwHeld() {
+      const p = player, g = p.grenade; if (!g) return;
+      if (!g.lever) releaseLever();
+      p.grenade = null;
+      if (p.inv.throws[g.t] <= 0) return;
+      p.inv.throws[g.t]--;
+      launch(p, g.t, mouse.wx, mouse.wy + 12, g.t === 'frag' ? Math.max(.05, 3 - g.leverT) : undefined);
+      tut.flags['threw_' + g.t] = true;
+      notice('扔出 ' + D.ITEMS[g.t].name);
+    }
+    function dropHeld() {   // 倒地时手里的东西掉在脚下（拉环已经拉开，保险片会弹开）
+      const p = player, g = p.grenade; if (!g) return;
+      p.grenade = null;
+      if (p.inv.throws[g.t] <= 0) return;
+      p.inv.throws[g.t]--;
+      launch(p, g.t, p.x + 1, p.y + 1, g.t === 'frag' ? Math.max(.05, 3 - g.leverT) : undefined);
+    }
+    function cookOff() {   // 保险片松开 3 秒还攥在手里
+      const p = player, g = p.grenade; if (!g) return;
+      p.grenade = null;
+      if (p.inv.throws[g.t] <= 0) return;
+      p.inv.throws[g.t]--;
+      if (g.t === 'frag') { notice('手雷在手里炸了！'); explosion(p.x, p.y - 2, D.THROWS.frag.radius, D.THROWS.frag.damage, p.area, p, { shrapnel: true }); }
+      else { notice(D.ITEMS[g.t].name + '在手里生效了！'); land({ type: g.t, x: p.x, y: p.y + 2, area: p.area, owner: p }); }
+    }
+    function doThrow() {   // G：拉环（或点燃）/ 再按一次插回去
+      const p = player, inv = p.inv;
+      if (p.grenade) { if (p.grenade.lever) notice('保险片已经松开了，赶紧扔出去！'); else stowGrenade(); return; }
+      if (!inv.throws[inv.throwSel]) { const next = D.THROW_ORDER.find(t => inv.throws[t] > 0); if (!next) { notice('没有投掷物了'); sound('denied'); return; } inv.throwSel = next; }
+      readyGrenade(inv.throwSel);
+    }
+    function startThrowMode(t) { readyGrenade(t); }
+    const QUICK = { ammo: '1 · 子弹', med: '2 · 饮品和药品', throw: '3 · 投掷物' };
+    function quickItems(cat) {
+      const inv = player.inv;
+      if (cat === 'ammo') return D.AMMO_ORDER.map(t => ({ id: D.AMMO[t].item, key: t, n: inv.ammo[t] + inMag(inv, t), on: inv.ammoType === t, sub: inv.ammoType === t ? '正在用' : D.AMMO[t].short }));
+      if (cat === 'med') return D.MED_ORDER.map(m => ({ id: m, key: m, n: inv.meds[m] || 0, sub: D.DUR[m] && inv.wear[m].length ? Math.floor(kitPts(inv, m)) + ' 点' : '' }));
+      return D.THROW_ORDER.filter(t => inv.throws[t] > 0 || t === inv.throwSel).map(t => ({ id: t, key: t, n: inv.throws[t] || 0, on: inv.throwSel === t, sub: t === 'molotov' ? '点燃' : '拉环' }));
+    }
+    function openQuick(cat) {
+      if (menu || lockpick || player.downed) return;
+      if (quick && quick.cat === cat) { quick = null; return; }
+      if (player.grenade && !player.grenade.lever) stowGrenade(true);
+      wheel = null; mouse.down = false; lastQuick = cat;
+      const items = quickItems(cat);
+      quick = { cat, sel: null, hover: null, rects: [], t0: time };
+      if (!items.length) { quick = null; notice(cat === 'throw' ? '没有投掷物' : '没有东西'); sound('denied'); return; }
+      sound('click');
+    }
+    function useQuick(i) {
+      const q = quick; if (!q) return;
+      const it = quickItems(q.cat)[i]; if (!it) return;
+      quick = null;
+      if (!it.n) { notice('没有' + D.ITEMS[it.id].name + '了'); sound('denied'); return; }
+      if (q.cat === 'ammo') { if (switchAmmo(player, it.key)) notice('换成 ' + D.AMMO[it.key].name + ' 弹匣'); else { notice('补满 ' + D.AMMO[it.key].name); startReload(player); } }
+      else if (q.cat === 'med') useMed(player, it.key);
+      else { readyGrenade(it.key); }
+    }
+    function quickHit(x, y) { const q = quick; if (!q) return null; const i = q.rects.findIndex(r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h); return i < 0 ? null : i; }
+    function drawQuick(W, H) {
+      const q = quick, items = quickItems(q.cat), d = cam.ui || 1, cw = 84 * d, ch = 100 * d, gap = 10 * d;
+      const total = items.length * cw + (items.length - 1) * gap, x0 = (W - total) / 2, y0 = H * .58;
+      q.rects = items.map((_, i) => ({ x: x0 + i * (cw + gap), y: y0, w: cw, h: ch }));
+      ctx.fillStyle = 'rgba(8,14,10,.82)'; ctx.fillRect(x0 - 14 * d, y0 - 36 * d, total + 28 * d, ch + 66 * d);
+      ctx.strokeStyle = 'rgba(200,210,180,.4)'; ctx.lineWidth = d; ctx.strokeRect(x0 - 14 * d, y0 - 36 * d, total + 28 * d, ch + 66 * d);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffe8a0'; ctx.font = '700 ' + 15 * d + 'px "Microsoft YaHei",sans-serif'; ctx.fillText(QUICK[q.cat], W / 2, y0 - 19 * d);
+      const isz = Math.max(1, Math.round(48 * d / 24));
+      items.forEach((it, i) => {
+        const r = q.rects[i], sel = q.sel === i, hov = q.hover === i;
+        ctx.globalAlpha = it.n ? 1 : .45;
+        ctx.fillStyle = sel ? 'rgba(90,70,20,.95)' : hov ? 'rgba(40,52,40,.95)' : 'rgba(22,30,24,.95)'; ctx.fillRect(r.x, r.y, r.w, r.h);
+        ctx.strokeStyle = sel ? '#ffd070' : it.on ? '#9be0b8' : hov ? '#c8d0b8' : '#3e4a3b'; ctx.lineWidth = (sel ? 3 : 1.5) * d; ctx.strokeRect(r.x, r.y, r.w, r.h);
+        const ic = P.icon(it.id, isz); ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, Math.round(r.x + (r.w - ic.width) / 2), Math.round(r.y + 6 * d));
+        ctx.fillStyle = '#eef0e6'; ctx.font = '700 ' + 12 * d + 'px "Microsoft YaHei",sans-serif'; ctx.fillText(D.ITEMS[it.id].name, r.x + r.w / 2, r.y + 64 * d);
+        ctx.fillStyle = '#f1d399'; ctx.font = '700 ' + 12 * d + 'px "Courier New",monospace'; ctx.fillText((D.ITEMS[it.id].perUnit ? it.n + ' 发' : '× ' + it.n) + (it.sub ? ' · ' + it.sub : ''), r.x + r.w / 2, r.y + 82 * d);
+        ctx.globalAlpha = 1;
+      });
+      ctx.fillStyle = '#c8d4c0'; ctx.font = 12 * d + 'px "Microsoft YaHei",sans-serif';
+      ctx.fillText(q.sel == null ? '鼠标中键点选物品 · 左键使用 · 右键取消' : '左键使用「' + D.ITEMS[items[q.sel].id].name + '」· 右键取消', W / 2, y0 + ch + 16 * d);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     }
     function cycleThrow() {
       const inv = player.inv, order = D.THROW_ORDER;
@@ -2040,26 +2190,88 @@
 
     /* ================= 教程 ================= */
     const TG = world.land.points.training;
+    // 新手教程：林栎当教官，把每一样道具在合适的场景里教一遍
+    const DOCK = world.land.points.dive, WRECK_MARK = { x: 640, y: 400, area: 'water' }, ROPE = { x: world.water.points.ascend.x, y: world.water.points.ascend.y + 14, area: 'water' };
+    const allyStand = (x, y) => { if (!ally) return; ally.follow = false; ally.hold = { x, y }; };
+    const allyFollow = () => { if (!ally) return; ally.follow = true; ally.hold = null; };
+    // 示范：林栎先做一遍，玩家再做
+    const near2 = () => allyStand(player.x + 22, player.y + 4);
+    const say = t => { if (ally) ally.bubble = { text: t, t: 3.2 }; };
+    const me = t => { player.bubble = { text: t, t: 3.2 }; };
+    const allyUse = id => { if (!ally) return; ally.useAnim = { id, t: 0, dur: USE_TIME[id] || 1.2, step: 0, on: true }; };
+    const allyShoot = (idx, ammo) => () => { const target = enemies[idx]; if (!ally || !target) return; if (ammo && ally.inv.ammo[ammo] <= 0) ally.inv.ammo[ammo] = 30; if (ammo) switchAmmo(ally, ammo); ally.reloadT = 0; ally.fireT = 0; const ang = Math.atan2(target.y - ally.y, target.x - ally.x); ally.aim = ang; ally.face = Math.cos(ang) < 0 ? -1 : 1; tryFire(ally, ang); };
+    const allyThrow = (type, dx, dy) => () => { if (!ally) return; const tx = ally.x + dx, ty = ally.y + dy; ally.aim = Math.atan2(ty - ally.y, tx - ally.x); ally.face = Math.cos(ally.aim) < 0 ? -1 : 1; launch(ally, type, tx, ty); };
     const TUT = [
-      { title: '移动', text: '用 W A S D 走到闪烁的 ★ 标记。', marker: { x: 300, y: 1640 }, check: () => near({ x: 300, y: 1640 }, 16) },
-      { title: '冲刺与体力', text: '按住 Shift 冲刺到下一个 ★。左上角的黄色体力条会下降——跑多了会跑不动，要歇一会儿才能恢复。', marker: { x: 420, y: 1600 }, check: () => near({ x: 420, y: 1600 }, 18) && tut.flags.sprinted },
-      { title: '搜索物资', text: '走到黄条木箱旁按 E 搜索，把物资全部拿走（食盐和蒸馏水待会儿要用）。材料放进背包，弹药、投掷物和药品放进胸挂，两个都不限格子。每件物资都画出了它在生活中的样子，还标着化学式。', target: () => containers.find(c => c.kind === 'training'), check: () => tut.flags.looted },
-      { title: '喝能量饮料', text: '按 3 喝能量饮料。它不会给你补体力——咖啡因只是让你暂时不觉得累：接下来 30 秒体力条不会往下掉，冲刺随便跑；但劲儿一过，疲劳会一下子回来，体力掉到 20。配方：水 + 糖 + 咖啡因 + 一点盐。', check: () => tut.flags.used_energy },
-      { title: '射击', text: '移动鼠标瞄准，按住左键射击右边的稻草靶，命中 3 次。', target: () => enemies[0], check: () => tut.dummyHits >= 3 },
-      { title: '子弹类型', text: '长按 R（或按住鼠标右键）弹出子弹轮盘，移到想要的子弹上再松开，就会换一个装满这种子弹的弹匣：普通弹（金黄）、燃烧弹（橙红，用镁，打中后持续掉血）、冰冻弹（青蓝，用液氮，持续掉血并减速）。换一种特殊子弹再打中靶子。', target: () => enemies[1], check: () => tut.specialHit },
-      { title: '换弹', text: '按 R（或鼠标中键）一键换弹，弹匣最多装 30 发，打空也会自动换弹。按 Tab 打开弹匣：可以把几种子弹拆分出来按顺序装进去混装——最后装进去的最先打出去。', check: () => tut.flags.reloaded },
-      { title: '投掷物', text: '按 T 选择烟雾弹，再按 G 扔向鼠标位置。烟雾里的人看不到外面，外面也看不到里面。（敌人也会扔手雷和燃烧瓶，听到“给你吃个小甜瓜！”就赶紧跑开。）', check: () => tut.flags.threw_smoke },
-      { title: '翻滚', text: '按 空格 翻滚躲避，会消耗体力。身上着火时，翻滚能把火压灭（停、躺、滚）。', check: () => tut.flags.rolled },
-      { title: '撬锁', text: '对着双锁箱按 E，选“撬锁”。按 A/D 左右移动撬棍，听到“咔哒”、锁芯发光时按空格。两道锁都对才会开，第二道错了会复原。打开后把里面的东西拿走。', target: () => containers.find(c => c.tutorial && c.kind === 'locked'), check: () => tut.flags.picked },
-      { title: '野外合成', text: '按 F 打开背包里的便携合成台，用训练箱里的食盐、白砂糖和蒸馏水现场配一瓶电解质水——要先答对实验手册的练习题，然后站着不动 2 秒。双锁箱里的“爆炸配方”也能在这里直接做成手雷或爆破炸药（加密配方，不显示做法）。', check: () => tut.flags.craftedSaline },
-      { title: '补水', text: '按 1 喝你刚配好的电解质水：接下来 20 秒体力会慢慢回升。出汗丢的是水和钠，电解质水里的钠和糖一起被吸收，补水比白水快——但它治不了伤，受伤要用急救包包扎。', check: () => tut.flags.used_electrolyte },
-      { title: '完成训练', text: '走到营地的 ★ 结束训练。回基地后到工作台，按“实验手册”自己配一瓶电解质水吧！', marker: { x: 200, y: 1700 }, check: () => near({ x: 200, y: 1700 }, 16) },
+      { title: '跟我来', say: '我是林栎，这次训练我来教你。先跟上我！', text: '用 W A S D 走到闪烁的 ★。', marker: { x: 300, y: 1640 }, check: () => near({ x: 300, y: 1640 }, 16) },
+      { title: '冲刺与体力', say: '按住 Shift 冲刺。看左上角黄色的体力条，跑多了会跑不动。', text: '按住 Shift 冲刺到下一个 ★。', marker: { x: 420, y: 1600 }, check: () => near({ x: 420, y: 1600 }, 18) && tut.flags.sprinted },
+      { title: '搜索物资', say: '那个黄条木箱里是训练物资，按 E 搜，全拿走。', text: '材料放进背包，弹药、投掷物、药品放进胸挂，都不限格子。每件物资都画出了生活中的样子和化学式。', target: () => containers.find(c => c.kind === 'training'), check: () => tut.flags.looted },
+      { title: '电解质水', say: '先看我：拧开瓶盖，对着嘴喝。跑累了喝它，体力会慢慢回来。', text: '按 2 打开“饮品和药品”列表（鼠标中键也能打开列表），鼠标中键点“电解质水”，左键使用；右键取消。它补水，治不了伤。',
+        onEnter: near2, demo: [[.6, () => allyUse('electrolyte')], [2.6, () => say('该你了：按 2，中键点电解质水，左键喝。')]], onLeave: allyFollow, check: () => tut.flags.used_electrolyte },
+      { title: '能量饮料', say: '能量饮料拉开拉环就喝。30 秒体力不往下掉，劲儿过了会一下子掉到 20。', text: '按 2，鼠标中键点“能量饮料”，左键使用（咖啡因只是让人暂时不觉得累）。',
+        onEnter: near2, demo: [[.6, () => allyUse('energy')], [2.4, () => say('看，就这样。你也来一罐。')]], onLeave: allyFollow, check: () => tut.flags.used_energy },
+      { title: '射击', say: '看我打靶：瞄准，开枪。', text: '移动鼠标瞄准，按住左键射击稻草靶，命中 3 次。',
+        onEnter: near2, demo: [[.8, allyShoot(0)], [1.1, allyShoot(0)], [1.6, allyShoot(0)], [2.4, () => say('就这样。你打三枪。')]], onLeave: allyFollow, target: () => enemies[0], check: () => tut.dummyHits >= 3 },
+      { title: '子弹种类', say: '我换上燃烧弹——打中以后会持续灼伤。冰冻弹是持续冻伤还减速。', text: '按 1 打开子弹列表，鼠标中键点一种特殊子弹，左键换上（长按 R 也行），再打中靶子。',
+        onEnter: near2, demo: [[.6, () => { if (ally) { ally.inv.ammo.incendiary = Math.max(ally.inv.ammo.incendiary, 30); switchAmmo(ally, 'incendiary'); } }], [2.4, allyShoot(1)], [2.8, allyShoot(1)], [3.6, () => say('该你了：按 1 选一种特殊子弹。')]], onLeave: allyFollow, target: () => enemies[1], check: () => tut.specialHit },
+      { title: '换弹', say: '看我换弹：先拔下旧弹匣，插上新的，再拉一下枪栓。', text: '按 R 换一次弹，看清这三个动作。按 Tab 可以看弹匣里子弹的顺序，还能拆分子弹混装。',
+        onEnter: near2, demo: [[.6, () => { if (ally) { ally.inv.ammo.normal = Math.max(ally.inv.ammo.normal, 60); unloadRounds(ally.inv, 12); ally.reloadT = 0; startReload(ally); } }], [2.6, () => say('拉完栓才能开枪。你按 R 试试。')]], onLeave: allyFollow, check: () => tut.flags.reloaded },
+      { title: '手雷', say: '手雷是这么用的——看好了，我先把拉环拔出来！', text: '按 3 打开投掷物列表，鼠标中键点“破片手雷”，左键拉开拉环；再点一下左键就松开保险片、扔到你点的地方（左键连点两下 = 直接扔）。拉环拉开以后按右键能插回去。保险片一松，3 秒就炸！',
+        onEnter: () => { if (!ally) return; allyStand(player.x + 14, player.y + 2); },
+        demo: [[.8, () => { if (!ally) return; ally.aim = Math.atan2(player.y - ally.y, player.x - ally.x); ally.face = Math.cos(ally.aim) < 0 ? -1 : 1; ally.grenade = { t: 'frag', lever: false, leverT: 0 }; sound('clink'); say('拉环拔掉了！'); }],
+          [2, () => me('老兄你别吓我，如果它炸了，我们就完了。')],
+          [4.4, () => say('放心，不会的。你看这铁皮没松开呢。')],
+          [7.2, () => { if (!ally) return; ally.grenade = null; sound('clink'); say('拉环插回去，安全了。只要保险片压着，它就不会炸。现在轮到你：按 3 选手雷，扔向靶子那边。'); }]],
+        onLeave: () => { if (ally) ally.grenade = null; allyFollow(); }, target: () => enemies[2], check: () => tut.flags.threw_frag },
+      { title: '烟雾弹', say: '烟雾弹也是拉环、松保险片、扔出去——扔出去就冒烟，不会炸。看我扔。', text: '按 3，鼠标中键点“烟雾弹”，左键拉环，再点左键扔出去。烟里只能看清身边一小段。',
+        onEnter: near2, demo: [[1, allyThrow('smoke', 70, -50)], [2.8, () => say('该你了。')]], onLeave: allyFollow, check: () => tut.flags.threw_smoke },
+      { title: '燃烧瓶', say: '燃烧瓶是先点燃布条，再扔出去。它能烧树，可别往我身上扔！看我的。', text: '按 3，鼠标中键点“燃烧瓶”，左键点燃，再点左键扔到远处的空地上（右键能把火掐灭收起来）。',
+        onEnter: near2, demo: [[1, allyThrow('molotov', 80, 40)], [2.8, () => say('就这样，扔到空地上。')]], onLeave: allyFollow, check: () => tut.flags.threw_molotov },
+      { title: '防毒面具', say: '看我戴防毒面具：扣到脸上，再把绑带拉到脑后。只有戴在头上才有用。', text: '按 Q 戴上防毒面具。',
+        onEnter: () => allyStand(player.x - 95, player.y + 10), demo: [[.4, () => allyUse('gasmask')], [2, () => say('你也戴上，按 Q。')]], check: () => !!player.maskOn },
+      { title: '毒气测试', say: '别动！我扔个氯气弹，试试你的面具。', text: '戴着面具在黄绿色的氯气里站 3 秒。（面具没戴好就赶紧跑出来！）',
+        onEnter: () => { tut.gasT = 0; tut.gasThrown = false; tut.gasSaid = false; allyStand(player.x - 95, player.y + 10); },
+        tick: dt => {
+          if (!tut.gasThrown && tut.stepT > 1.2 && ally) { tut.gasThrown = true; ally.aim = Math.atan2(player.y - ally.y, player.x - ally.x); launch(ally, 'chlorine', player.x, player.y); ally.bubble = { text: '接着！', t: 1.2 }; player.bubble = { text: '你在干什么？万一这玩意没用呢？', t: 3 }; }
+          if (inCloud(player, 'chlorine') && player.maskOn) tut.gasT += dt;
+          if (tut.gasT > 1.6 && !tut.gasSaid && ally) { tut.gasSaid = true; ally.bubble = { text: '放心，活性炭会把氯气吸住。你看，一点事都没有。', t: 3.4 }; }
+        }, check: () => tut.gasT >= 3, onLeave: allyFollow },
+      { title: '翻滚', say: '按空格翻滚，能躲子弹。身上着火时，翻滚能把火压灭。', text: '按 空格 翻滚一次（会消耗体力）。按 Q 可以摘下面具。', check: () => tut.flags.rolled },
+      { title: '急救包', say: '训练弹刚才蹭到你了。看我：打开急救包，先在胳膊上打一针，再包扎。', text: '按 2，鼠标中键点“急救包”，左键使用，把生命补满。急救包有 100 点耐久，回多少血就用掉多少。',
+        onEnter: () => { player.hp = Math.min(player.hp, 55); player.hit = .2; near2(); }, demo: [[.6, () => allyUse('medkit')], [2.4, () => say('该你了：按 2 选急救包。')]], onLeave: allyFollow, check: () => tut.flags.used_medkit && player.hp >= player.maxHp - .5 },
+      { title: '护甲维修', say: '你的头盔和护甲也被打坏了。用护甲维修包：换上新的陶瓷片，再补一层芳纶。', text: '按 2，鼠标中键点“护甲维修包”，左键使用，把头盔和护甲修满。维修包有 50 点耐久，修多少用多少。',
+        onEnter: () => { player.armor.helmet[0] = Math.min(player.armor.helmet[0], 35); player.armor.vest[0] = Math.min(player.armor.vest[0], 30); }, check: () => player.armor.helmet[0] >= D.ARMOR_MAX.helmet - .5 && player.armor.vest[0] >= D.ARMOR_MAX.vest - .5 },
+      { title: '肾上腺素', say: '看我打肾上腺素：拔掉蓝色安全帽，对准大腿，按住 3 秒。药效过了会手抖。', text: '按 2，鼠标中键点“肾上腺素笔”，左键使用。',
+        onEnter: near2, demo: [[.6, () => allyUse('adrenaline')], [5, () => say('该你了。')]], onLeave: allyFollow, check: () => tut.flags.used_adrenaline },
+      { title: '撬锁', say: '那个双锁箱要撬。听到“咔哒”、锁芯发光时按空格。', text: '对着双锁箱按 E 选“撬锁”，A/D 移动撬棍。两道锁都对才会开，第二道错了会复原。打开后把东西拿走。', target: () => containers.find(c => c.tutorial && c.kind === 'locked'), check: () => tut.flags.picked },
+      { title: '野外合成', say: '按 F 打开合成台——游戏会暂停，慢慢做题。用食盐、白砂糖和蒸馏水配一瓶电解质水。', text: '先答对实验手册的练习题，再站着不动 2 秒。双锁箱里的“爆炸配方”也能在这里直接做手雷（工艺保密）。', check: () => tut.flags.craftedSaline },
+      { title: '救队友', say: '假设我中弹倒下了——走过来按 F 救我，站着别动 4 秒。', text: '走到倒地的林栎身边按 F，站着不动救他起来。',
+        onEnter: () => { if (!ally) return; allyFollow(); ally.down = true; ally.hp = 0; ally.bleed = BLEED.ally; ally.demo = true; tut.revivedAlly = false; }, target: () => ally, check: () => tut.revivedAlly },
+      { title: '拖人', say: '要是我倒在枪口下，先按 H 把我拖到安全的地方（★），再按 F 救我。', text: '按 H 拖着林栎走到 ★，再按 F 救他。',
+        onEnter: () => { if (!ally) return; ally.down = true; ally.hp = 0; ally.bleed = BLEED.ally; ally.demo = true; tut.revivedAlly = false; tut.dragDist = 0; }, marker: { x: 430, y: 1615 },
+        tick: () => { if (ally && !ally.down && !(tut.dragDist > 25 && Math.hypot(ally.x - 430, ally.y - 1615) < 40)) { ally.down = true; ally.hp = 0; ally.bleed = BLEED.ally; ally.demo = true; tut.revivedAlly = false; ally.bubble = { text: '先按 H 把我拖到 ★，再救我！', t: 2.5 }; } },
+        check: () => tut.revivedAlly && tut.dragDist > 25 && Math.hypot(ally.x - 430, ally.y - 1615) < 40 },
+      { title: '自救', say: '这回换你倒下了。按住 F 8 秒，自己爬起来。平时你倒下，我会过去拉你。', text: '按住 F 8 秒自救。',
+        onEnter: () => { goDown('训练'); if (player.downed) player.downed.demo = true; tut.selfRevived = false; }, check: () => tut.selfRevived },
+      { title: '潜水准备', say: '最后去码头。按 E 选“背氧气罐下潜”：戴上潜水镜、背上氧气瓶、穿上脚蹼。', text: '走到码头的 ★，按 E，选背氧气罐下潜。', marker: { x: DOCK.x - 8, y: DOCK.y }, check: () => player.area === 'water' },
+      { title: '游泳', say: '用 W A S D 游，按住 Shift 快速游。留意左上角的氧气。', text: '游到沉船旁的 ★。林栎在岸上等你。', marker: WRECK_MARK, check: () => nearW(WRECK_MARK, 22) },
+      { title: '上浮', say: '回到绳子那里按 E 上浮。', text: '游回上浮绳旁的 ★，按 E 上浮。', marker: ROPE, check: () => player.area === 'land' && tut.flags.surfaced },
+      { title: '完成训练', say: '干得漂亮！所有道具你都会用了。回营地吧。', text: '走到营地的 ★ 结束训练。回基地后到工作台，按“实验手册”自己配一瓶电解质水。', marker: { x: 200, y: 1700 }, check: () => near({ x: 200, y: 1700 }, 16) },
     ];
+    const nearW = (pt, r) => player.area === 'water' && Math.hypot(player.x - pt.x, player.y - pt.y) < r;
     const near = (pt, r) => player.area === 'land' && Math.hypot(player.x - pt.x, player.y - pt.y) < r;
-    function updateTutorial() {
+    function updateTutorial(dt = 0) {
       if (!tutorial || tut.done) return;
       const s = TUT[tut.step];
+      if (s && tut.entered !== tut.step) {
+        tut.entered = tut.step; tut.stepT = 0;
+        if (s.onEnter) s.onEnter();
+        if (ally && s.say) ally.bubble = { text: s.say.split(/(?<=[。！？])/)[0], t: 5 };
+      }
+      tut.stepT = (tut.stepT || 0) + dt;
+      if (s && s.demo) { tut.demoI = tut.entered === tut.demoStep ? tut.demoI : 0; tut.demoStep = tut.entered; while (tut.demoI < s.demo.length && s.demo[tut.demoI][0] <= tut.stepT) { s.demo[tut.demoI][1](); tut.demoI++; } }
+      if (s && s.tick) s.tick(dt);
       if (s && s.check()) {
+        if (s.onLeave) s.onLeave();
         tut.step++;
         sound('step');
         if (tut.step >= TUT.length) { tut.done = true; notice('训练完成！'); setTimeout(() => finish(true, '训练完成'), 700); }
@@ -2077,6 +2289,7 @@
 
     /* ================= 主循环 ================= */
     function update(dt) {
+      if (menu && (menu.kind === 'craft' || menu.kind === 'craftq')) return;   // 打开合成台、做题时游戏暂停：倒计时停、敌人不动
       time += dt;
       if (!tutorial) elapsed += dt;
       noticeCd -= dt;
@@ -2111,7 +2324,7 @@
       }
       for (const S of schools) { if (Math.hypot(S.tx - S.x, S.ty - S.y) < 20) { S.tx = rand(150, 1250); S.ty = rand(150, 780); } S.x += (S.tx - S.x) * dt * .15; S.y += (S.ty - S.y) * dt * .15; }
       updateEvac();
-      updateTutorial();
+      updateTutorial(dt);
       if (!tutorial && elapsed >= LIMIT) finish(false, '30 分钟行动窗口已结束');
       shake = Math.max(0, shake - dt * 24); hurtFlash = Math.max(0, hurtFlash - dt);
     }
@@ -2221,9 +2434,8 @@
       // 撤离点与教程标记
       if (area === 'land') {
         if (evac) { const z = exits.find(x => x.kind === evac.kind); ctx.globalAlpha = .55 + Math.sin(time * 6) * .3; pxRing(z.x, z.y, 36, 24, evac.arrived ? '#9cff7a' : '#ffd070'); ctx.globalAlpha = 1; }
-        const tt = tutorialTarget();
-        if (tt && TUT[tut.step].marker) { const s = 1 + Math.sin(time * 5) * .15; pxRing(tt.x, tt.y, 12 * s, 8 * s, '#ffe070'); star(tt.x, tt.y - 18 - Math.sin(time * 4) * 2); }
       }
+      { const tt = tutorialTarget(); if (tt && TUT[tut.step].marker && (tt.area || 'land') === area) { const s = 1 + Math.sin(time * 5) * .15; pxRing(tt.x, tt.y, 12 * s, 8 * s, '#ffe070'); star(tt.x, tt.y - 18 - Math.sin(time * 4) * 2); } }
       // Y 排序
       const q = [];
       const add = (y, fn) => q.push({ y, fn });
@@ -2250,12 +2462,12 @@
       q.sort((a, b) => a.y - b.y);
       for (const o of q) o.fn();
       // 投掷瞄准：抛物线虚线 + 落点圈
-      if (throwMode && area === 'land') {
-        const tx = throwMode.clickT != null ? throwMode.x : mouse.wx, ty = throwMode.clickT != null ? throwMode.y : mouse.wy + 12, sx = player.x, sy = player.y;
+      if (player.grenade && area === 'land') {
+        const tx = mouse.wx, ty = mouse.wy + 12, sx = player.x, sy = player.y;
         const dd = Math.hypot(tx - sx, ty - sy), hgt = Math.min(40, dd * .25);
         for (let i = 1; i < 20; i++) { const t = i / 20; if (i % 2) continue; px(sx + (tx - sx) * t, sy + (ty - sy) * t - 14 * (1 - t) - Math.sin(t * Math.PI) * hgt, 1, 1, '#ffe8a0'); }
-        const r = (D.THROWS[throwMode.t] && D.THROWS[throwMode.t].radius) || 30;
-        ctx.globalAlpha = .7; pxRing(tx, ty, r, r * .62, D.THROWS[throwMode.t]?.color || '#ffe070'); ctx.globalAlpha = 1;
+        const gt = player.grenade.t, r = (D.THROWS[gt] && D.THROWS[gt].radius) || 30;
+        ctx.globalAlpha = .7; pxRing(tx, ty, r, r * .62, D.THROWS[gt]?.color || '#ffe070'); ctx.globalAlpha = 1;
       }
       // 子弹
       for (const b of bullets) if (b.area === area) {
@@ -2309,6 +2521,7 @@
       if (lockpick) drawLockpick(W, H);
       else if (mouse.inside && !menu) drawCrosshair();
       if (wheel && !lockpick) drawWheel();
+      if (quick && !lockpick && !menu) drawQuick(W, H);
     }
     function star(x, y) { const c = '#ffe070'; px(x - 1, y - 4, 3, 9, c); px(x - 4, y - 1, 9, 3, c); px(x - 2, y - 2, 5, 5, '#fff6c0'); }
     function glow(x, y, r, col) { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
@@ -2413,7 +2626,14 @@
       if (a.dead && a.deathKind === 'fire') mode = 'char';
       const rolling = isP && a.roll, lying = a.state === 'burning' && (a.burnPhase === 'down' || a.burnPhase === 'getup');
       const armed = !a.dead && a.kind !== 'dummy' && !rolling && !lying && a.area !== 'water';
-      const spr = P.person(kind, frame, mode, a.card ? (a.card === 'card_pump' ? '#3a6ad0' : '#d04444') : null, !armed);
+      if (isP && a.area === 'water' && !a.dead) {   // 水下：游泳动画，冲刺就是快速游
+        const fr = a.moving ? Math.floor(a.walkT * 1.1) % 4 : Math.floor(time * 2.2) % 4, swim = P.swim('player', fr, a.onTank);
+        if (a.moving && chance(a.sprinting ? .5 : .15)) particle(a.x + (a.face < 0 ? 12 : -12), a.y - 8, { vx: rand(-6, 6), vy: rand(-26, -12), life: .8, size: 1.5, color: '#cfeef8', area: a.area, bubble: true });
+        ctx.save(); ctx.translate(Math.round((a.x - 15 * (a.face < 0 ? -1 : 1)) * ART) / ART, Math.round((a.y - 14 + Math.sin(time * 3) * .8) * ART) / ART); if (a.face < 0) ctx.scale(-1, 1);
+        ctx.drawImage(swim, 0, 0, 30, 14); ctx.restore();
+        return;
+      }
+      const spr = P.person(kind, frame, mode, a.card ? (a.card === 'card_pump' ? '#3a6ad0' : '#d04444') : null, !armed, !!a.maskOn);
       ctx.globalAlpha = .3; pxEllipse(a.x, a.y, 7, 2.6, '#000'); ctx.globalAlpha = 1;
       if (a.dead) {
         const t = a.deadT;
@@ -2484,22 +2704,110 @@
       ctx.fillStyle = col; ctx.fillRect(q(x - .75), q(y - .75), 1.5, 1.5);
       ctx.fillStyle = P.adjust(col, .25, 10); ctx.fillRect(q(x - .75), q(y - .75), .5, .5);
     }
+    // 换弹动画：拔下旧弹匣（往下掉）→ 从胸前弹匣包拿新弹匣插上 → 拉一下拉机柄，之后才能开枪
+    const RELOAD = 1.5;
     function drawGun(a, bob = 0) {
       if (a.area === 'water') return;
       const o = P.look(a === player ? 'player' : a === ally ? 'ally' : a.kind);
-      const f = a.face < 0 ? -1 : 1, ang = a.aim, c = Math.cos(ang), s = Math.sin(ang), flip = c < 0 ? -1 : 1;
-      const shy = a.y - 15.5 + bob, nsx = a.x + f * 2.25, fsx = a.x - f * 3.25;
-      const band = a.inv ? D.AMMO[a.inv.magType].color : '#c8703c';
-      const g = P.gun(o.gun, o.furn, band);
+      const f = a.face < 0 ? -1 : 1, shy = a.y - 15.5 + bob, nsx = a.x + f * 2.25, fsx = a.x - f * 3.25;
+      const J = o.jacket, Jd = P.adjust(J, -.12, -8);
+      if (a.useAnim) { drawUse(a, o, f, shy, nsx, fsx, J, Jd, bob); return; }
+      if (a.grenade) { drawHold(a, o, f, shy, nsx, fsx, J, Jd, bob); return; }
+      const R = a.reloadT > 0 ? 1 - a.reloadT / RELOAD : -1;
+      const ang = R >= 0 ? (f > 0 ? .45 : Math.PI - .45) : a.aim, c = Math.cos(ang), s = Math.sin(ang), flip = c < 0 ? -1 : 1;
+      const oldBand = a.inv ? D.AMMO[a.inv.magType].color : '#c8703c', newBand = a.inv ? D.AMMO[a.inv.ammoType].color : oldBand;
+      const magIn = R < 0 || R >= .6, band = R >= .25 ? newBand : oldBand;
+      const g = P.gun(o.gun, o.furn, band, magIn);
       const recoil = a.recoilT > 0 ? a.recoilT * 6 : 0;
       const gx = a.x + f * .8 + c * (2.6 - recoil), gy = a.y - 12.6 + bob + s * (2.6 - recoil);
       const T = (lx, ly) => [gx + lx * c - ly * flip * s, gy + lx * s + ly * flip * c];
-      const [fx, fy] = T(g.fore.x - g.grip.x, g.fore.y - g.grip.y);
-      const J = o.jacket, Jd = P.adjust(J, -.12, -8);
+      let [fx, fy] = T(g.fore.x - g.grip.x, g.fore.y - g.grip.y), hx = gx, hy = gy;
+      let magDraw = null;
+      if (R >= 0 && R < .6) {
+        let dx, dy, alpha = 1;
+        if (R < .25) { const k = R / .25; dx = -k * .5; dy = k * 9; alpha = 1 - Math.max(0, (k - .7) / .3); }   // 旧弹匣拔下来掉在地上
+        else { const k = (R - .25) / .35; dx = -(1 - k) * 5; dy = (1 - k) * 8; }                                // 新弹匣从弹匣包里拿出来、插进弹匣井
+        magDraw = { mg: P.magSprite(o.gun, R < .25 ? oldBand : newBand), dx, dy, alpha };
+        if (R >= .25) [fx, fy] = T(g.magC.x - g.grip.x + dx, g.magC.y - g.grip.y + dy + .6);
+      }
+      if (R >= .75) { const k = (R - .75) / .25, back = Math.sin(k * Math.PI) * 3; [hx, hy] = T(g.chg.x - g.grip.x - back, g.chg.y - g.grip.y); }   // 拉栓
       arm(fsx, shy, fx, fy, Jd);
-      ctx.save(); ctx.translate(gx, gy); ctx.rotate(ang); ctx.scale(1, flip); ctx.drawImage(g, -g.grip.x, -g.grip.y, g.ww, g.wh); ctx.restore();
-      arm(nsx, shy, gx, gy, J, o.band);
-      hand(gx, gy, o.glove); hand(fx, fy, o.glove);
+      ctx.save(); ctx.translate(gx, gy); ctx.rotate(ang); ctx.scale(1, flip); ctx.drawImage(g, -g.grip.x, -g.grip.y, g.ww, g.wh);
+      if (magDraw) { ctx.globalAlpha = magDraw.alpha; ctx.drawImage(magDraw.mg, -g.grip.x + magDraw.dx, -g.grip.y + magDraw.dy, magDraw.mg.ww, magDraw.mg.wh); ctx.globalAlpha = 1; }
+      ctx.restore();
+      arm(nsx, shy, hx, hy, J, o.band);
+      hand(hx, hy, o.glove); hand(fx, fy, o.glove);
+    }
+    // 拿在手里的物品图标：24×24 像素画成 12×12 世界单位，一个图标像素正好一个画面像素
+    function drawItemIcon(id, x, y, rot, f, sc = 1) { const icv = P.icon(id, 1); ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(f * sc, sc); ctx.drawImage(icv, -6, -6, 12, 12); ctx.restore(); }
+    function syringe(x, y, dir, press) {   // dir：针头朝向（-1 左 / 1 右）
+      fline(x, y, x - dir * 1.8, y, '#c8ccd0', .5);                          // 针头
+      fline(x, y, x + dir * 3.6, y, '#dfe6ea', 1.5);                          // 针筒
+      fline(x + dir * .3, y, x + dir * (.3 + 3 * (1 - press)), y, '#5ad890', .5);   // 药液
+      fline(x + dir * (3.6 - press * 2.6), y, x + dir * (4.6 - press * 2.6), y, '#5a5e64', 1);   // 推杆
+    }
+    function epipen(x, y, ang, cap) {   // 肾上腺素笔：尖端朝 ang 方向，橙色是针头端，蓝色是安全帽
+      const dx = Math.cos(ang), dy = Math.sin(ang);
+      fline(x, y, x - dx * 5.5, y - dy * 5.5, '#f0c030', 1.5);
+      fline(x, y, x - dx * .8, y - dy * .8, '#e07a20', 1.5);
+      if (cap) fline(x - dx * 5.5, y - dy * 5.5, x - dx * 7, y - dy * 7, '#3a6ad0', 1.5);
+    }
+    function goggles(x, y) { fline(x - 2.5, y, x + 2.5, y, '#1a1a1a', 1); px(x + .5, y - .9, 2.4, 1.8, '#1a1a1a'); px(x + .9, y - .5, 1.6, 1, '#6ac8e8'); }
+    function fins(x, y, sc) { fline(x - 3, y, x - 3 - 3 * sc, y + 1, '#1e3a5a', 2 * sc + .5); fline(x + 2, y, x + 2 + 3 * sc, y + 1, '#1e3a5a', 2 * sc + .5); }
+    function drawUse(a, o, f, shy, nsx, fsx, J, Jd, bob) {
+      const u = a.useAnim, k = u.t / u.dur, id = u.id, gl = o.glove;
+      let hx, hy, fx, fy, draw;
+      if (id === 'gasmask') {   // 把面具扣到脸上，再把绑带拉到脑后
+        const q = u.on ? Math.min(1, k / .55) : 1 - Math.min(1, k / .55), x = lerp(a.x + f * 5, a.x + f * 3, q), y = lerp(a.y - 12 + bob, a.y - 21 + bob, q);
+        hx = x + f * 1; hy = y - 1; fx = u.on && k > .55 ? a.x - f * 3 : x - f * 1.5; fy = u.on && k > .55 ? a.y - 23 + bob : y - 1;
+        draw = () => drawItemIcon('gasmask', x, y, 0, f, .7);
+      } else if (id === 'diveTank' || id === 'diveBreath') {   // 潜水镜 → 氧气瓶 → 脚蹼
+        const ph = id === 'diveBreath' ? 0 : k < .33 ? 0 : k < .66 ? 1 : 2, q = id === 'diveBreath' ? k : ph === 0 ? k / .33 : ph === 1 ? (k - .33) / .33 : (k - .66) / .34;
+        if (ph === 0) { const y = lerp(a.y - 12 + bob, a.y - 21.5 + bob, Math.min(1, q * 1.5)); hx = a.x + f * 3.5; hy = y; fx = a.x - f * 1; fy = y; draw = () => goggles(a.x + f * 1.5, y); }
+        else if (ph === 1) { const x = lerp(a.x + f * 7, a.x - f * 4, q); hx = x; hy = a.y - 18 + bob; fx = a.x + f * 1; fy = a.y - 19 + bob; draw = () => { goggles(a.x + f * 1.5, a.y - 21.5 + bob); px(x - 1.5, a.y - 20 + bob, 3, 9, '#f0c020'); px(x - 1.5, a.y - 20 + bob, 3, 1, '#2a2a2e'); }; }
+        else { hx = a.x + f * 3; hy = a.y - 3; fx = a.x - f * 2; fy = a.y - 3; draw = () => { goggles(a.x + f * 1.5, a.y - 21.5 + bob); px(a.x - f * 4 - 1.5, a.y - 20 + bob, 3, 9, '#f0c020'); fins(a.x, a.y, Math.min(1, q * 1.4)); }; }
+      }
+      if (id === 'electrolyte' || id === 'energy') {
+        const open = id === 'energy' ? .22 : .3;
+        if (k < open) {
+          hx = a.x + f * 5; hy = a.y - 12 + bob; fx = hx - f * .3; fy = hy - 5.5;   // 另一只手拧盖 / 抠拉环
+          draw = () => { drawItemIcon(id, hx, hy, 0, f); if (id === 'electrolyte') px(hx - 1 + Math.sin(u.t * 30) * .6, hy - 6.6, 2, 1.4, '#f08a2a'); else px(hx - .5 + (k / open) * 1.5, hy - 5.8, 1.5, .5, '#d8dce0'); };
+        } else {
+          const q = Math.min(1, (k - open) / .18);
+          hx = a.x + f * (5 - q * 1.6); hy = a.y - 12 - q * 6.5 + bob; fx = hx - f * 1; fy = hy + 3;   // 举到嘴边仰头喝
+          draw = () => drawItemIcon(id, hx, hy, -f * q * 2.1, f);
+        }
+      } else if (id === 'medkit') {
+        hx = a.x + f * 4.5; hy = a.y - 10 + bob;
+        if (k < .3) { fx = hx; fy = hy - 4; draw = () => { drawItemIcon('medkit', hx, hy, 0, f, .85); fline(hx - 3.5, hy - 3.6, hx + 3.5, hy - 3.6 - (k / .3) * 3, '#e8ecef', 1); }; }   // 打开盒盖
+        else {
+          const q = Math.min(1, (k - .3) / .25), press = clamp((k - .58) / .37, 0, 1);
+          const tx = a.x - f * .5, ty = a.y - 16 + bob;   // 针头扎在上臂
+          fx = lerp(hx, tx + f * 3.5, q); fy = lerp(hy - 3, ty, q);
+          draw = () => { drawItemIcon('medkit', hx, hy, 0, f, .85); syringe(fx - f * 1.5, fy, -f, press); };
+          hx = hx - f * 1; hy = hy + 1;
+        }
+      } else if (id === 'adrenaline') {
+        const tx = a.x + f * 2.2, ty = a.y - 6.5 + bob;   // 大腿外侧
+        if (k < .095) { hx = a.x + f * 5; hy = a.y - 12 + bob; fx = hx - f * 3.5; fy = hy - 1; draw = () => epipen(hx + f * 1.5, hy + 3, -Math.PI / 2, k < .08); }     // 拔安全帽
+        else if (k < .19) { const q = (k - .095) / .095; hx = lerp(a.x + f * 5, tx + f * 1, q); hy = lerp(a.y - 12 + bob, ty - 4, q); fx = fsx; fy = shy + 8; draw = () => epipen(hx, hy + 3 * (1 - q) + q * 3.5, Math.PI / 2 * q - Math.PI / 2 * (1 - q), false); }
+        else if (k < .905) { const sh = Math.sin(u.t * 40) * .25; hx = tx + f * 1 + sh; hy = ty - 4; fx = fsx; fy = shy + 8; draw = () => { epipen(tx + sh, ty, Math.PI / 2, false); const q = (k - .19) / .715; px(a.x - 8, a.y - 33, 16, 2, '#14201a'); px(a.x - 8, a.y - 33, Math.round(16 * q), 2, '#ffcf5a'); }; }   // 按住 3 秒
+        else { const q = (k - .905) / .095; hx = tx + f * 1; hy = ty - 4 - q * 4; fx = fsx; fy = shy + 8; draw = () => epipen(tx, ty - q * 4, Math.PI / 2, false); }
+      }
+      arm(fsx, shy, fx, fy, Jd); arm(nsx, shy, hx, hy + 2.5, J, o.band);
+      draw && draw();
+      hand(hx, hy + 2.5, gl); hand(fx, fy, gl);
+    }
+    // 拿着投掷物：一只手举着，另一只手捏着拉环（燃烧瓶的布条在烧）
+    function drawHold(a, o, f, shy, nsx, fsx, J, Jd, bob) {
+      const g = a.grenade, ang = a === player ? Math.atan2(mouse.wy + 12 - a.y, mouse.wx - a.x) : a.aim;
+      const hx = a.x + f * 4, hy = a.y - 19 + bob, fx = a.x + Math.cos(ang) * 6, fy = a.y - 14 + Math.sin(ang) * 3 + bob;
+      arm(fsx, shy, fx, fy, Jd); arm(nsx, shy, hx, hy + 3, J, o.band);
+      drawItemIcon(g.t, hx, hy, 0, f, .8);
+      if (PIN(g.t) && !g.lever) { ctx.globalAlpha = 1; pxRing(fx, fy - 1.5, 1.3, 1.3, '#e8c840'); }
+      if (g.t === 'molotov' && chance(.6)) flame(hx + rand(-1, 1), hy - 5, a.area, .6);
+      if (g.lever && g.t === 'frag') { const left = Math.max(0, 3 - g.leverT); if (Math.sin(time * (8 + (3 - left) * 10)) > 0) px(hx - .5, hy - 5, 1.5, 1.5, '#ff3020'); px(a.x - 8, a.y - 33, 16, 2, '#2a1a18'); px(a.x - 8, a.y - 33, Math.round(16 * left / 3), 2, '#ff5030'); }
+      hand(hx, hy + 3, o.glove); hand(fx, fy, o.glove);
     }
     function drawHeli(x, y, remaining) {
       const k = clamp(remaining / 6, 0, 1), hx = x + k * 140, hy = y - 10 - k * 120;
@@ -2537,7 +2845,8 @@
       ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.fillText(text, bx + 6 * dpr, by + h / 2 + 1);
     }
     function drawWorldLabels() {
-      for (const a of [player, ally, ...enemies]) if (a && a.bubble && a.area === player.area && IN(a.x, a.y)) bubbleAt(a.x, a.y - ((a.down || a.downed) ? 30 : 44), a.bubble.text, a === player ? '#fff6c8' : a === ally ? '#c8ffd8' : '#ffd8c8');
+      const crowd = ally && ally.bubble && player.bubble && ally.area === player.area && Math.abs(ally.x - player.x) < 70 && Math.abs(ally.y - player.y) < 30;   // 两人挨着说话时，玩家的气泡往上挪
+      for (const a of [player, ally, ...enemies]) if (a && a.bubble && a.area === player.area && IN(a.x, a.y)) bubbleAt(a.x, a.y - ((a.down || a.downed) ? 30 : 44) - (a === player && crowd ? 13 : 0), a.bubble.text, a === player ? '#fff6c8' : a === ally ? '#c8ffd8' : '#ffd8c8');
       if (nearDownedAlly() && !player.rescue && !player.downed) bubbleAt(ally.x, ally.y + 16, (player.dragging ? '拖着走中 · ' : '') + 'F 救援 · H ' + (player.dragging ? '放下' : '拖走') + ' · 还能撑 ' + Math.ceil(ally.bleed) + ' 秒', '#ffe8a0', 'rgba(60,20,16,.9)');
       if (player.downed) { const dn = player.downed; bubbleAt(player.x, player.y + 18, '倒地 · 失血 ' + Math.ceil(dn.bleed) + ' 秒 · 按住 F 自救 ' + Math.floor(dn.self / SELF_TIME * 100) + '%', '#ffe0d0', 'rgba(90,16,12,.92)'); }
       if (lockpick || menu) return;
@@ -2548,7 +2857,7 @@
       const pts = [];
       for (const e of enemies) if (!e.dead && e.markT > 0 && e.area === player.area) pts.push({ x: e.x, y: e.y - 12, c: '#ff5040' });
       const tt = tutorialTarget();
-      if (tt && player.area === 'land') pts.push({ x: tt.x, y: tt.y, c: '#ffe070' });
+      if (tt && (tt.area || 'land') === player.area) pts.push({ x: tt.x, y: tt.y, c: '#ffe070' });
       if (evac && player.area === 'land') { const z = exits.find(x => x.kind === evac.kind); pts.push({ x: z.x, y: z.y, c: '#9cff7a' }); }
       if (player.area === 'water') { const a = world.water.points.ascend; pts.push({ x: a.x, y: a.y, c: '#9ce8ff' }); }
       for (const p of pts) {
@@ -2645,12 +2954,12 @@
         throwSel: inv.throwSel, throwCount: inv.throws[inv.throwSel] || 0, throwTotal: Object.values(inv.throws).reduce((a, b) => a + b, 0),
         meds: { ...inv.meds }, tools: { ...inv.tools }, keys: { ...inv.keys }, bagUsed: bagUsed(inv), bagCap: inv.bagCap, rigUsed: rigUsed(inv), rigCap: inv.rigCap,
         area: p.area, air: Math.ceil(p.air), airMax: p.airMax, onTank: p.onTank,
-        bandage: p.bandage ? { t: p.bandage.t, dur: p.bandage.dur } : null, repair: p.repair ? p.repair.part : null, wear: { medkit: (inv.wear.medkit || []).map(Math.floor), armorkit: (inv.wear.armorkit || []).map(Math.floor) }, armorMax: D.ARMOR_MAX, downed: p.downed ? Math.ceil(p.downed.bleed) : 0, throwMode: throwMode ? throwMode.t : null, throws: { ...inv.throws },
-        status: { burn: p.status.burn > 0, frozen: p.status.frozen > 0, ammonia: p.status.ammonia > 0, gas: p.status.gasT > 0, adrenaline: p.status.adrenaline > 0, energy: p.status.energy > 0, hydrate: p.status.hydrate > 0, tremor: p.status.tremor > 0, heal: p.status.heals.length > 0, chill: p.status.chill > 0 },
+        bandage: p.bandage ? { t: p.bandage.t, dur: p.bandage.dur } : null, repair: p.repair ? p.repair.part : null, using: p.useAnim ? p.useAnim.id : null, grenade: p.grenade ? { t: p.grenade.t, lever: p.grenade.lever, left: Math.max(0, 3 - p.grenade.leverT) } : null, wear: { medkit: (inv.wear.medkit || []).map(Math.floor), armorkit: (inv.wear.armorkit || []).map(Math.floor) }, armorMax: D.ARMOR_MAX, downed: p.downed ? Math.ceil(p.downed.bleed) : 0, throws: { ...inv.throws },
+        status: { mask: !!p.maskOn, burn: p.status.burn > 0, frozen: p.status.frozen > 0, ammonia: p.status.ammonia > 0, gas: p.status.gasT > 0, adrenaline: p.status.adrenaline > 0, energy: p.status.energy > 0, hydrate: p.status.hydrate > 0, tremor: p.status.tremor > 0, heal: p.status.heals.length > 0, chill: p.status.chill > 0 },
         evac: evac ? { kind: evac.kind, remaining: Math.ceil(evac.remaining), arrived: evac.arrived } : null,
         near: n ? n.label : '',
         ally: ally ? { name: ally.name, hp: Math.ceil(ally.hp), down: ally.down, follow: ally.follow, mag: ally.inv.mag, magType: ally.inv.magType } : null,
-        tut: tutorial && !tut.done && TUT[tut.step] ? { i: tut.step + 1, n: TUT.length, title: TUT[tut.step].title, text: TUT[tut.step].text } : null,
+        tut: tutorial && !tut.done && TUT[tut.step] ? { i: tut.step + 1, n: TUT.length, title: TUT[tut.step].title, text: (TUT[tut.step].say ? '林栎：「' + TUT[tut.step].say + '」 ' : '') + TUT[tut.step].text } : null,
       });
     }
 
@@ -2673,7 +2982,7 @@
 
     /* ================= 输入 ================= */
     const listen = (t, n, f, o) => { t.addEventListener(n, f, o); events.push(() => t.removeEventListener(n, f, o)); };
-    const GAME_KEYS = new Set(['Tab', 'KeyH', 'Digit5', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'KeyE', 'KeyR', 'KeyX', 'KeyG', 'KeyT', 'KeyB', 'KeyV', 'KeyC', 'KeyF', 'Space', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Escape']);
+    const GAME_KEYS = new Set(['Tab', 'KeyH', 'KeyQ', 'Digit5', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'KeyE', 'KeyR', 'KeyX', 'KeyG', 'KeyT', 'KeyB', 'KeyV', 'KeyC', 'KeyF', 'Space', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Escape']);
     listen(window, 'keydown', e => {
       if (!running || paused || e.ctrlKey || e.altKey || e.metaKey || !GAME_KEYS.has(e.code)) return;
       if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
@@ -2689,14 +2998,14 @@
         else if (e.code === 'Tab') e.preventDefault();
         return;
       }
-      if (e.code === 'Escape') { if (throwMode) { throwMode = null; notice('取消投掷'); } else if (player.bandage) cancelBandage('取消包扎'); return; }
+      if (e.code === 'Escape') { if (quick) quick = null; else if (player.grenade && !player.grenade.lever) stowGrenade(); else if (player.useAnim) { player.useAnim = null; notice('收起来了'); } else if (player.bandage) cancelBandage('取消包扎'); return; }
       e.preventDefault();
       keys.add(e.code);
       if (e.repeat) return;
       if (player.downed) return;   // 倒地时只能爬（WASD）和按住 F 自救
       if (e.code === 'KeyR') { rHold = { t0: time }; return; }
-      const map = { Tab: magMenu, KeyE: interact, KeyX: cycleAmmo, KeyG: doThrow, KeyT: cycleThrow, KeyB: packMenu, KeyF: fKey, KeyH: toggleDrag, KeyV: () => action('ally'), KeyC: () => action('allyfollow'), Space: startRoll,
-        Digit1: () => useMed(player, 'electrolyte'), Digit2: () => useMed(player, 'medkit'), Digit3: () => useMed(player, 'energy'), Digit4: () => useMed(player, 'adrenaline'), Digit5: () => useMed(player, 'armorkit') };
+      const map = { Tab: magMenu, KeyE: interact, KeyX: cycleAmmo, KeyG: doThrow, KeyT: cycleThrow, KeyB: packMenu, KeyF: fKey, KeyH: toggleDrag, KeyQ: toggleMask, KeyV: () => action('ally'), KeyC: () => action('allyfollow'), Space: startRoll,
+        Digit1: () => openQuick('ammo'), Digit2: () => openQuick('med'), Digit3: () => openQuick('throw') };
       if (map[e.code]) map[e.code]();
     });
     listen(window, 'keyup', e => {
@@ -2719,30 +3028,33 @@
         if (mouse.sy > b.y0 && mouse.sy < b.y0 + b.ph && mouse.sx > b.x0 && mouse.sx < b.x0 + b.pw) lockpick.pos = clamp((mouse.sx - b.tx) / b.tw, 0, 1);
       }
       if (wheel) wheelUpdate();
+      if (quick) quick.hover = quickHit(mouse.sx, mouse.sy);
     };
     listen(canvas, 'pointermove', updateMouse);
     listen(canvas, 'pointerleave', () => { mouse.inside = false; });
-    // 鼠标：左键射击、中键换弹、按住右键弹出子弹轮盘（快速点一下右键 = 换下一种子弹）
+    // 鼠标：左键射击；中键打开物品列表（列表里中键点选、左键使用、右键取消）；按住右键弹出子弹轮盘
     listen(canvas, 'mousedown', e => {
       updateMouse(e);
       canvas.focus({ preventScroll: true });
       e.preventDefault();
       if (paused || menu) return;
       if (lockpick) { if (e.button === 0) lockpickSet(); return; }
-      // 按住中键再点左键 = 打开退弹面板；单独点中键 = 换弹（松开中键时触发）
-      if (e.button === 0 && throwMode) {
-        if (throwMode.clickT != null && time - throwMode.clickT < .28) { throwMode = null; notice('取消投掷'); }
-        else { throwMode.clickT = time; throwMode.x = mouse.wx; throwMode.y = mouse.wy + 12; }
-        return;
+      // 物品列表打开时：中键点选、左键使用、右键取消
+      if (quick) {
+        const hit = quickHit(mouse.sx, mouse.sy);
+        if (e.button === 1) { if (hit != null) { quick.sel = hit; sound('click'); } return; }
+        if (e.button === 0) { const i = hit ?? quick.sel; if (i != null) useQuick(i); return; }
+        if (e.button === 2) { quick = null; notice('收起列表'); return; }
       }
-      if (e.button === 2 && throwMode) { throwMode = null; notice('取消投掷'); return; }
-      if (e.button === 0) { if (midHeld) { midHeld.chord = true; mouse.down = false; unloadMenu(); return; } mouse.down = true; if (!wheel) tryFire(player); }
-      else if (e.button === 1) midHeld = { t0: time, chord: false };
+      if (e.button === 1) { openQuick(lastQuick); return; }   // 中键：打开物品列表
+      if (e.button === 0 && player.grenade) { releaseLever(); player.grenade.armed = true; return; }   // 按住左键：松开保险片
+      if (e.button === 2 && player.grenade) { if (!player.grenade.lever) stowGrenade(); return; }      // 右键：把拉环插回去
+      if (e.button === 0) { mouse.down = true; if (!wheel) tryFire(player); }
       else if (e.button === 2 && !wheel && player.area !== 'water' && !player.downed) { wheel = { x: mouse.sx, y: mouse.sy, t0: time, sel: null }; mouse.down = false; }
     });
     listen(window, 'mouseup', e => {
       if (e.button === 0) mouse.down = false;
-      if (e.button === 1 && midHeld) { const h = midHeld; midHeld = null; if (!h.chord && !menu && !paused && running) startReload(player); }
+      if (e.button === 0 && player.grenade && player.grenade.armed && !paused && running) throwHeld();   // 松开左键：扔出
       if (e.button === 2 && wheel) wheelClose();
     });
     listen(canvas, 'auxclick', e => e.preventDefault());

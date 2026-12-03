@@ -77,6 +77,12 @@
     shout: v => { const g = .25 + (v || 0); noise(.22, 700, .05 * g); tone(260, .16, 'sawtooth', .025 * g, 0, 1.25); tone(330, .14, 'sawtooth', .02 * g, .16, .9); },
   };
   const sound = (n, a) => { try { SFX[n]?.(a); } catch {} };
+  function settings() {
+    const easy = D.quizLevel() === 'easy';
+    openPanel('设置', '<h3>合成前的练习题</h3><p>每个配方都要先答对一道练习题才能合成；同一个配方答对 3 次就算“掌握”，以后直接合成。<b>没有跳过做题的选项</b>——老师、开发者测试也一样要做题。</p>' +
+      '<div class="dialog-actions"><button data-do="quiz:normal"' + (easy ? '' : ' class="primary"') + '>标准：自己算出数字填进去</button><button data-do="quiz:easy"' + (easy ? ' class="primary"' : '') + '>简单：三个答案选一个</button></div>' +
+      '<p class="muted">当前：' + (easy ? '简单（三选一）' : '标准（自己算）') + '。切换后，新出的题按新难度出。</p><div class="dialog-actions"><button data-do="dismiss">关闭</button></div>', 'help', true);
+  }
   function updateSound() { $('sound').textContent = soundOn ? '♫' : '♩'; $('sound').setAttribute('aria-pressed', String(soundOn)); $('sound').title = soundOn ? '关闭游戏音效' : '开启游戏音效'; }
 
   /* ---------- 面板与提示 ---------- */
@@ -113,7 +119,7 @@
     $('save-status').textContent = s.runs ? '本机存档 · 已完成 ' + s.runs + ' 次行动 · 成功撤离 ' + s.wins + ' 次' : '本机存档';
     $('fac-store').textContent = s.materials ? '库存材料 ' + s.materials + ' 件 · 余额 ' + s.credits + ' 券' : '每件物资的样子和化学式';
     $('fac-bench').textContent = s.mastered ? '已掌握 ' + s.mastered + ' 个配方' : '按实验手册配药、做弹药';
-    $('fac-crew').textContent = s.hired ? (s.crew ? '林栎随队出发' : '林栎留守基地') : '招募林栎、分配装备';
+    $('fac-crew').textContent = s.crew ? '这次带林栎出发（可以改）' : '这次一个人去（可以改）';
     $('tutorial-button').classList.toggle('pulse', !s.tutorialDone);
     $('tutorial-button').innerHTML = s.tutorialDone ? '新手教程 <span>↻</span>' : '新手教程 <span>★ 先玩这个</span>';
   }
@@ -145,21 +151,21 @@
         (id === 'armorkit' ? '<p>头盔 <b>' + s.helmet + '</b> / ' + s.armorMax.helmet + ' · 护甲 <b>' + s.vest + '</b> / ' + s.armorMax.vest + '</p>' : '') +
         (band ? '<div class="card-anim"><span class="bandage-roll"></span><span class="bandage-cross">+</span><div class="card-prog"><i id="card-prog"></i></div></div><p class="muted">正在包扎 · 每秒恢复 20 生命 · 开枪或翻滚会打断</p>' : '') +
         '<div class="card-btns">' + (band ? '<button class="primary" data-do="bandage:cancel">取消包扎</button>' : rep ? '<button class="primary" data-do="med:armorkit">停止维修</button>' :
-          id === 'armorkit' ? '<button data-do="repairpart:helmet"' + (n && s.helmet < s.armorMax.helmet ? '' : ' disabled') + '>修头盔</button><button data-do="repairpart:vest"' + (n && s.vest < s.armorMax.vest ? '' : ' disabled') + '>修护甲</button><button class="primary" data-do="med:armorkit"' + (n ? '' : ' disabled') + '>都修（5）</button>' :
-          '<button class="primary" data-do="med:' + id + '"' + (n ? '' : ' disabled') + '>' + (id === 'medkit' ? '开始包扎' : '使用') + '（' + D.MEDS[id].key + '）</button>') + '<button data-do="card:close">关闭</button></div>';
+          id === 'armorkit' ? '<button data-do="repairpart:helmet"' + (n && s.helmet < s.armorMax.helmet ? '' : ' disabled') + '>修头盔</button><button data-do="repairpart:vest"' + (n && s.vest < s.armorMax.vest ? '' : ' disabled') + '>修护甲</button><button class="primary" data-do="med:armorkit"' + (n ? '' : ' disabled') + '>都修</button>' :
+          '<button class="primary" data-do="med:' + id + '"' + (n ? '' : ' disabled') + '>' + (id === 'medkit' ? '开始包扎' : '使用') + '</button>') + '<button data-do="card:close">关闭</button></div>';
     } else if (card.kind === 'throw') {
       const list = D.THROW_ORDER.filter(t => s.throws[t] > 0);
       sig = 'throw' + list.map(t => t + s.throws[t]).join() + s.throwSel;
-      html = '<div class="card-head"><div><b>投掷物</b><small>点一种投掷物 → 在地图上左键扔出；双击左键或右键 = 不扔</small></div><button class="card-x" data-do="card:close" aria-label="关闭">×</button></div>' +
+      html = '<div class="card-head"><div><b>投掷物</b><small>点一种投掷物 = 拉开拉环（燃烧瓶是点燃）→ 按住左键松开保险片，松开左键扔出；保险片没松开前按右键能把拉环插回去，下次还能用</small></div><button class="card-x" data-do="card:close" aria-label="关闭">×</button></div>' +
         (list.length ? '<div class="card-list">' + list.map(t => '<button class="card-item' + (t === s.throwSel ? ' on' : '') + '" data-do="throwmode:' + t + '">' + P.iconImg(t, 40) + '<span><b>' + esc(D.ITEMS[t].name) + ' × ' + s.throws[t] + '</b><small>' + esc(D.EFFECT[t] || '') + '</small></span></button>').join('') + '</div>' : '<p class="muted">没有投掷物了，可以在合成台合成。</p>');
     }
     if (sig !== cardSig) { cardSig = sig; el.innerHTML = html; }
     const pg = $('card-prog'); if (pg && s.bandage) pg.style.width = Math.round(s.bandage.t / s.bandage.dur * 100) + '%';
   }
   function buildHotbar() {
-    $('hotbar').innerHTML = D.MED_ORDER.map(m => '<button class="slot" data-do="card:med:' + m + '" title="' + esc('点开' + D.ITEMS[m].name + '：' + D.MEDS[m].effect + '（快捷键 ' + D.MEDS[m].key + '）') + '"><kbd>' + D.MEDS[m].key + '</kbd>' + hudIcon(m, 30) + '<b id="med-' + m + '">0</b><small>' + D.ITEMS[m].name + '</small></button>').join('');
+    $('hotbar').innerHTML = D.MED_ORDER.map(m => '<button class="slot" data-do="card:med:' + m + '" title="' + esc('点开' + D.ITEMS[m].name + '：' + D.MEDS[m].effect + '（按 2 打开列表也能用）') + '"><kbd>2</kbd>' + hudIcon(m, 30) + '<b id="med-' + m + '">0</b><small>' + D.ITEMS[m].name + '</small></button>').join('');
   }
-  const STATUS = { burn: ['着火', '#ff7a3a'], frozen: ['冻僵', '#8ad8ff'], ammonia: ['氨气·跑不动', '#e8f0f6'], gas: ['氯气中毒', '#c8e070'], chill: ['冷冻减速', '#a8e8ff'], adrenaline: ['肾上腺素·体力不掉', '#ffcf5a'], energy: ['咖啡因·体力不掉', '#7ab8ff'], hydrate: ['补水中', '#6ad8e8'], tremor: ['手抖', '#ffb08a'], heal: ['包扎中', '#7ae08a'] };
+  const STATUS = { mask: ['戴着防毒面具', '#9ad0e0'], burn: ['着火', '#ff7a3a'], frozen: ['冻僵', '#8ad8ff'], ammonia: ['氨气·跑不动', '#e8f0f6'], gas: ['氯气中毒', '#c8e070'], chill: ['冷冻减速', '#a8e8ff'], adrenaline: ['肾上腺素·体力不掉', '#ffcf5a'], energy: ['咖啡因·体力不掉', '#7ab8ff'], hydrate: ['补水中', '#6ad8e8'], tremor: ['手抖', '#ffb08a'], heal: ['包扎中', '#7ae08a'] };
   function hud(s) {
     lastHud = s;
     $('hp').textContent = s.hp; $('hp-bar').style.width = s.hp + '%';
@@ -181,7 +187,7 @@
     $('weapon').innerHTML = '<div class="w-top"><span class="ammo-name" style="color:' + A.color + '"><i class="ammo-dot" style="background:' + A.color + '"></i>' + A.name + ((s.runs || []).length > 1 ? ' · 混装' : s.mag && s.ammoType !== s.magType ? ' → ' + D.AMMO[s.ammoType].short : '') + '</span><b class="mag" style="color:' + A.color + '">' + (s.reloading ? '换弹中' : s.mag + '<small> / ' + s.reserve + '</small>') + '</b></div>' +
       '<div class="mag-strip" title="弹匣：左边是最上面（先打出）">' + (s.runs || []).map(r => '<i style="flex:' + r.n + ';background:' + D.AMMO[r.t].color + '"></i>').join('') + (s.mag < 30 ? '<i class="empty" style="flex:' + (30 - s.mag) + '"></i>' : '') + '</div>' +
       '<div class="w-types">' + D.AMMO_ORDER.map(t => '<span class="' + (t === s.ammoType ? 'on' : '') + '" style="--c:' + D.AMMO[t].color + '">' + D.AMMO[t].short + ' ' + (s.ammo[t] + ((s.inMag || {})[t] || 0)) + '</span>').join('') + '<kbd>Tab</kbd></div>';
-    $('throwable').innerHTML = s.throwTotal ? hudIcon(s.throwSel, 30) + '<div><b>' + D.ITEMS[s.throwSel].name + ' × ' + s.throwCount + '</b><small>G 投掷 · T 切换（共 ' + s.throwTotal + '）</small></div>' : '<div><b>没有投掷物</b><small>工作台可以合成</small></div>';
+    $('throwable').innerHTML = s.throwTotal ? hudIcon(s.throwSel, 30) + '<div><b>' + D.ITEMS[s.throwSel].name + ' × ' + s.throwCount + '</b><small>' + (s.grenade ? (s.grenade.lever ? (s.grenade.t === 'frag' ? '保险片已松开！' + s.grenade.left.toFixed(1) + ' 秒后爆炸 · 松开左键扔' : '保险片已松开 · 松开左键扔') : (s.grenade.t === 'molotov' ? '已点燃 · 左键扔 · 右键掐灭' : '拉环已拉开 · 按住左键松保险片 · 右键插回')) : 'G 拉环 · 左键扔 · T 切换（共 ' + s.throwTotal + '）') + '</small></div>' : '<div><b>没有投掷物</b><small>工作台可以合成</small></div>';
     renderCard();
     const al = $('ally-chip'); al.hidden = !s.ally;
     if (s.ally) al.innerHTML = s.ally.down ? s.ally.name + ' · 倒下' : s.ally.name + ' <b>' + s.ally.hp + '</b> · ' + (s.ally.follow ? '跟随' : '待命') + ' <i class="ammo-dot" style="background:' + D.AMMO[s.ally.magType].color + '"></i>';
@@ -284,9 +290,9 @@
     if (mission) dot(info.player.x, info.player.y, '#ffe070', 6);
   }
   function help() {
-    const rows = [['WASD / 方向键', '移动；按住 Shift 冲刺（消耗体力，跑多了会跑不动）'], ['空格', '翻滚躲避（消耗体力）；身上着火时翻滚可以灭火'], ['鼠标左键', '瞄准并射击（按住连射）'], ['R（或鼠标中键）', '一键换弹：用当前选中的子弹把弹匣补满'], ['Tab（或按住中键 + 左键）', '弹匣面板：看弹匣里子弹的顺序；把子弹拆分出想要的数量装进弹匣（可以混装几种子弹，最后装的最先打出）；从最上面退出子弹'],
+    const rows = [['WASD / 方向键', '移动；按住 Shift 冲刺（消耗体力，跑多了会跑不动）'], ['空格', '翻滚躲避（消耗体力）；身上着火时翻滚可以灭火'], ['鼠标左键', '瞄准并射击（按住连射）'], ['R', '一键换弹：拔下旧弹匣 → 插上新弹匣 → 拉栓，用当前选中的子弹补满'], ['Tab', '弹匣面板：看弹匣里子弹的顺序；把子弹拆分出想要的数量装进弹匣（可以混装几种子弹，最后装的最先打出）；从最上面退出子弹'],
       ['长按 R / 按住鼠标右键 / X', '换子弹种类：轮盘里移到想要的子弹上松开，换一个新弹匣，旧弹匣的子弹回到胸挂（快速点右键 = 换下一种）· 普通（金黄）· 燃烧（橙红）· 冰冻（青蓝）'],
-      ['F（靠近倒地的林栎）', '救人：站着别动 4 秒，把他拉起来（生命 50）'], ['H', '拖着倒地的林栎走（走得慢、不能开枪），再按一次放下'], ['倒地时按住 F', '自救 8 秒（生命 50）；林栎没倒的话会跑过来救你；60 秒内没救起来就失败'], ['5', '护甲维修包：修头盔和护甲，修多少用多少耐久'], ['G / T', '投掷 / 切换投掷物：手雷、烟雾弹、燃烧瓶、氯气弹、液氮冰冻弹、氨气干扰弹'], ['E', '搜箱、开锁、刷门禁卡、下潜 / 上浮、呼叫直升机、看队友背包'], ['F', '背包里的便携合成台：用身上的材料现场合成（没掌握的配方要先答题；“爆炸配方”直接出手雷或炸药）'], ['1 2 3 4', '电解质水 · 急救包 · 能量饮料 · 肾上腺素'], ['B / V / C', '我的背包 / 林栎的背包 / 让林栎跟随或待命'], ['M / Esc', '地图 / 暂停']];
+      ['F（靠近倒地的林栎）', '救人：站着别动 4 秒，把他拉起来（生命 50）'], ['H', '拖着倒地的林栎走（走得慢、不能开枪），再按一次放下'], ['倒地时按住 F', '自救 8 秒（生命 50）；林栎没倒的话会跑过来救你；60 秒内没救起来就失败'], ['G / T', '拉开投掷物的拉环（燃烧瓶是点燃）/ 切换投掷物。拉开后按住左键松开保险片、松开左键扔出；手雷松开保险片 3 秒后爆炸（攥着不扔也会炸）；烟雾弹扔出去就冒烟；保险片没松开时按右键或 G 把拉环插回去'], ['E', '搜箱、开锁、刷门禁卡、下潜 / 上浮、呼叫直升机、看队友背包'], ['F', '背包里的便携合成台：用身上的材料现场合成（没掌握的配方要先答题；“爆炸配方”直接出手雷或炸药）'], ['1 / 2 / 3', '打开物品列表：1 子弹、2 饮品和药品（电解质水、急救包、能量饮料、肾上腺素、护甲维修包）、3 投掷物。列表里用鼠标中键点选，左键使用，右键取消'], ['鼠标中键', '打开物品列表（上次用的那一类）；列表打开时，中键点选物品'], ['投掷物', '列表里左键拉开拉环（燃烧瓶是点燃），再点一下左键松开保险片、扔到你点的地方（左键连点两下 = 直接扔）；右键把拉环插回去'], ['B / V / C', '我的背包 / 林栎的背包 / 让林栎跟随或待命'], ['M / Esc', '地图 / 暂停']];
     openPanel('操作指南', '<div class="panel-card">' + rows.map(([k, v]) => '<div class="panel-row"><b>' + k + '</b><span>' + v + '</span></div>').join('') + '</div>' +
       '<p class="muted">背包专门装物品（材料、贵重物品、开锁工具），胸挂装弹药、投掷物和药品，两个都不限格子，搜到的东西都能带走。每个士兵的盒子里有 10 件合成材料，小队长有 20 件。鼠标滚轮可以拉近、拉远镜头。士兵听到枪声会转头看，看得到你就开火，看不到就提高警惕过来查看；发现你会大喊叫人。</p>' +
       '<p class="muted">小队长（戴贝雷帽）血量是普通士兵的 2 倍、会连发，还带更多手雷和燃烧瓶。小队听到动静时，小队长会派一名侦察兵（头上蓝色问号）过去查看，其他人原地警戒；侦察兵一旦看到你，整个小队都会朝你开火。干掉侦察兵，小队长会带全队过来；干掉小队长，队员就没人指挥了。普通士兵每次只打一两发。敌人子弹无限，但盒子里只掉 40–60 发。</p>' +
@@ -306,6 +312,8 @@
     else if (id === 'map') map();
     else if (id === 'pause' || (id === 'home' && mission)) pause();
     else if (id === 'home') { closePanel(); showScreen(false); }
+    else if (id === 'settings') settings();
+    else if (id.startsWith('quiz:')) { try { localStorage.setItem('creek.quiz', id.slice(5) === 'easy' ? 'easy' : 'normal'); } catch {} settings(); notify('题目难度：' + (id.slice(5) === 'easy' ? '简单（三选一）' : '标准（自己算）') + ' · 新出的题按这个难度'); }
     else if (id === 'fullscreen') {
       if (document.fullscreenElement) document.exitFullscreen?.();
       else { const p = document.documentElement.requestFullscreen?.(); if (p && p.catch) p.catch(() => notify('浏览器没有允许全屏，可以按 F11')); else if (!p) notify('可以按 F11 全屏'); }

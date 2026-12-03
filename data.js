@@ -94,6 +94,10 @@
       look: '无色透明的注射液，封在玻璃安瓿瓶里，浓度 10 mg/mL。怕光、怕氧化，变成粉红色就失效了。',
       life: '人紧张、害怕时，肾上腺会分泌肾上腺素：心跳加快、呼吸道扩张。医院用它抢救过敏性休克和心脏骤停。',
       where: '实验室药品冷柜 · 沉船' },
+    ceramic: { name: '氧化铝陶瓷片', formula: 'Al₂O₃', cat: 'material', value: 5,
+      look: '一摞白色的小六角形瓷片，又硬又脆，敲起来声音清脆。',
+      life: '氧化铝陶瓷硬度很高（仅次于金刚石和碳化硅），防弹插板的迎弹面、火花塞、陶瓷刀都用它。子弹打上去，陶瓷会把弹头撞碎、磨钝，自己也碎掉一块。',
+      where: '实验室 · 泵站 · 零件柜 · 军营保险箱 · 士兵（少见）' },
     aramid: { name: '芳纶纤维', formula: '(C₁₄H₁₀N₂O₂)ₙ', cat: 'material', value: 6,
       look: '金黄色的纤维布，摸起来像结实的帆布。',
       life: '芳纶（凯夫拉）用来做防弹衣、消防服、手机壳。同样重量下强度约是钢的 5 倍。',
@@ -157,8 +161,8 @@
       look: '黄色潜水气瓶，黑色阀门。', life: '带上它可以在水下待 120 秒；不带只能憋气 30 秒。', where: '码头潜水小屋 · 工作台充氧' },
     gasmask: { name: '防毒面具', formula: '活性炭', cat: 'tool', value: 5,
       look: '橡胶面罩，前面拧着一个装活性炭的圆形滤罐。', life: '活性炭的小孔会吸附毒气分子。', where: '工作台合成' },
-    armorkit: { name: '护甲维修包', formula: '芳纶 + 环氧树脂', cat: 'med', value: 6,
-      look: '黄色小工具包：几片金黄色芳纶补片、一管环氧胶和一把压片钳。', life: '把芳纶补片用环氧树脂胶压在打坏的地方，补好头盔和护甲的防弹层。每个维修包有 50 点耐久：修了多少护甲，就用掉多少耐久。', where: '工作台合成 · 保险箱 · 小队长' },
+    armorkit: { name: '护甲维修包', formula: 'Al₂O₃ 陶瓷 + 芳纶', cat: 'med', value: 6,
+      look: '黄色小工具包：一排白色氧化铝陶瓷片、几块金黄色芳纶补片、一管环氧胶。', life: '陶瓷 + 凯夫拉的复合防弹层：外面的陶瓷片把子弹撞碎、磨钝，里面的芳纶纤维把碎片和剩下的冲击“兜住”。维修就是把打碎的陶瓷片换掉、再用环氧胶压上新的芳纶补片。每个维修包有 50 点耐久：修了多少护甲，就用掉多少耐久。', where: '工作台合成 · 保险箱 · 小队长' },
     // 门禁卡
     card_lab: { name: '实验室门禁卡', formula: '红卡', cat: 'key', value: 0,
       look: '红色门禁卡。', life: '打开实验室危险品储藏室。巡逻队长随身携带。', where: '实验室巡逻队长' },
@@ -181,7 +185,7 @@
   const AMMO_ORDER = ['normal', 'incendiary', 'freeze'];
 
   const THROWS = {
-    frag: { name: '破片手雷', color: '#6f8a4a', fuse: 2.4, radius: 64, damage: 90 },
+    frag: { name: '破片手雷', color: '#6f8a4a', fuse: 3, radius: 64, damage: 90 },
     smoke: { name: '烟雾弹', color: '#d8dcd6', radius: 74, duration: 14 },
     molotov: { name: '燃烧瓶', color: '#ff8a3a', radius: 46, duration: 8 },
     chlorine: { name: '氯气弹', color: '#c6e05a', radius: 66, duration: 11, dps: 8 },
@@ -200,14 +204,14 @@
   const MED_ORDER = ['electrolyte', 'medkit', 'energy', 'adrenaline', 'armorkit'];
   // 有耐久的物品（点数）；头盔和护甲的最大耐久
   const DUR = { medkit: 100, armorkit: 50 };
-  const ARMOR_MAX = { helmet: 50, vest: 100 };
+  const ARMOR_MAX = { helmet: 50, vest: 50 };
 
   const EFFECT = {
     ammo_normal: '伤害 16 · 金黄色曳光',
     ammo_incendiary: '伤害 12 · 打中后 3 秒持续灼伤（每秒 6）· 不会让人着火 · 能点燃树木 · 橙红色曳光',
     ammo_freeze: '伤害 11 · 打中后 3 秒持续冻伤（每秒 4）并减速 45% · 青蓝色曳光',
-    frag: '约 2.4 秒后爆炸：近处吃冲击波和破片，远一点也会被四散的破片打中（也会伤到自己）',
-    smoke: '白色烟幕 14 秒，烟里烟外互相看不见',
+    frag: 'G 拉开拉环（拉环插回去就安全）；按住左键松开保险片，3 秒后爆炸——手里攥着不扔也会炸；松开左键扔出。近处吃冲击波和破片，远一点会被破片打中',
+    smoke: 'G 拉开拉环；松开保险片扔出去，一路冒烟、落地成一片白色烟幕 14 秒（不会爆炸），烟里只能看清身边一小段',
     molotov: '火焰 8 秒，点燃敌人和树木（木屋烧不着）',
     chlorine: '黄绿色毒气 11 秒，持续伤害（戴防毒面具可减免）',
     freezeNade: '液氮急速降温：范围内的人冷得僵住约 1 秒，接着 4 秒冻伤掉血、动作变慢；地面留下减速的冰霜',
@@ -217,7 +221,7 @@
     c4: '放在锁旁点燃引信，4 秒后爆炸，箱子炸出一个洞（响声大，离远点）',
     oxygen: '水下可以呼吸 120 秒',
     blueprint: '插进合成台，直接生产 1 颗破片手雷或 1 块爆破炸药（工艺保密，一次性）',
-    gasmask: '毒气伤害和氨气的体力消耗减少 75%',
+    gasmask: '按 Q 戴上 / 摘下（扣到脸上、拉好绑带要 1 秒多）。只有戴在头上才有用：氯气伤害减少 95%，氨气几乎不呛人',
   };
 
   /* ---------- 配方与实验手册 ---------- */
@@ -402,8 +406,8 @@
         ]);
       } }),
     R('armorkit', {
-      group: '防护', out: { armorkit: 1 }, inputs: { aramid: 2 },
-      principle: '凯夫拉是一种芳纶：由许多苯环和酰胺键（–CO–NH–）连成的长链高分子。分子链笔直、排列整齐，链与链之间有大量氢键，所以同样重量下强度约是钢的 5 倍。子弹打上来时，纤维网把冲击分散开。',
+      group: '防护', out: { armorkit: 1 }, inputs: { ceramic: 1, aramid: 1 },
+      principle: '现代防弹插板是“陶瓷 + 凯夫拉”的复合结构：迎弹面是硬度很高的氧化铝陶瓷（Al₂O₃），把子弹撞碎、磨钝，把冲击分散开；背面是凯夫拉。凯夫拉是一种芳纶：由许多苯环和酰胺键（–CO–NH–）连成的长链高分子。分子链笔直、排列整齐，链与链之间有大量氢键，所以同样重量下强度约是钢的 5 倍。子弹打上来时，纤维网把冲击分散开。',
       equation: '重复单元：–[CO–C₆H₄–CO–NH–C₆H₄–NH]–',
       life: '防弹衣、防弹头盔、消防服、赛车服、光缆的加强芯都用芳纶。',
       example: { q: '凯夫拉的链与链之间主要靠什么作用力“拉”在一起？',
@@ -413,6 +417,8 @@
           { q: '凯夫拉分子中连接单体的化学键是？', choices: ['酯键', '酰胺键', '醚键', '离子键'], answer: 1, steps: ['芳纶属于聚酰胺，单体之间以酰胺键 –CO–NH– 相连'] },
           { q: '凯夫拉链与链之间最主要的作用力是？', choices: ['氢键', '离子键', '金属键'], answer: 0, steps: ['N–H 与 C=O 之间形成氢键'] },
           { q: '一件防弹衣用了 2 kg 芳纶。如果要同样强度的钢，质量约是芳纶的 5 倍，需要多少 kg 钢？', answer: 10, unit: 'kg', steps: ['2 kg × 5 = 10 kg'] },
+          { q: '氧化铝 Al₂O₃ 的摩尔质量是多少 g/mol？（Al = 27，O = 16）', answer: 102, unit: 'g/mol', steps: ['2 × 27 + 3 × 16', '= 54 + 48 = 102 g/mol'] },
+          { q: '陶瓷 + 凯夫拉的插板里，哪一层负责把子弹撞碎、磨钝？', choices: ['外层的陶瓷', '里层的凯夫拉', '中间的胶'], answer: 0, steps: ['陶瓷非常硬，迎弹面用陶瓷把弹头撞碎', '凯夫拉在背面兜住碎片'] },
         ]);
       } }),
     R('gasmask', {
@@ -461,18 +467,18 @@
     footlocker: { rolls: [1, 3], items: [['caffeine', 1, 1, .5], ['sugar', 1, 1, .4], ['aramid', 1, 1, .35], ['electrolyte', 1, 1, .3], ['energy', 1, 1, .3], ['battery', 1, 1, .3]] },
     reagent: { rolls: [2, 4], items: [['ethanol', 1, 1, .6], ['h2o2', 1, 1, .5], ['mno2', 1, 1, .45], ['hcl', 1, 1, .5], ['salt', 1, 1, .4], ['water', 1, 2, .7], ['magnesium', 1, 1, .25], ['ammonia', 1, 1, .25], ['ln2', 1, 1, .1]] },
     medfridge: { rolls: [1, 3], items: [['epinephrine', 1, 1, .55], ['electrolyte', 1, 2, .6], ['water', 1, 1, .4], ['medkit', 1, 1, .25]] },
-    metals: { rolls: [2, 3], items: [['magnesium', 1, 1, .6], ['aluminum', 1, 1, .5], ['copper', 1, 1, .4], ['zinc', 1, 1, .4]] },
+    metals: { rolls: [2, 3], items: [['magnesium', 1, 1, .6], ['aluminum', 1, 1, .5], ['copper', 1, 1, .4], ['zinc', 1, 1, .4], ['ceramic', 1, 2, .4]] },
     dewar: { rolls: [1, 1], items: [['ln2', 1, 2, 1]] },
-    parts: { rolls: [2, 3], items: [['copper', 1, 2, .7], ['zinc', 1, 1, .5], ['battery', 1, 2, .5], ['magnesium', 1, 1, .4], ['lead', 1, 1, .3]] },
+    parts: { rolls: [2, 3], items: [['copper', 1, 2, .7], ['zinc', 1, 1, .5], ['battery', 1, 2, .5], ['magnesium', 1, 1, .4], ['lead', 1, 1, .3], ['ceramic', 1, 2, .4]] },
     pipes: { rolls: [1, 3], items: [['lead', 1, 1, .5], ['rust', 1, 2, .7], ['copper', 1, 1, .3]] },
     dive: { rolls: [1, 2], items: [['lead', 1, 2, .6], ['battery', 1, 1, .4], ['energy', 1, 1, .25]] },
     tower: { rolls: [2, 3], items: [['ammo_normal', 15, 30, .6], ['energy', 1, 1, .4], ['lead', 1, 1, .4], ['battery', 1, 1, .3], ['frag', 1, 1, .15]] },
     wreck: { rolls: [2, 3], items: [['bronze', 1, 2, .75], ['silver', 1, 1, .4], ['lead', 1, 1, .3], ['copper', 1, 1, .3]] },
     wreckLocked: { rolls: [2, 4], items: [['gold', 1, 2, .85], ['silver', 1, 1, .5], ['epinephrine', 1, 1, .4], ['armorkit', 1, 1, .3]] },
     safe: { rolls: [2, 3], items: [['silver', 1, 1, .5], ['gold', 1, 1, .25], ['adrenaline', 1, 1, .35], ['epinephrine', 1, 1, .3], ['c4', 1, 1, .25], ['medkit', 1, 1, .4], ['blueprint', 1, 1, .15]] },
-    campLocked: { rolls: [2, 4], items: [['blueprint', 1, 2, .6], ['c4', 1, 1, .5], ['armorkit', 1, 1, .5], ['frag', 1, 2, .6], ['aramid', 1, 2, .5], ['ammo_incendiary', 20, 20, .35]] },
-    labLocked: { rolls: [3, 4], items: [['epinephrine', 1, 2, .7], ['ln2', 1, 1, .6], ['armorkit', 1, 1, .4], ['adrenaline', 1, 1, .4], ['gold', 1, 1, .2], ['magnesium', 1, 1, .4], ['blueprint', 1, 1, .15]] },
-    pumpLocked: { rolls: [2, 4], items: [['magnesium', 1, 2, .6], ['copper', 1, 2, .6], ['armorkit', 1, 1, .4], ['c4', 1, 1, .4], ['ammo_freeze', 20, 20, .35], ['blueprint', 1, 1, .2]] },
+    campLocked: { rolls: [2, 4], items: [['blueprint', 1, 2, .6], ['c4', 1, 1, .5], ['armorkit', 1, 1, .5], ['frag', 1, 2, .6], ['aramid', 1, 2, .5], ['ammo_incendiary', 20, 20, .35], ['ceramic', 1, 2, .4]] },
+    labLocked: { rolls: [3, 4], items: [['epinephrine', 1, 2, .7], ['ln2', 1, 1, .6], ['armorkit', 1, 1, .4], ['adrenaline', 1, 1, .4], ['gold', 1, 1, .2], ['magnesium', 1, 1, .4], ['blueprint', 1, 1, .15], ['ceramic', 1, 2, .4]] },
+    pumpLocked: { rolls: [2, 4], items: [['magnesium', 1, 2, .6], ['copper', 1, 2, .6], ['armorkit', 1, 1, .4], ['c4', 1, 1, .4], ['ammo_freeze', 20, 20, .35], ['blueprint', 1, 1, .2], ['ceramic', 1, 2, .4]] },
     // 敌人子弹无限，但盒子里只掉 40–60 发
     soldier: { rolls: [2, 4], items: [['ammo_normal', 40, 60, 1], ['electrolyte', 1, 1, .15], ['energy', 1, 1, .15], ['caffeine', 1, 1, .15], ['aramid', 1, 1, .12], ['frag', 1, 1, .12], ['armorkit', 1, 1, .08], ['smoke', 1, 1, .08], ['c4', 1, 1, .05], ['blueprint', 1, 1, .05]] },
     disruptor: { rolls: [2, 4], items: [['ammo_normal', 40, 60, 1], ['ammoniaNade', 1, 2, .85], ['ammonia', 1, 1, .3], ['salt', 1, 1, .3], ['electrolyte', 1, 1, .2]] },
@@ -514,9 +520,21 @@
   const bagged = id => { const c = ITEMS[id]?.cat; return c === 'material' || c === 'valuable' || c === 'armor' || (c === 'tool' && id !== 'gasmask'); };
 
   // 敌人盒子里的合成材料：普通士兵 10 件，巡逻队长 20 件（稀有材料概率翻倍）
+  // 题目难度：标准 = 自己算出数字填进去；简单 = 三选一。只能调难度，没有任何跳过做题的办法
+  const quizLevel = () => { try { return localStorage.getItem('creek.quiz') === 'easy' ? 'easy' : 'normal'; } catch { return 'normal'; } };
+  function makeExercise(r) {
+    const e = r.exercise();
+    if (quizLevel() !== 'easy' || e.choices) return e;
+    const a = e.answer, show = v => fmt(v) + (e.unit ? ' ' + e.unit : '');
+    const opts = [a];
+    // 错误选项来自常见错误：单位没换算（×10、×0.1、×1000）、比例弄反（×2、×0.5）
+    for (const k of [10, .1, 2, .5, 1000, .001]) { if (opts.length >= 3) break; const v = +(a * k).toPrecision(4); if (v > 0 && !opts.some(o => Math.abs(o - v) < 1e-9)) opts.push(v); }
+    for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+    return { ...e, choices: opts.map(show), answer: opts.indexOf(a), easy: true };
+  }
   const MATERIAL_POOL = [['water', 10], ['salt', 8], ['copper', 7], ['lead', 7], ['sugar', 6], ['zinc', 6], ['ethanol', 6], ['aluminum', 6], ['rust', 6], ['battery', 6],
-    ['caffeine', 5], ['bleach', 5], ['vinegar', 5], ['ammonia', 5], ['hcl', 5], ['carbon', 5], ['h2o2', 4], ['mno2', 4], ['magnesium', 3], ['aramid', 3], ['ln2', 2], ['epinephrine', 1.5], ['blueprint', 1]];
-  const RARE = new Set(['magnesium', 'aramid', 'ln2', 'epinephrine', 'blueprint']);
+    ['caffeine', 5], ['bleach', 5], ['vinegar', 5], ['ammonia', 5], ['hcl', 5], ['carbon', 5], ['h2o2', 4], ['mno2', 4], ['magnesium', 3], ['aramid', 3], ['ceramic', 3], ['ln2', 2], ['epinephrine', 1.5], ['blueprint', 1]];
+  const RARE = new Set(['magnesium', 'aramid', 'ceramic', 'ln2', 'epinephrine', 'blueprint']);
   function rollMaterials(n, rareBoost = 1) {
     const pool = MATERIAL_POOL.map(([id, w]) => [id, RARE.has(id) ? w * rareBoost : w]);
     const total = pool.reduce((s, [, w]) => s + w, 0), out = {};
@@ -534,6 +552,6 @@
 
   window.GameData = {
     ITEMS, CATS, AMMO, AMMO_ORDER, THROWS, THROW_ORDER, MEDS, MED_ORDER, EFFECT,
-    RECIPES, RECIPE, RECIPE_GROUPS, LOOT, rollLoot, rollMaterials, enemyLoot, valueOf, usesOf, bagged, inRig, CAP, fmt, DUR, ARMOR_MAX,
+    RECIPES, RECIPE, RECIPE_GROUPS, makeExercise, quizLevel, LOOT, rollLoot, rollMaterials, enemyLoot, valueOf, usesOf, bagged, inRig, CAP, fmt, DUR, ARMOR_MAX,
   };
 })();
