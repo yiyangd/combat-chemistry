@@ -32,8 +32,23 @@
       return audio;
     } catch { return null; }
   }
+  // 被闪光震撼弹震到：耳鸣，其他声音一下子变得很小，最后一秒慢慢恢复
+  let deafUntil = 0;
+  function deafK(a, delay = 0) {
+    const left = deafUntil - (a.currentTime + delay);
+    return left <= 0 ? 1 : left > 1.2 ? .1 : .1 + (1 - left / 1.2) * .9;
+  }
+  function deafen(sec) {
+    const a = ac(); if (!a) return;
+    const t = a.currentTime, o = a.createOscillator(), g = a.createGain();
+    deafUntil = Math.max(deafUntil, t + sec);
+    o.type = 'sine'; o.frequency.setValueAtTime(3800, t + .15); o.frequency.linearRampToValueAtTime(3500, t + sec);
+    g.gain.setValueAtTime(.0001, t + .15); g.gain.exponentialRampToValueAtTime(.022, t + .3); g.gain.exponentialRampToValueAtTime(.0005, t + sec);
+    o.connect(g); g.connect(a.destination); o.start(t + .15); o.stop(t + sec + .05);
+  }
   function tone(f, dur = .08, type = 'triangle', gain = .035, delay = 0, slide = .65) {
     const a = ac(); if (!a) return;
+    gain *= deafK(a, delay);
     const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
     o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f * slide), t + dur);
     g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
@@ -41,6 +56,7 @@
   }
   function noise(dur = .1, freq = 1500, gain = .06, type = 'bandpass', delay = 0) {
     const a = ac(); if (!a) return;
+    gain *= deafK(a, delay);
     const t = a.currentTime + delay, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
     s.buffer = noiseBuf; f.type = type; f.frequency.value = freq; f.Q.value = .8;
     g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
@@ -57,6 +73,9 @@
     pickmiss: () => tone(320, .05, 'square', .03),
     pickstart: () => tone(600, .05, 'triangle', .03),
     unlock: () => { tone(660, .08, 'triangle', .05, 0, 1); tone(990, .08, 'triangle', .05, .08, 1); tone(1320, .14, 'triangle', .05, .16, 1); },
+    shieldHit: w => { tone(w ? 2400 : 1500, .05, 'square', .03, 0, .8); noise(.06, w ? 5200 : 3000, .04, 'highpass'); },
+    strobe: () => { for (let i = 0; i < 12; i++) tone(3000, .02, 'square', .018, i * .1, 1); },
+    bang: n => { const k = .4 + (n || 0); noise(.18, 2600, .3 * k, 'bandpass'); noise(.7, 380, .2 * k, 'lowpass'); tone(95, .3, 'square', .07 * k, 0, .5); },
     explode: n => { noise(.8, 300, .22 * (.35 + (n || 0)), 'lowpass'); tone(70, .5, 'sine', .12 * (.3 + (n || 0))); },
     throw: () => noise(.1, 2400, .04), clink: () => tone(1900, .04, 'triangle', .03, 0, 1),
     glass: () => { noise(.25, 5200, .08, 'highpass'); tone(2400, .08, 'triangle', .02); },
@@ -142,17 +161,18 @@
     el.hidden = false;
     let sig, html;
     if (card.kind === 'med') {
-      const id = card.id, it = D.ITEMS[id], n = s.meds[id] || 0, band = id === 'medkit' && s.bandage, rep = id === 'armorkit' && s.repair;
+      const id = card.id, it = D.ITEMS[id], n = s.meds[id] || 0, band = id === 'medkit' && s.bandage, rep = (id === 'armorkit' && s.repair && s.repair !== 'window') || (id === 'glasskit' && s.repair === 'window');
       const wear = (s.wear && s.wear[id]) || [], pts = wear.reduce((a, b) => a + b, 0);
-      sig = 'med' + id + n + !!band + rep + Math.floor(pts) + (id === 'armorkit' ? s.helmet + ':' + s.vest : '');
+      sig = 'med' + id + n + !!band + rep + Math.floor(pts) + (id === 'armorkit' ? s.helmet + ':' + s.vest : '') + (id === 'glasskit' && s.shield ? 'w' + s.shield.window : '');
       html = '<div class="card-head">' + P.iconImg(id, 56) + '<div><b>' + esc(it.name) + '</b><small>' + esc(it.formula || '') + '</small><span class="card-n">× ' + n + '</span></div><button class="card-x" data-do="card:close" aria-label="关闭">×</button></div>' +
         '<p>' + esc(D.MEDS[id].effect) + '</p>' +
-        (wear.length ? '<p class="muted">耐久：' + wear.map(v => v + ' / ' + (id === 'medkit' ? 100 : 50)).join(' · ') + '（一共 ' + pts + ' 点）</p>' : '') +
+        (wear.length ? '<p class="muted">耐久：' + wear.map(v => v + ' / ' + (D.DUR[id] || 50)).join(' · ') + '（一共 ' + pts + ' 点）</p>' : '') +
         (id === 'armorkit' ? '<p>头盔 <b>' + s.helmet + '</b> / ' + s.armorMax.helmet + ' · 护甲 <b>' + s.vest + '</b> / ' + s.armorMax.vest + '</p>' : '') +
+        (id === 'glasskit' ? '<p>' + (s.shield ? '盾牌观察窗 <b>' + s.shield.window + '</b> / ' + D.SHIELD.window + (s.shield.window <= 0 ? '（碎了）' : '') : '这次没带盾牌') + '</p>' : '') +
         (band ? '<div class="card-anim"><span class="bandage-roll"></span><span class="bandage-cross">+</span><div class="card-prog"><i id="card-prog"></i></div></div><p class="muted">正在包扎 · 每秒恢复 20 生命 · 开枪或翻滚会打断</p>' : '') +
-        '<div class="card-btns">' + (band ? '<button class="primary" data-do="bandage:cancel">取消包扎</button>' : rep ? '<button class="primary" data-do="med:armorkit">停止维修</button>' :
+        '<div class="card-btns">' + (band ? '<button class="primary" data-do="bandage:cancel">取消包扎</button>' : rep ? '<button class="primary" data-do="med:' + id + '">停止维修</button>' :
           id === 'armorkit' ? '<button data-do="repairpart:helmet"' + (n && s.helmet < s.armorMax.helmet ? '' : ' disabled') + '>修头盔</button><button data-do="repairpart:vest"' + (n && s.vest < s.armorMax.vest ? '' : ' disabled') + '>修护甲</button><button class="primary" data-do="med:armorkit"' + (n ? '' : ' disabled') + '>都修</button>' :
-          '<button class="primary" data-do="med:' + id + '"' + (n ? '' : ' disabled') + '>' + (id === 'medkit' ? '开始包扎' : '使用') + '</button>') + '<button data-do="card:close">关闭</button></div>';
+          '<button class="primary" data-do="med:' + id + '"' + (n ? '' : ' disabled') + '>' + (id === 'medkit' ? '开始包扎' : id === 'glasskit' ? '换窗片' : '使用') + '</button>') + '<button data-do="card:close">关闭</button></div>';
     } else if (card.kind === 'throw') {
       const list = D.THROW_ORDER.filter(t => s.throws[t] > 0);
       sig = 'throw' + list.map(t => t + s.throws[t]).join() + s.throwSel;
@@ -165,13 +185,15 @@
   function buildHotbar() {
     $('hotbar').innerHTML = D.MED_ORDER.map(m => '<button class="slot" data-do="card:med:' + m + '" title="' + esc('点开' + D.ITEMS[m].name + '：' + D.MEDS[m].effect + '（按 2 打开列表也能用）') + '"><kbd>2</kbd>' + hudIcon(m, 30) + '<b id="med-' + m + '">0</b><small>' + D.ITEMS[m].name + '</small></button>').join('');
   }
-  const STATUS = { mask: ['戴着防毒面具', '#9ad0e0'], burn: ['着火', '#ff7a3a'], frozen: ['冻僵', '#8ad8ff'], ammonia: ['氨气·跑不动', '#e8f0f6'], gas: ['氯气中毒', '#c8e070'], chill: ['冷冻减速', '#a8e8ff'], adrenaline: ['肾上腺素·体力不掉', '#ffcf5a'], energy: ['咖啡因·体力不掉', '#7ab8ff'], hydrate: ['补水中', '#6ad8e8'], tremor: ['手抖', '#ffb08a'], heal: ['包扎中', '#7ae08a'] };
+  const STATUS = { mask: ['戴着防毒面具', '#9ad0e0'], burn: ['着火', '#ff7a3a'], frozen: ['冻僵', '#8ad8ff'], ammonia: ['氨气·跑不动', '#e8f0f6'], gas: ['氯气中毒', '#c8e070'], chill: ['冷冻减速', '#a8e8ff'], adrenaline: ['肾上腺素·体力不掉', '#ffcf5a'], energy: ['咖啡因·体力不掉', '#7ab8ff'], hydrate: ['补水中', '#6ad8e8'], tremor: ['手抖', '#ffb08a'], dazed: ['耳鸣·手抖', '#f4f0c8'], heal: ['包扎中', '#7ae08a'] };
   function hud(s) {
     lastHud = s;
     $('hp').textContent = s.hp; $('hp-bar').style.width = s.hp + '%';
     $('st').textContent = s.exhausted ? '跑不动' : s.stamina; $('st-bar').style.width = s.stamina + '%';
     $('st-bar').parentElement.classList.toggle('tired', s.exhausted);
     $('helmet').innerHTML = '头盔 <b>' + s.helmet + '</b>'; $('vest').innerHTML = '护甲 <b>' + s.vest + '</b>';
+    const sh = $('shield'); sh.hidden = !s.shield;
+    if (s.shield) { const S = s.shield; sh.classList.toggle('on', !!S.up || !!S.fixing); sh.innerHTML = '盾牌 · 窗 <b>' + S.window + '</b>' + (S.window <= 0 ? '（碎了）' : '') + (S.fixing ? ' · 换窗片中' : S.carry ? ' · 挎在左臂' : S.up ? ' · 举起' : ' · 背着 <kbd>Z</kbd>') + (S.strobe && S.up && !S.carry ? ' · 闪光灯 ' + (S.cd > 0 ? S.cd + ' 秒' : '右键') : ''); }
     $('helmet').classList.toggle('empty', !s.helmet); $('vest').classList.toggle('empty', !s.vest);
     $('bag').textContent = '背包 ' + s.bagUsed + (s.bagCap === Infinity ? ' 件' : '/' + s.bagCap); $('rig').textContent = '胸挂 ' + s.rigUsed + (s.rigCap === Infinity ? ' 格' : '/' + s.rigCap);
     $('bag').classList.toggle('full', s.bagUsed >= s.bagCap); $('rig').classList.toggle('full', s.rigUsed >= s.rigCap);
@@ -187,10 +209,10 @@
     $('weapon').innerHTML = '<div class="w-top"><span class="ammo-name" style="color:' + A.color + '"><i class="ammo-dot" style="background:' + A.color + '"></i>' + A.name + ((s.runs || []).length > 1 ? ' · 混装' : s.mag && s.ammoType !== s.magType ? ' → ' + D.AMMO[s.ammoType].short : '') + '</span><b class="mag" style="color:' + A.color + '">' + (s.reloading ? '换弹中' : s.mag + '<small> / ' + s.reserve + '</small>') + '</b></div>' +
       '<div class="mag-strip" title="弹匣：左边是最上面（先打出）">' + (s.runs || []).map(r => '<i style="flex:' + r.n + ';background:' + D.AMMO[r.t].color + '"></i>').join('') + (s.mag < 30 ? '<i class="empty" style="flex:' + (30 - s.mag) + '"></i>' : '') + '</div>' +
       '<div class="w-types">' + D.AMMO_ORDER.map(t => '<span class="' + (t === s.ammoType ? 'on' : '') + '" style="--c:' + D.AMMO[t].color + '">' + D.AMMO[t].short + ' ' + (s.ammo[t] + ((s.inMag || {})[t] || 0)) + '</span>').join('') + '<kbd>Tab</kbd></div>';
-    $('throwable').innerHTML = s.throwTotal ? hudIcon(s.throwSel, 30) + '<div><b>' + D.ITEMS[s.throwSel].name + ' × ' + s.throwCount + '</b><small>' + (s.grenade ? (s.grenade.lever ? (s.grenade.t === 'frag' ? '保险片已松开！' + s.grenade.left.toFixed(1) + ' 秒后爆炸 · 松开左键扔' : '保险片已松开 · 松开左键扔') : (s.grenade.t === 'molotov' ? '已点燃 · 左键扔 · 右键掐灭' : '拉环已拉开 · 按住左键松保险片 · 右键插回')) : 'G 拉环 · 左键扔 · T 切换（共 ' + s.throwTotal + '）') + '</small></div>' : '<div><b>没有投掷物</b><small>工作台可以合成</small></div>';
+    $('throwable').innerHTML = s.throwTotal ? hudIcon(s.throwSel, 30) + '<div><b>' + D.ITEMS[s.throwSel].name + ' × ' + s.throwCount + '</b><small>' + (s.grenade ? (s.grenade.lever ? (s.grenade.t === 'frag' || s.grenade.t === 'flashbang' ? '保险片已松开！' + s.grenade.left.toFixed(1) + (s.grenade.t === 'frag' ? ' 秒后爆炸' : ' 秒后炸响') + ' · 松开左键扔' : '保险片已松开 · 松开左键扔') : (s.grenade.t === 'molotov' ? '已点燃 · 左键扔 · 右键掐灭' : '拉环已拉开 · 按住左键松保险片 · 右键插回')) : 'G 拉环 · 左键扔 · T 切换（共 ' + s.throwTotal + '）') + '</small></div>' : '<div><b>没有投掷物</b><small>工作台可以合成</small></div>';
     renderCard();
     const al = $('ally-chip'); al.hidden = !s.ally;
-    if (s.ally) al.innerHTML = s.ally.down ? s.ally.name + ' · 倒下' : s.ally.name + ' <b>' + s.ally.hp + '</b> · ' + (s.ally.follow ? '跟随' : '待命') + ' <i class="ammo-dot" style="background:' + D.AMMO[s.ally.magType].color + '"></i>';
+    if (s.ally) al.innerHTML = s.ally.down ? s.ally.name + ' · 倒下' : s.ally.name + ' <b>' + s.ally.hp + '</b> · ' + (s.ally.air != null ? '水下 · ' + (s.ally.onTank ? '氧气' : '憋气') + ' ' + s.ally.air + ' 秒' : s.ally.follow ? '跟随' : '待命') + ' <i class="ammo-dot" style="background:' + D.AMMO[s.ally.magType].color + '"></i>';
     const tb = $('tut-box'); tb.hidden = !s.tut;
     if (s.tut) { $('tut-title').textContent = s.tut.title; $('tut-step').textContent = s.tut.i + ' / ' + s.tut.n; $('tut-text').textContent = s.tut.text; }
   }
@@ -233,7 +255,7 @@
       if (!kit) { loading.hidden = true; return; }
       showScreen(true); buildHotbar();
       try {
-        mission = FieldPlay.start($('field'), kit, { hud, menu, closeMenu, notice: notify, callout, end, sound, minimap: $('minimap'), answered: id => Station.recordMastery(id) });
+        mission = FieldPlay.start($('field'), kit, { hud, menu, closeMenu, notice: notify, callout, end, sound, deafen, minimap: $('minimap'), answered: id => Station.recordMastery(id) });
       } catch (e) {
         console.error(e); Station.finish({ won: false, runId: kit.runId, player: {}, stats: { reason: '地图加载失败' } }); showScreen(false);
         notify('地图加载失败：' + e.message);
@@ -290,7 +312,7 @@
     if (mission) dot(info.player.x, info.player.y, '#ffe070', 6);
   }
   function help() {
-    const rows = [['WASD / 方向键', '移动；按住 Shift 冲刺（消耗体力，跑多了会跑不动）'], ['空格', '翻滚躲避（消耗体力）；身上着火时翻滚可以灭火'], ['鼠标左键', '瞄准并射击（按住连射）'], ['R', '一键换弹：拔下旧弹匣 → 插上新弹匣 → 拉栓，用当前选中的子弹补满'], ['Tab', '弹匣面板：看弹匣里子弹的顺序；把子弹拆分出想要的数量装进弹匣（可以混装几种子弹，最后装的最先打出）；从最上面退出子弹'],
+    const rows = [['WASD / 方向键', '移动；按住 Shift 冲刺（消耗体力，跑多了会跑不动）'], ['空格', '翻滚躲避（消耗体力）；身上着火时翻滚可以灭火'], ['Z', '举起 / 背起防弹盾牌：盾身（芳纶板）打不穿也打不烂，只留弹坑；观察窗 25 点耐久，打碎后窗口空了，打到那里的子弹会穿过来，盾牌照样能用。举起时挡正面，走得慢、不能翻滚，开枪稍微散一点；举着盾按住 Shift 跑，盾牌挎到左臂上护住左侧；背在背上护住正后方'], ['2 → 修头盔 / 修护甲 / 修观察窗', '按 2 打开列表，鼠标中键选要修哪一件，左键开始修：护甲维修包修头盔或护甲，观察窗修复包给盾牌换窗片（盾牌立在身前，开枪、翻滚或按 Z 会打断）'], ['举盾时按鼠标右键', '打开盾牌上的战术频闪灯（要先在工作台合成）：正前方的敌人被晃得看不清，开枪乱打、还可能打到自己人；冷却 6 秒'], ['鼠标左键', '瞄准并射击（按住连射）'], ['R', '一键换弹：拔下旧弹匣 → 插上新弹匣 → 拉栓，用当前选中的子弹补满'], ['Tab', '弹匣面板：看弹匣里子弹的顺序；把子弹拆分出想要的数量装进弹匣（可以混装几种子弹，最后装的最先打出）；从最上面退出子弹'],
       ['长按 R / 按住鼠标右键 / X', '换子弹种类：轮盘里移到想要的子弹上松开，换一个新弹匣，旧弹匣的子弹回到胸挂（快速点右键 = 换下一种）· 普通（金黄）· 燃烧（橙红）· 冰冻（青蓝）'],
       ['F（靠近倒地的林栎）', '救人：站着别动 4 秒，把他拉起来（生命 50）'], ['H', '拖着倒地的林栎走（走得慢、不能开枪），再按一次放下'], ['倒地时按住 F', '自救 8 秒（生命 50）；林栎没倒的话会跑过来救你；60 秒内没救起来就失败'], ['G / T', '拉开投掷物的拉环（燃烧瓶是点燃）/ 切换投掷物。拉开后按住左键松开保险片、松开左键扔出；手雷松开保险片 3 秒后爆炸（攥着不扔也会炸）；烟雾弹扔出去就冒烟；保险片没松开时按右键或 G 把拉环插回去'], ['E', '搜箱、开锁、刷门禁卡、下潜 / 上浮、呼叫直升机、看队友背包'], ['F', '背包里的便携合成台：用身上的材料现场合成（没掌握的配方要先答题；“爆炸配方”直接出手雷或炸药）'], ['1 / 2 / 3', '打开物品列表：1 子弹、2 饮品和药品（电解质水、急救包、能量饮料、肾上腺素、护甲维修包）、3 投掷物。列表里用鼠标中键点选，左键使用，右键取消'], ['鼠标中键', '打开物品列表（上次用的那一类）；列表打开时，中键点选物品'], ['投掷物', '列表里左键拉开拉环（燃烧瓶是点燃），再点一下左键松开保险片、扔到你点的地方（左键连点两下 = 直接扔）；右键把拉环插回去'], ['B / V / C', '我的背包 / 林栎的背包 / 让林栎跟随或待命'], ['M / Esc', '地图 / 暂停']];
     openPanel('操作指南', '<div class="panel-card">' + rows.map(([k, v]) => '<div class="panel-row"><b>' + k + '</b><span>' + v + '</span></div>').join('') + '</div>' +

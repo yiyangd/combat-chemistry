@@ -16,9 +16,9 @@
   const initial = () => ({
     version: 2, credits: 60,
     stock: { salt: 2, water: 4, sugar: 1, caffeine: 1, copper: 2, zinc: 1, lead: 2, ethanol: 2, battery: 1, rust: 1, aluminum: 1,
-      ammo_normal: 120, ammo_incendiary: 20, ammo_freeze: 0, electrolyte: 2, energy: 1, smoke: 1, molotov: 1, thermite: 1, c4: 1, oxygen: 1 },
-    gear: { helmet: [AMAX.helmet], vest: [AMAX.vest] }, wear: { medkit: [], armorkit: [] }, tankAir: 0,
-    bring: { ammo_normal: 120, ammo_incendiary: 20, ammo_freeze: 20, smoke: 1, molotov: 1, frag: 1, chlorine: 1, freezeNade: 1, ammoniaNade: 1, electrolyte: 2, medkit: 1, energy: 1, adrenaline: 1, armorkit: 1, thermite: 1, c4: 1, oxygen: 1, gasmask: 1, blueprint: 1, card_lab: 1, card_pump: 1 },
+      ammo_normal: 120, ammo_incendiary: 20, ammo_freeze: 0, electrolyte: 2, energy: 1, smoke: 1, molotov: 1, thermite: 1, c4: 1, oxygen: 1, glasskit: 1 },
+    gear: { helmet: [AMAX.helmet], vest: [AMAX.vest], shield: [D.SHIELD.window] }, shieldBring: true, wear: { medkit: [], armorkit: [], glasskit: [] }, tankAir: 0,
+    bring: { ammo_normal: 120, ammo_incendiary: 20, ammo_freeze: 20, smoke: 1, molotov: 1, frag: 1, chlorine: 1, freezeNade: 1, ammoniaNade: 1, electrolyte: 2, medkit: 1, energy: 1, adrenaline: 1, armorkit: 1, glasskit: 1, thermite: 1, c4: 1, oxygen: 1, gasmask: 1, blueprint: 1, card_lab: 1, card_pump: 1 },
     ammoType: 'normal',
     crew: { hired: true, assigned: true, gear: { helmet: [0], vest: [AMAX.vest] }, bring: { ammo_normal: 60, ammo_incendiary: 0, ammo_freeze: 0, electrolyte: 1, energy: 0, smoke: 0, frag: 0, molotov: 0, freezeNade: 0, chlorine: 0, medkit: 0, armorkit: 0 }, ammoType: 'normal' },
     mastery: {}, tutorialDone: false, manualSeen: false,
@@ -46,6 +46,11 @@
     const sum = a => (Array.isArray(a) ? a : []).reduce((t, v) => t + Math.max(0, +v || 0), 0);
     const gearOf = g => ({ helmet: [Math.min(AMAX.helmet, sum(g?.helmet))], vest: [Math.min(AMAX.vest, sum(g?.vest))] });
     s.gear = gearOf(raw.gear);
+    // 防弹盾牌：盾身打不烂，只记观察窗的耐久；旧存档直接发一面新的（更早的 [盾身, 窗] 格式取后一个）
+    const sh = Array.isArray(raw.gear?.shield) ? raw.gear.shield : [D.SHIELD.window];
+    s.gear.shield = [Math.min(D.SHIELD.window, Math.max(0, +(sh.length >= 2 ? sh[1] : sh[0]) || 0))];
+    if (!Array.isArray(raw.gear?.shield) || raw.gear.shield.length >= 2) s.stock.glasskit = (s.stock.glasskit || 0) + 1;   // 第一次拿到这面盾牌：顺便发一个观察窗修复包
+    s.shieldBring = raw.shieldBring !== false;
     s.tankAir = Math.min(120, int(raw.tankAir));
     for (const k of Object.keys(s.bring)) if (raw.bring && own(raw.bring, k)) s.bring[k] = int(raw.bring[k]);
     if (D.AMMO[raw.ammoType]) s.ammoType = raw.ammoType;
@@ -176,12 +181,22 @@
     const gear = state.gear;
     const crew = state.crew.hired ? (state.crew.assigned ? '林栎随队 · ' + btn('让他留守', 'assign') : '林栎留守基地 · ' + btn('带他出发', 'assign', '', { primary: true })) : '还没有队友 · ' + btn('去招募', 'open', 'crew');
     return grid(
-      card('防护', row('头盔耐久', armorText(gear, 'helmet')) + row('护甲耐久', armorText(gear, 'vest')) + btn('去维修', 'open', 'armor')),
+      card('防护', row('头盔耐久', armorText(gear, 'helmet')) + row('护甲耐久', armorText(gear, 'vest')) + row('盾牌', state.shieldBring ? '观察窗 <b>' + Math.round(gear.shield[0]) + '</b> / ' + D.SHIELD.window + (gear.shield[0] <= 0 ? '（碎了）' : '') + (have('strobe') ? ' · 有闪光灯' : '') : '这次不带') + btn('去维修', 'open', 'armor')),
       card('队友', '<div class="panel-row">' + crew + '</div>' + (state.crew.assigned ? btn('给林栎配装', 'open', 'crew') : ''))
     ) + bringBlock('player') + '<div class="dialog-actions">' + btn('开始行动', 'launch', '', { primary: true }) + '</div>';
   }
 
   /* ---------- 防护与维修 ---------- */
+  function shieldCard() {
+    const v = state.gear.shield[0], max = D.SHIELD.window, kits = kitTotal('glasskit');
+    return card('防弹盾牌', '<div class="plate-slot">' + icon('shield', 30) + '<b>盾身</b><b>打不烂</b><span class="muted">芳纶板只会留下弹坑</span></div>' +
+      '<div class="plate-slot">' + icon('glasskit', 30) + '<b>观察窗</b>' + plateBar(v, max) + '<b>' + Math.round(v) + ' / ' + max + (v <= 0 ? '（碎了）' : '') + '</b>' +
+      btn(max - v > 0 ? (kits > 0 ? '换窗片（用 ' + Math.min(Math.ceil(max - v), Math.floor(kits)) + ' 点）' : '没有修复包') : '完好', 'repair-shield', 'window', { small: true, disabled: max - v <= 0 || kits <= 0 }) + '</div>' +
+      '<div class="panel-row"><span>' + (have('glasskit') ? '观察窗修复包 × ' + have('glasskit') + ' · 一共 <b>' + Math.floor(kits) + '</b> 点（每个 25 点）' : '仓库里没有观察窗修复包') + '</span>' + btn('去工作台合成', 'recipe', 'glasskit', { small: true }) + '</div>' +
+      '<div class="panel-row"><span>' + (state.shieldBring ? '这次<b>带上</b>盾牌' : '这次<b>不带</b>盾牌') + '</span>' + btn(state.shieldBring ? '不带了' : '带上', 'shield-bring', '', { small: true }) + '</div>' +
+      '<div class="panel-row"><span>' + (have('strobe') ? '战术频闪灯：<b>已装在盾牌上</b>（举盾时右键）' : '还没有频闪灯') + '</span>' + (have('strobe') ? '' : btn('去工作台合成', 'recipe', 'strobe', { small: true })) + '</div>' +
+      note('行动中按 Z 举起 / 背到背上。盾身（芳纶板）子弹打不穿、也打不烂，只留弹坑；约五分之一的子弹打在观察窗（聚碳酸酯）上，窗碎了窗口就空了，打到那里的子弹会穿过来，但盾牌照样能用。举着盾按 Shift 跑，盾牌挎到左臂上护住左侧；背在背上护住正后方。行动中按 2 选“修观察窗”也能修。'));
+  }
   function armorPage() {
     const kits = kitTotal('armorkit');
     const slot = (who, part) => {
@@ -191,7 +206,7 @@
     };
     const kitLine = have('armorkit') ? '护甲维修包 × ' + have('armorkit') + ' · 一共还剩 <b>' + Math.floor(kits) + '</b> 点耐久（每个 50 点）' : '仓库里没有护甲维修包';
     return note('头盔和护甲没有等级，只有耐久：头盔最多 ' + AMAX.helmet + ' 点，护甲最多 ' + AMAX.vest + ' 点。有耐久时能挡下约 60% 的子弹、破片和爆炸伤害，挡伤害时耐久会下降，打空就不防弹了。用护甲维修包修：缺多少修多少，修多少点就用掉维修包多少点耐久。') +
-      grid(card('我的防护', slot('player', 'helmet') + slot('player', 'vest')), state.crew.hired ? card('林栎的防护', slot('ally', 'helmet') + slot('ally', 'vest')) : '', card('维修包', note(kitLine) + btn('去工作台合成护甲维修包', 'recipe', 'armorkit')));
+      grid(card('我的防护', slot('player', 'helmet') + slot('player', 'vest')), shieldCard(), state.crew.hired ? card('林栎的防护', slot('ally', 'helmet') + slot('ally', 'vest')) : '', card('维修包', note(kitLine) + btn('去工作台合成护甲维修包', 'recipe', 'armorkit')));
   }
 
   /* ---------- 仓库 ---------- */
@@ -202,7 +217,7 @@
     let ids = Object.keys(D.ITEMS).filter(k => D.ITEMS[k].cat === ui.whCat && (have(k) > 0 || ui.whCat === 'material'));
     if (ui.whCat === 'material') ids.sort((a, b) => (have(b) > 0) - (have(a) > 0));
     const cells = ids.map(k => '<button type="button" class="wh-cell' + (have(k) ? '' : ' none') + (ui.item === k ? ' sel' : '') + '" data-station="wh-item" data-value="' + k + '">' + icon(k, 48) + '<b>' + D.ITEMS[k].name + '</b><small>' + D.ITEMS[k].formula + '</small><span>' + (D.ITEMS[k].perUnit ? have(k) + ' 发' : '× ' + have(k)) + '</span></button>').join('');
-    const plates = ui.whCat === 'med' ? note('急救包每个 100 点耐久、护甲维修包每个 50 点：' + ['medkit', 'armorkit'].filter(k => have(k)).map(k => D.ITEMS[k].name + '还剩 ' + Math.floor(kitTotal(k)) + ' 点').join('，') + (have('medkit') || have('armorkit') ? '。' : '仓库里还没有。')) : '';
+    const plates = ui.whCat === 'med' ? note('急救包每个 100 点耐久、护甲维修包每个 50 点、观察窗修复包每个 25 点：' + ['medkit', 'armorkit', 'glasskit'].filter(k => have(k)).map(k => D.ITEMS[k].name + '还剩 ' + Math.floor(kitTotal(k)) + ' 点').join('，') + (have('medkit') || have('armorkit') || have('glasskit') ? '。' : '仓库里还没有。')) : '';
     return '<div class="balance">据点余额 <b>' + state.credits + '</b> 券</div>' + tabs + (ui.item ? detail(ui.item) : '') + '<div class="wh-grid">' + (cells || note('这一类还没有东西。')) + '</div>' + plates;
   }
   function detail(id) {
@@ -342,6 +357,14 @@
         g[part][0] = Math.min(AMAX[part], (g[part][0] || 0) + got);
         msg = (part === 'helmet' ? '头盔' : '护甲') + '修好了 ' + Math.round(got) + ' 点 · 维修包还剩 ' + Math.floor(kitTotal('armorkit')) + ' 点'; hooks.sound?.('craft'); break;
       }
+      case 'repair-shield': {
+        const max = D.SHIELD.window, g = state.gear.shield;
+        const miss = max - (g[0] || 0); if (miss <= 0) return;
+        const got = usePts('glasskit', miss); if (got <= 0) return;
+        g[0] = Math.min(max, (g[0] || 0) + got);
+        msg = '换上了新的聚碳酸酯窗片，观察窗修好了 ' + Math.round(got) + ' 点 · 修复包还剩 ' + Math.floor(kitTotal('glasskit')) + ' 点'; hooks.sound?.('craft'); break;
+      }
+      case 'shield-bring': state.shieldBring = !state.shieldBring; msg = state.shieldBring ? '这次带上盾牌' : '这次不带盾牌'; break;
       case 'wh-cat': if (D.CATS[val]) { ui.whCat = val; ui.item = null; } break;
       case 'wh-item': ui.item = val || null; keepScroll = false; break;
       case 'sell': {
@@ -405,11 +428,13 @@
     if (mode === 'tutorial') {
       // 训练：林栎当教官，每样道具发一份练习用
       kit = { runId, mode, mastery: clone(state.mastery),
-        player: { ammo: { normal: 60, incendiary: 20, freeze: 20 }, ammoType: 'normal', throws: { frag: 1, smoke: 1, molotov: 1 }, meds: { electrolyte: 1, energy: 1, medkit: 1, adrenaline: 1, armorkit: 1 }, tools: { gasmask: 1, oxygen: 1 }, keys: {}, armor: { helmet: [AMAX.helmet], vest: [AMAX.vest] }, flare: 0 },
-        ally: { name: '林栎', ammo: { normal: 60 }, ammoType: 'normal', throws: {}, meds: {}, tools: { gasmask: 1 }, keys: {}, armor: { helmet: [AMAX.helmet], vest: [AMAX.vest] } } };
+        player: { ammo: { normal: 60, incendiary: 20, freeze: 20 }, ammoType: 'normal', throws: { frag: 1, smoke: 1, flashbang: 1, molotov: 1 }, meds: { electrolyte: 1, energy: 1, medkit: 1, adrenaline: 1, armorkit: 1, glasskit: 1 }, tools: { gasmask: 1, oxygen: 1 }, keys: {}, armor: { helmet: [AMAX.helmet], vest: [AMAX.vest] }, flare: 0, shield: { window: D.SHIELD.window, strobe: true } },
+        ally: { name: '林栎', ammo: { normal: 60 }, ammoType: 'normal', throws: {}, meds: {}, tools: { gasmask: 1, oxygen: 1 }, keys: {}, armor: { helmet: [AMAX.helmet], vest: [AMAX.vest] } } };
     } else {
       const player = kitFrom(state.bring, state.ammoType, state.gear, true, BASIC_AMMO);
       player.flare = 1;
+      // 盾牌：选了带、而且没被打烂才带；仓库里有频闪灯就装在盾牌上
+      player.shield = state.shieldBring ? { window: state.gear.shield[0], strobe: have('strobe') > 0 } : null;   // 观察窗碎了也能带，只是窗口那里挡不住
       player.ammo.normal += BASIC_AMMO; player.basicAmmo = BASIC_AMMO;
       let ally = null;
       if (state.crew.hired && state.crew.assigned) { ally = kitFrom(state.crew.bring, state.crew.ammoType, state.crew.gear, false, 0, D.CAP.allyRig); ally.name = '林栎'; }
@@ -457,6 +482,7 @@
       state.wins++;
     }
     gearBack(state.gear, p.armor);
+    if (p.shield) state.gear.shield = [Math.min(D.SHIELD.window, Math.max(0, +p.shield.window || 0))];   // 观察窗的损耗保留
     if (a && state.crew.hired) gearBack(state.crew.gear, a.armor);
     state.runs++;
     const st = result.stats || {};

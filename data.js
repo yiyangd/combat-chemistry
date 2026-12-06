@@ -107,6 +107,10 @@
       life: '锌锰干电池：锌筒做负极，中间的石墨棒做正极，里面填着二氧化锰和氯化铵糊。可以在工作台拆解回收。',
       where: '小屋 · 泵站 · 营地 · 码头' },
     // 贵重物品
+    polycarb: { name: '聚碳酸酯板', formula: '(C₁₆H₁₄O₃)ₙ', cat: 'material', value: 4,
+      look: '一块透明的硬塑料板，边上还留着温室顶棚的螺丝孔；使劲弯也不会碎。',
+      life: '温室的透明顶棚、护目镜、头盔面罩、光盘都是聚碳酸酯（PC）做的：透明、很韧，被砸只会凹进去，不会像普通玻璃那样碎成尖片。防弹玻璃最里面的那一层就是它。',
+      where: '温室 · 工具棚 · 营地柜子' },
     gold: { name: '金币', formula: 'Au', cat: 'valuable', value: 14,
       look: '金黄色，放在水底几百年还是亮闪闪的。',
       life: '金非常不活泼，不和氧气、水反应，所以沉船里的金币不会生锈。',
@@ -135,6 +139,10 @@
       look: '装着酒精、塞着布条的玻璃瓶。', life: '瓶子摔碎后酒精铺开燃烧，能点燃敌人和树木，但烧不着木屋。', where: '工作台合成' },
     chlorine: { name: '氯气弹', formula: 'Cl₂', cat: 'throwable', value: 4,
       look: '黄绿色标记的密封罐。', life: '84 消毒液遇酸放出氯气——这正是现实中不能混用清洁剂的原因。', where: '工作台合成' },
+    flashbang: { name: '闪光震撼弹', formula: 'Mg', cat: 'throwable', value: 4,
+      look: '灰色小铁罐，罐身开着一圈小孔，顶上是拉环和保险片。',
+      life: '罐里装的就是燃烧弹里的镁粉。保险片松开 1.5 秒后，镁粉在密闭的小铁罐里一瞬间烧完，放出大量的热：罐里的空气来不及跑出去，被急剧加热、猛烈膨胀，压强一下子升高，从小孔冲出去时“砰”地一声巨响，同时闪一道白光。它不会炸出破片，靠巨响把人震懵：耳鸣、短暂听不见、手发抖。',
+      where: '工作台合成 · 军营 · 小队长' },
     freezeNade: { name: '液氮冰冻弹', formula: 'N₂(l)', cat: 'throwable', value: 4,
       look: '白蓝相间的保温罐，外壁挂着霜。', life: '液氮瞬间气化吸热，让附近的人冷得一下子僵住、皮肤冻伤、手脚发僵变慢。', where: '工作台合成' },
     ammoniaNade: { name: '氨气干扰弹', formula: 'NH₃', cat: 'throwable', value: 3,
@@ -159,8 +167,20 @@
       where: '巡逻队长 · 军营保险箱 · 弹药箱 · 士兵（少见）' },
     oxygen: { name: '氧气罐', formula: 'O₂', cat: 'tool', value: 4,
       look: '黄色潜水气瓶，黑色阀门。', life: '带上它可以在水下待 120 秒；不带只能憋气 30 秒。', where: '码头潜水小屋 · 工作台充氧' },
+    strobe: { name: '战术频闪灯', formula: 'LED + Zn/MnO₂', cat: 'tool', value: 4,
+      look: '装在盾牌左上角的小方灯，铝箔反光碗，后面接着一节干电池。',
+      life: '干电池放电（锌失去电子）点亮 LED，铝箔把光聚成一束；每秒闪十几次的强光让人眼来不及适应，看不清东西。装在盾牌上，举盾时按右键开灯。',
+      where: '工作台合成（旧干电池 + 铜线 + 铝箔）' },
+    shield: { name: '防弹盾牌', formula: '芳纶 + 聚碳酸酯', cat: 'armor', value: 0,
+      look: '一人高的深绿色盾牌，上面开着一个小观察窗，中间一条白色反光条；挨过的子弹会在上面留下一个个弹坑。',
+      life: '盾身是几十层芳纶纤维压成的硬板，子弹打不穿、也打不烂，只会留下弹坑；观察窗是聚碳酸酯防弹玻璃（25 点耐久），打碎以后窗口就空了，打到那里的子弹会直接穿过来——但盾牌照样能用。观察窗用“观察窗修复包”修。跑动时盾牌挎在左臂上，护住身体左侧。',
+      where: '基地自带一面，在“防护与维修”里选择带不带' },
     gasmask: { name: '防毒面具', formula: '活性炭', cat: 'tool', value: 5,
       look: '橡胶面罩，前面拧着一个装活性炭的圆形滤罐。', life: '活性炭的小孔会吸附毒气分子。', where: '工作台合成' },
+    glasskit: { name: '观察窗修复包', formula: '聚碳酸酯 PC', cat: 'med', value: 5,
+      look: '透明袋子里装着一块切好的聚碳酸酯窗片、一圈黑色橡胶密封条和一把小螺丝刀。',
+      life: '盾牌的观察窗是聚碳酸酯防弹玻璃：子弹打上去，它会凹陷、发白、开裂，把冲击吸收掉。修的时候拧开窗框，抠掉打裂的旧窗片，压进新窗片，再把密封条按紧。每个修复包有 25 点耐久（正好一整块窗）：修了多少，就用掉多少。',
+      where: '工作台合成（聚碳酸酯板）· 营地储物箱' },
     armorkit: { name: '护甲维修包', formula: 'Al₂O₃ 陶瓷 + 芳纶', cat: 'med', value: 6,
       look: '黄色小工具包：一排白色氧化铝陶瓷片、几块金黄色芳纶补片、一管环氧胶。', life: '陶瓷 + 凯夫拉的复合防弹层：外面的陶瓷片把子弹撞碎、磨钝，里面的芳纶纤维把碎片和剩下的冲击“兜住”。维修就是把打碎的陶瓷片换掉、再用环氧胶压上新的芳纶补片。每个维修包有 50 点耐久：修了多少护甲，就用掉多少耐久。', where: '工作台合成 · 保险箱 · 小队长' },
     // 门禁卡
@@ -187,36 +207,41 @@
   const THROWS = {
     frag: { name: '破片手雷', color: '#6f8a4a', fuse: 3, radius: 64, damage: 90 },
     smoke: { name: '烟雾弹', color: '#d8dcd6', radius: 74, duration: 14 },
+    flashbang: { name: '闪光震撼弹', color: '#e8eef0', radius: 80, fuse: 1.5, daze: 6 },
     molotov: { name: '燃烧瓶', color: '#ff8a3a', radius: 46, duration: 8 },
     chlorine: { name: '氯气弹', color: '#c6e05a', radius: 66, duration: 11, dps: 8 },
     freezeNade: { name: '液氮冰冻弹', color: '#a8f0ff', radius: 60, freeze: 1.2 },
     ammoniaNade: { name: '氨气干扰弹', color: '#e8f0f6', radius: 58, duration: 8 },
   };
-  const THROW_ORDER = ['frag', 'smoke', 'molotov', 'chlorine', 'freezeNade', 'ammoniaNade'];
+  const THROW_ORDER = ['frag', 'smoke', 'flashbang', 'molotov', 'chlorine', 'freezeNade', 'ammoniaNade'];
 
   const MEDS = {
     electrolyte: { key: '1', effect: '补水：20 秒内体力慢慢回升（每秒 +4，跑动时也在恢复）；不能治伤' },
     medkit: { key: '2', effect: '包扎：每秒恢复 20 生命，掉了多少补多少，回多少血就用掉多少耐久（每个 100 点）；包扎时走得慢，可以随时取消，开枪或翻滚会打断' },
     energy: { key: '3', effect: '30 秒内体力条不会往下掉（并不恢复体力）；药效过后体力掉到 20' },
-    armorkit: { key: '5', effect: '修头盔和护甲：每秒修 25 点，缺多少修多少，修多少就用掉多少耐久（每个 50 点）；开枪或翻滚会打断' },
+    armorkit: { key: '5', effect: '修头盔或护甲：按 2 打开列表，鼠标中键选“头盔”或“护甲”，左键开始修；每秒修 25 点，缺多少修多少，修多少就用掉多少耐久（每个 50 点）；开枪或翻滚会打断' },
+    glasskit: { key: '6', effect: '修盾牌的观察窗：每秒修 10 点，缺多少修多少，修多少就用掉多少耐久（每个 25 点）；修的时候盾牌立在身前，开枪、翻滚或按 Z 会打断' },
     adrenaline: { key: '4', effect: '体力 +50；12 秒内体力不会下降、移速 +15%、痛感减轻（受伤 −20%）；药效过后手抖 6 秒，射击变散' },
   };
-  const MED_ORDER = ['electrolyte', 'medkit', 'energy', 'adrenaline', 'armorkit'];
+  const MED_ORDER = ['electrolyte', 'medkit', 'energy', 'adrenaline', 'armorkit', 'glasskit'];
   // 有耐久的物品（点数）；头盔和护甲的最大耐久
-  const DUR = { medkit: 100, armorkit: 50 };
+  const DUR = { medkit: 100, armorkit: 50, glasskit: 25 };
   const ARMOR_MAX = { helmet: 50, vest: 50 };
 
   const EFFECT = {
+    shield: '按 Z 举起 / 背到背上。盾身打不烂，子弹打上去只留弹坑；观察窗有 25 点耐久，约五分之一的子弹打在窗上，窗碎了窗口就空了，打到那里的子弹会穿过来。举起时挡正面（两侧各约 65°），走得慢、不能翻滚，开枪稍微散一点；举着盾按 Shift 跑起来，盾牌挎到左臂上，护住身体左侧；背在背上时护住正后方',
+    strobe: '装在盾牌上：举盾时按鼠标右键，频闪 1.2 秒，正前方约 190 像素内的敌人被晃得看不清 2–4.5 秒——开枪乱打，还可能打到自己人；冷却 6 秒',
     ammo_normal: '伤害 16 · 金黄色曳光',
     ammo_incendiary: '伤害 12 · 打中后 3 秒持续灼伤（每秒 6）· 不会让人着火 · 能点燃树木 · 橙红色曳光',
     ammo_freeze: '伤害 11 · 打中后 3 秒持续冻伤（每秒 4）并减速 45% · 青蓝色曳光',
     frag: 'G 拉开拉环（拉环插回去就安全）；按住左键松开保险片，3 秒后爆炸——手里攥着不扔也会炸；松开左键扔出。近处吃冲击波和破片，远一点会被破片打中',
+    flashbang: '拉环 + 保险片，松开 1.5 秒后一声巨响（光不强、没有破片）：范围内的人耳鸣、短暂听不见，开枪和投掷不稳，用东西变慢，大约 6 秒（越近越久），状态过了就好',
     smoke: 'G 拉开拉环；松开保险片扔出去，一路冒烟、落地成一片白色烟幕 14 秒（不会爆炸），烟里只能看清身边一小段',
     molotov: '火焰 8 秒，点燃敌人和树木（木屋烧不着）',
     chlorine: '黄绿色毒气 11 秒，持续伤害（戴防毒面具可减免）',
     freezeNade: '液氮急速降温：范围内的人冷得僵住约 1 秒，接着 4 秒冻伤掉血、动作变慢；地面留下减速的冰霜',
     ammoniaNade: '刺激性氨气 8 秒：敌人变慢、打不准',
-    electrolyte: MEDS.electrolyte.effect, medkit: MEDS.medkit.effect, energy: MEDS.energy.effect, adrenaline: MEDS.adrenaline.effect, armorkit: MEDS.armorkit.effect,
+    electrolyte: MEDS.electrolyte.effect, medkit: MEDS.medkit.effect, energy: MEDS.energy.effect, adrenaline: MEDS.adrenaline.effect, armorkit: MEDS.armorkit.effect, glasskit: MEDS.glasskit.effect,
     thermite: '把锁慢慢熔穿（约 5 秒），声音小，水下也能用',
     c4: '放在锁旁点燃引信，4 秒后爆炸，箱子炸出一个洞（响声大，离远点）',
     oxygen: '水下可以呼吸 120 秒',
@@ -378,6 +403,24 @@
           { q: '在家闻到氯气的刺鼻气味，正确做法是？', choices: ['躲到地下室', '往高处、上风处撤离并开窗通风', '再倒点消毒液中和'], answer: 1, steps: ['氯气比空气重，要往高处和上风处走，并通风'] },
         ]);
       } }),
+    R('flashbang', {
+      group: '投掷物', out: { flashbang: 1 }, inputs: { magnesium: 1 },
+      principle: '闪光震撼弹里装的就是燃烧弹用的镁粉。镁和空气里的氧气剧烈反应，放出大量的热和白光。关键在“密闭的小铁罐”：反应在一瞬间完成，罐里的空气来不及跑出去，被急剧加热。体积几乎不变时，气体的压强和温度（开尔文）成正比——温度升高好几倍，压强也升高好几倍，高压气体从罐上的小孔冲出去，就是那一声巨响。它不产生破片，主要靠声音让人耳鸣、发懵。',
+      equation: '2Mg + O₂ → 2MgO（放热）；体积不变时 p₁ / T₁ = p₂ / T₂',
+      life: '老式照相机的闪光粉、焰火里的白光都用过镁粉。镁条燃烧的光很刺眼，化学课上做镁条燃烧实验时不要直视。',
+      safety: '燃烧的镁不能用水灭（会和水反应放出氢气），要用沙子盖灭。',
+      example: { q: '密封罐里的空气从 27 °C 被加热到 627 °C，体积不变，压强变成原来的几倍？',
+        steps: ['先换成开尔文：T₁ = 27 + 273 = 300 K，T₂ = 627 + 273 = 900 K', '体积不变：p₂ / p₁ = T₂ / T₁', '= 900 / 300 = 3 倍'], a: '3 倍' },
+      exercise() {
+        if (Math.random() < .5) {
+          const t2 = pick([327, 477, 627, 927, 1227]);
+          return { q: `密封罐里的空气从 27 °C 被加热到 ${t2} °C，体积不变，压强变成原来的几倍？`, answer: (t2 + 273) / 300, unit: '倍',
+            steps: ['T₁ = 27 + 273 = 300 K', `T₂ = ${t2} + 273 = ${t2 + 273} K`, `p₂ / p₁ = ${t2 + 273} / 300 = ${fmt((t2 + 273) / 300)}`] };
+        }
+        const m = pick([1.2, 2.4, 3.6, 4.8, 7.2]);
+        return { q: `2Mg + O₂ → 2MgO。${m} g 镁完全燃烧，需要多少克氧气？（Mg = 24，O = 16）`, answer: m / 24 / 2 * 32, unit: 'g',
+          steps: [`n(Mg) = ${m} ÷ 24 = ${fmt(m / 24)} mol`, `n(O₂) = n(Mg) ÷ 2 = ${fmt(m / 48)} mol`, `m(O₂) = ${fmt(m / 48)} × 32 = ${fmt(m / 48 * 32)} g`] };
+      } }),
     R('freezeNade', {
       group: '投掷物', out: { freezeNade: 1 }, inputs: { ln2: 2 },
       principle: '液氮的沸点是 −196 °C。罐子破裂后，大量液氮瞬间气化、吸收热量，周围温度骤降：人会因为冷休克僵住一下，皮肤冻伤，肌肉变冷后动作明显变慢。人体有体温，不会被瞬间冻成冰块。',
@@ -421,6 +464,45 @@
           { q: '陶瓷 + 凯夫拉的插板里，哪一层负责把子弹撞碎、磨钝？', choices: ['外层的陶瓷', '里层的凯夫拉', '中间的胶'], answer: 0, steps: ['陶瓷非常硬，迎弹面用陶瓷把弹头撞碎', '凯夫拉在背面兜住碎片'] },
         ]);
       } }),
+    R('glasskit', {
+      group: '防护', out: { glasskit: 1 }, inputs: { polycarb: 1 },
+      principle: '聚碳酸酯（PC）是一种有机高分子：许多重复单元 C₁₆H₁₄O₃ 首尾相连成长链，链上有苯环，又硬又韧，而且透明。普通玻璃（硅酸盐）是脆的，被子弹打中会碎成尖片；PC 被打中时长链会被拉长、整块凹下去，把子弹的能量吸收掉。防弹玻璃就是“玻璃 + PC”一层层压起来：外层玻璃把弹头撞扁，里层 PC 把冲击和碎片兜住。修观察窗就是换上一块新的 PC 窗片，再压紧橡胶密封条。',
+      equation: '重复单元 C₁₆H₁₄O₃：M = 16 × 12 + 14 × 1 + 3 × 16 = 254 g/mol',
+      life: '温室顶棚、护目镜、摩托车头盔面罩、光盘、防弹玻璃都用聚碳酸酯。',
+      safety: '聚碳酸酯怕丙酮之类的有机溶剂（会发白、开裂），清洁用清水或中性肥皂水。切割窗片要戴手套和护目镜。',
+      example: { q: '某块聚碳酸酯的平均相对分子质量是 25400，它的平均聚合度 n 约是多少？（重复单元 C₁₆H₁₄O₃ 的式量为 254）',
+        steps: ['聚合度 = 高分子的相对分子质量 ÷ 重复单元的式量', 'n = 25400 ÷ 254 = 100'], a: '100' },
+      exercise() {
+        if (Math.random() < .5) {
+          const n = pick([50, 80, 100, 120, 150, 200]);
+          return { q: `某块聚碳酸酯的平均相对分子质量是 ${n * 254}，它的平均聚合度 n 是多少？（重复单元 C₁₆H₁₄O₃ 的式量为 254）`, answer: n, unit: '',
+            steps: ['聚合度 = 相对分子质量 ÷ 重复单元式量', `n = ${n * 254} ÷ 254 = ${n}`] };
+        }
+        return pick([
+          { q: '聚碳酸酯重复单元 C₁₆H₁₄O₃ 的式量是多少？（C = 12，H = 1，O = 16）', answer: 254, unit: '', steps: ['16 × 12 + 14 × 1 + 3 × 16', '= 192 + 14 + 48 = 254'] },
+          { q: '聚碳酸酯属于哪一类材料？', choices: ['有机高分子材料', '无机非金属材料', '金属材料'], answer: 0, steps: ['它是由许多重复单元连成长链的高分子，含碳，属于有机高分子材料'] },
+          { q: '子弹打在聚碳酸酯窗片上，窗片通常会怎样？', choices: ['像普通玻璃一样碎成尖片', '凹陷、发白，把能量吸收掉', '熔化成液体'], answer: 1, steps: ['PC 又韧又有弹性，长链被拉长、整块凹下去来吸收能量', '普通玻璃是脆的，才会碎成尖片'] },
+          { q: '清洁聚碳酸酯观察窗最好用什么？', choices: ['丙酮', '清水或中性肥皂水', '浓硫酸'], answer: 1, steps: ['丙酮等有机溶剂会让 PC 发白、开裂', '浓硫酸有强腐蚀性', '用清水或中性肥皂水最安全'] },
+        ]);
+      } }),
+    R('strobe', {
+      group: '防护', out: { strobe: 1 }, inputs: { battery: 1, copper: 1, aluminum: 1 },
+      principle: '干电池是把化学能变成电能的装置：负极的锌失去电子（Zn − 2e⁻ → Zn²⁺），电子沿着铜线流过 LED，再回到正极被二氧化锰得到——电子定向移动就是电流，LED 就亮了。铝箔像一面镜子，把光反射成一束。频闪电路让灯每秒闪十几次，人眼的瞳孔来不及调节，就会被晃得看不清。',
+      equation: '负极：Zn − 2e⁻ → Zn²⁺；1 mol Zn 失去 2 mol 电子',
+      life: '手电筒、自行车尾灯、警车的爆闪灯都是这个原理。',
+      safety: '强光不要对着人的眼睛照，频闪光可能让光敏性癫痫的人发病。废电池要投进“有害垃圾”桶。',
+      example: { q: '电池负极消耗了 1.3 g 锌，转移了多少 mol 电子？（Zn = 65）',
+        steps: ['n(Zn) = 1.3 ÷ 65 = 0.02 mol', '每个 Zn 失去 2 个电子：n(e⁻) = 0.02 × 2 = 0.04 mol'], a: '0.04 mol' },
+      exercise() {
+        if (Math.random() < .5) {
+          const m = pick([0.65, 1.3, 1.95, 3.25, 6.5]);
+          return { q: `电池负极消耗了 ${m} g 锌，转移了多少 mol 电子？（Zn = 65）`, answer: m / 65 * 2, unit: 'mol',
+            steps: [`n(Zn) = ${m} ÷ 65 = ${fmt(m / 65)} mol`, `n(e⁻) = ${fmt(m / 65)} × 2 = ${fmt(m / 65 * 2)} mol`] };
+        }
+        const n = pick([0.02, 0.04, 0.1, 0.2, 0.3]);
+        return { q: `频闪灯工作时电路里转移了 ${n} mol 电子，负极消耗了多少克锌？（Zn = 65）`, answer: n / 2 * 65, unit: 'g',
+          steps: [`n(Zn) = n(e⁻) ÷ 2 = ${fmt(n / 2)} mol`, `m(Zn) = ${fmt(n / 2)} × 65 = ${fmt(n / 2 * 65)} g`] };
+      } }),
     R('gasmask', {
       group: '防护', out: { gasmask: 1 }, inputs: { carbon: 2 },
       principle: '把木炭在高温下“活化”，里面就布满纳米级的小孔，1 g 活性炭的表面积能达到约 1000 m²（两三个篮球场那么大）。有毒气体分子会被吸附在这些孔的表面上——这是物理吸附。',
@@ -459,12 +541,12 @@
     fridge: { rolls: [1, 3], items: [['water', 1, 2, .8], ['energy', 1, 1, .35], ['sugar', 1, 1, .3], ['electrolyte', 1, 1, .15]] },
     bathroom: { rolls: [1, 3], items: [['bleach', 1, 1, .75], ['hcl', 1, 1, .6], ['h2o2', 1, 1, .45], ['electrolyte', 1, 1, .2]] },
     bedroom: { rolls: [1, 3], items: [['battery', 1, 2, .6], ['silver', 1, 1, .2], ['ethanol', 1, 1, .3], ['electrolyte', 1, 1, .25], ['energy', 1, 1, .2]] },
-    shed: { rolls: [2, 3], items: [['lead', 1, 2, .6], ['copper', 1, 1, .5], ['ethanol', 1, 1, .45], ['battery', 1, 1, .4], ['rust', 1, 1, .4], ['carbon', 1, 2, .45]] },
-    greenhouse: { rolls: [2, 3], items: [['ammonia', 1, 1, .75], ['bleach', 1, 1, .35], ['rust', 1, 1, .5], ['aluminum', 1, 1, .3], ['water', 1, 2, .45]] },
+    shed: { rolls: [2, 3], items: [['lead', 1, 2, .6], ['copper', 1, 1, .5], ['ethanol', 1, 1, .45], ['battery', 1, 1, .4], ['rust', 1, 1, .4], ['carbon', 1, 2, .45], ['polycarb', 1, 1, .25]] },
+    greenhouse: { rolls: [2, 3], items: [['ammonia', 1, 1, .75], ['bleach', 1, 1, .35], ['rust', 1, 1, .5], ['aluminum', 1, 1, .3], ['water', 1, 2, .45], ['polycarb', 1, 1, .55]] },
     supply: { rolls: [2, 4], items: [['electrolyte', 1, 1, .5], ['medkit', 1, 1, .35], ['energy', 1, 1, .45], ['ammo_normal', 20, 30, .6], ['ammo_incendiary', 10, 15, .25], ['ammo_freeze', 10, 15, .2], ['frag', 1, 1, .3], ['smoke', 1, 1, .3], ['molotov', 1, 1, .2], ['armorkit', 1, 1, .15], ['salt', 1, 2, .3], ['water', 1, 2, .3], ['ethanol', 1, 1, .25]] },
     crate: { rolls: [1, 3], items: [['battery', 1, 1, .4], ['copper', 1, 1, .35], ['zinc', 1, 1, .35], ['lead', 1, 1, .35], ['rust', 1, 1, .3], ['sugar', 1, 1, .2], ['ammo_normal', 15, 30, .3], ['energy', 1, 1, .12]] },
-    ammo: { rolls: [1, 3], items: [['ammo_normal', 20, 40, .9], ['ammo_incendiary', 10, 20, .25], ['frag', 1, 1, .3], ['smoke', 1, 1, .2], ['blueprint', 1, 1, .12]] },
-    footlocker: { rolls: [1, 3], items: [['caffeine', 1, 1, .5], ['sugar', 1, 1, .4], ['aramid', 1, 1, .35], ['electrolyte', 1, 1, .3], ['energy', 1, 1, .3], ['battery', 1, 1, .3]] },
+    ammo: { rolls: [1, 3], items: [['ammo_normal', 20, 40, .9], ['ammo_incendiary', 10, 20, .25], ['frag', 1, 1, .3], ['smoke', 1, 1, .2], ['blueprint', 1, 1, .12], ['flashbang', 1, 1, .3]] },
+    footlocker: { rolls: [1, 3], items: [['caffeine', 1, 1, .5], ['sugar', 1, 1, .4], ['aramid', 1, 1, .35], ['electrolyte', 1, 1, .3], ['energy', 1, 1, .3], ['battery', 1, 1, .3], ['polycarb', 1, 1, .2]] },
     reagent: { rolls: [2, 4], items: [['ethanol', 1, 1, .6], ['h2o2', 1, 1, .5], ['mno2', 1, 1, .45], ['hcl', 1, 1, .5], ['salt', 1, 1, .4], ['water', 1, 2, .7], ['magnesium', 1, 1, .25], ['ammonia', 1, 1, .25], ['ln2', 1, 1, .1]] },
     medfridge: { rolls: [1, 3], items: [['epinephrine', 1, 1, .55], ['electrolyte', 1, 2, .6], ['water', 1, 1, .4], ['medkit', 1, 1, .25]] },
     metals: { rolls: [2, 3], items: [['magnesium', 1, 1, .6], ['aluminum', 1, 1, .5], ['copper', 1, 1, .4], ['zinc', 1, 1, .4], ['ceramic', 1, 2, .4]] },
@@ -476,7 +558,7 @@
     wreck: { rolls: [2, 3], items: [['bronze', 1, 2, .75], ['silver', 1, 1, .4], ['lead', 1, 1, .3], ['copper', 1, 1, .3]] },
     wreckLocked: { rolls: [2, 4], items: [['gold', 1, 2, .85], ['silver', 1, 1, .5], ['epinephrine', 1, 1, .4], ['armorkit', 1, 1, .3]] },
     safe: { rolls: [2, 3], items: [['silver', 1, 1, .5], ['gold', 1, 1, .25], ['adrenaline', 1, 1, .35], ['epinephrine', 1, 1, .3], ['c4', 1, 1, .25], ['medkit', 1, 1, .4], ['blueprint', 1, 1, .15]] },
-    campLocked: { rolls: [2, 4], items: [['blueprint', 1, 2, .6], ['c4', 1, 1, .5], ['armorkit', 1, 1, .5], ['frag', 1, 2, .6], ['aramid', 1, 2, .5], ['ammo_incendiary', 20, 20, .35], ['ceramic', 1, 2, .4]] },
+    campLocked: { rolls: [2, 4], items: [['blueprint', 1, 2, .6], ['c4', 1, 1, .5], ['armorkit', 1, 1, .5], ['frag', 1, 2, .6], ['aramid', 1, 2, .5], ['ammo_incendiary', 20, 20, .35], ['ceramic', 1, 2, .4], ['flashbang', 1, 1, .3], ['glasskit', 1, 1, .35]] },
     labLocked: { rolls: [3, 4], items: [['epinephrine', 1, 2, .7], ['ln2', 1, 1, .6], ['armorkit', 1, 1, .4], ['adrenaline', 1, 1, .4], ['gold', 1, 1, .2], ['magnesium', 1, 1, .4], ['blueprint', 1, 1, .15], ['ceramic', 1, 2, .4]] },
     pumpLocked: { rolls: [2, 4], items: [['magnesium', 1, 2, .6], ['copper', 1, 2, .6], ['armorkit', 1, 1, .4], ['c4', 1, 1, .4], ['ammo_freeze', 20, 20, .35], ['blueprint', 1, 1, .2], ['ceramic', 1, 2, .4]] },
     // 敌人子弹无限，但盒子里只掉 40–60 发
@@ -552,6 +634,7 @@
 
   window.GameData = {
     ITEMS, CATS, AMMO, AMMO_ORDER, THROWS, THROW_ORDER, MEDS, MED_ORDER, EFFECT,
+    SHIELD: { window: 25, strobeCd: 6 },
     RECIPES, RECIPE, RECIPE_GROUPS, makeExercise, quizLevel, LOOT, rollLoot, rollMaterials, enemyLoot, valueOf, usesOf, bagged, inRig, CAP, fmt, DUR, ARMOR_MAX,
   };
 })();

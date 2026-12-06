@@ -22,7 +22,7 @@
       <div class="mission-tag"><i></i> 战地化学 <span>/</span> COMBAT CHEMISTRY <span>/</span> 第一张地图</div>
       <h1 id="mission-title">泵站撤离</h1>
       <p class="mission-copy">穿过森林、小屋、实验室和湖底沉船，搜集真实的化学物资。<br>回到据点，照着实验手册自己配药、做弹药，再出发。</p>
-      <div class="mission-meta"><span><b>◷</b> 30 分钟</span><span><b>⌖</b> 2 个撤离点</span><span><b>⚗</b> 16 个配方</span></div>
+      <div class="mission-meta"><span><b>◷</b> 30 分钟</span><span><b>⌖</b> 2 个撤离点</span><span><b>⚗</b> 19 个配方</span></div>
       <div class="hero-actions"><button class="start-button" data-do="start"><span class="play-triangle"></span>开始行动</button><button class="load-button" data-tab="loadout">出发配装 <span>↗</span></button><button class="load-button tutorial-button" id="tutorial-button" data-do="tutorial">新手教程 <span>★</span></button></div>
     </div>
     <button class="map-link" data-do="map">⌖ &nbsp; 查看行动地图 &nbsp; ↗</button>
@@ -43,7 +43,7 @@
       <div class="hud-tl">
         <div class="vital"><span class="lbl">生命</span><div class="bar hp"><i id="hp-bar"></i></div><b id="hp">100</b></div>
         <div class="vital"><span class="lbl">体力</span><div class="bar st"><i id="st-bar"></i></div><b id="st">100</b></div>
-        <div class="armor-row"><span class="chip" id="helmet">头盔 0</span><span class="chip" id="vest">护甲 0</span><span class="chip" id="bag">背包 0/40</span><span class="chip" id="rig">胸挂 0/20</span></div>
+        <div class="armor-row"><span class="chip" id="helmet">头盔 0</span><span class="chip" id="vest">护甲 0</span><span class="chip" id="shield" hidden>盾牌</span><span class="chip" id="bag">背包 0/40</span><span class="chip" id="rig">胸挂 0/20</span></div>
         <div class="status" id="status"></div>
         <div class="tut" id="tut-box" hidden><div class="tut-head"><b id="tut-title"></b><span id="tut-step"></span></div><p id="tut-text"></p></div>
       </div>
@@ -55,7 +55,7 @@
       <div class="callout" id="callout" hidden></div>
     </div>
   </div>
-  <div class="control-strip"><span><kbd>WASD</kbd> 移动</span><span><kbd>Shift</kbd> 冲刺</span><span><kbd>空格</kbd> 翻滚</span><span><kbd>左键</kbd> 射击</span><span><kbd>R</kbd> 一键换弹</span><span>长按<kbd>R</kbd>/<kbd>右键</kbd> 换子弹种类</span><span><kbd>Tab</kbd> 弹匣：拆分装填·退弹</span><span><kbd>G</kbd> 拉环·左键扔·右键插回</span><span><kbd>T</kbd> 换投掷物</span><span><kbd>E</kbd> 互动</span><span><kbd>F</kbd> 合成台 / 救人</span><span><kbd>H</kbd> 拖队友</span><span><kbd>1</kbd>子弹 <kbd>2</kbd>药品 <kbd>3</kbd>投掷物 · <kbd>中键</kbd>点选 <kbd>左键</kbd>用 <kbd>右键</kbd>取消</span><span><kbd>B</kbd> 背包</span><span><kbd>V</kbd>/<kbd>C</kbd> 队友</span><span><kbd>M</kbd> 地图</span></div>
+  <div class="control-strip"><span><kbd>WASD</kbd> 移动</span><span><kbd>Shift</kbd> 冲刺</span><span><kbd>空格</kbd> 翻滚</span><span><kbd>Z</kbd> 举盾 / 背盾 · 举盾时<kbd>右键</kbd>闪光灯</span><span><kbd>左键</kbd> 射击</span><span><kbd>R</kbd> 一键换弹</span><span>长按<kbd>R</kbd>/<kbd>右键</kbd> 换子弹种类</span><span><kbd>Tab</kbd> 弹匣：拆分装填·退弹</span><span><kbd>G</kbd> 拉环·左键扔·右键插回</span><span><kbd>T</kbd> 换投掷物</span><span><kbd>E</kbd> 互动</span><span><kbd>F</kbd> 合成台 / 救人</span><span><kbd>H</kbd> 拖队友</span><span><kbd>1</kbd>子弹 <kbd>2</kbd>药品 <kbd>3</kbd>投掷物 · <kbd>中键</kbd>点选 <kbd>左键</kbd>用 <kbd>右键</kbd>取消</span><span><kbd>B</kbd> 背包</span><span><kbd>V</kbd>/<kbd>C</kbd> 队友</span><span><kbd>M</kbd> 地图</span></div>
   <div class="touch-controls"><div id="pad"><button data-move="0,-1">▲</button><button data-move="-1,0">◀</button><button data-move="0,1">▼</button><button data-move="1,0">▶</button></div><button data-do="fire">射击</button><button data-do="interact">互动</button><button data-do="throw">投掷</button><button data-do="reload">换弹</button><button data-do="roll">翻滚</button><button data-do="craftmenu">合成</button><button data-do="unload">退弹</button></div>
 </main>
 <dialog id="panel"><div class="panel-header"><h2 id="panel-title"></h2><button id="panel-close" class="icon-button" aria-label="关闭">×</button></div><div id="panel-body"></div></dialog>
