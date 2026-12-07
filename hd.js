@@ -37,12 +37,47 @@
     const kx = (hip + foot) / 2, ky = 41 - lift / 2;                                  // 护膝
     p.rect(kx + .5, ky - 1.5, 5.5, 3.5, o.knee); p.rect(kx + 1, ky - 1.5, 4.5, 1, adjust(o.knee, .14, 8), 0);
     p.rect(hip + 1, 36, 1, 4, adjust(col, -.12, -8), 2);                              // 裤缝
+    boot(p, o, foot, by);
+  }
+  function boot(p, o, foot, by) {   // foot：鞋后跟的 x；by：鞋口的 y（鞋底在 by + 5）
     const B = o.boots;
     p.poly([[foot - .5, by], [foot + 6, by], [foot + 6.5, by + 1.5], [foot + 9, by + 2.5], [foot + 9, by + 4.5], [foot - .5, by + 4.5]], B);
     p.rect(foot - .5, by + 4, 9.5, 1, adjust(B, -.25, -12), 3);                       // 鞋底
     p.rect(foot, by, 5.5, 1, adjust(B, .18, 10), 0);
     p.px(foot + 5, by + 1, '#b8b0a0', 0); p.px(foot + 6, by + 2, '#b8b0a0', 0);       // 鞋带
   }
+  // 蹲着的两条腿（上半身整个往下挪 7 像素，胯在 y = 42，地面在 y = 51）
+  // kneel：单膝跪地——远侧腿膝盖着地、小腿平贴地面、脚尖撑地；近侧腿大腿平伸、小腿竖直踩地
+  // duck0 / duck1：蹲着往前挪，两条腿都弯着，一前一后交替
+  function crouchLegs(p, o, pose) {
+    const far = adjust(o.pants, -.08, -8), near = o.pants, K = o.knee;
+    const seg = (x0, y0, x1, y1, c, w) => { p.line(x0, y0, x1, y1, c, undefined, w); p.ellipse(x1, y1, w / 2, w / 2, c); };
+    if (pose === 'kneel') {
+      seg(17, 43, 16, 48, far, 6.5); seg(16, 48, 8, 48.5, far, 5);
+      p.rect(13, 46.5, 6, 4, K); p.rect(13.5, 46.5, 5, 1, adjust(K, .14, 8), 0);                 // 护膝着地
+      p.poly([[2.5, 44.5], [8, 45.5], [8.5, 51], [2, 51]], o.boots); p.rect(1.5, 45, 1.2, 6, adjust(o.boots, -.25, -12), 3);   // 脚尖撑地，鞋底朝后
+      seg(23, 43.5, 30.5, 44, near, 6.5); seg(30.5, 44, 30, 47.5, near, 5.5);
+      p.rect(28.5, 41.5, 5, 4, K); p.rect(29, 41.5, 4, 1, adjust(K, .14, 8), 0);
+      boot(p, o, 27, 46.5);
+    } else {
+      const sw = pose === 'duck1' ? -1 : 1;
+      for (const [hx, col, dir] of [[17, far, -sw], [23, near, sw]]) {
+        const kx = hx + 6 + dir * 2.5, fx = hx - 1.5 + dir * 3.5;
+        seg(hx, 43.5, kx, 44.5, col, 6.5); seg(kx, 44.5, fx + 3, 47.5, col, 5.5);
+        p.rect(kx - 2.5, 42, 5, 3.5, K); p.rect(kx - 2, 42, 4, 1, adjust(K, .14, 8), 0);
+        boot(p, o, fx, 46.5);
+      }
+    }
+  }
+  // 把所有坐标往下挪 dy 的画笔（画蹲着的上半身用）
+  const shifted = (p, dy) => ({
+    rect: (x, y, w, h, c, t) => p.rect(x, y + dy, w, h, c, t),
+    ellipse: (x, y, rx, ry, c, t) => p.ellipse(x, y + dy, rx, ry, c, t),
+    poly: (pts, c, t) => p.poly(pts.map(([x, y]) => [x, y + dy]), c, t),
+    px: (x, y, c, t) => p.px(x, y + dy, c, t),
+    line: (x0, y0, x1, y1, c, t, w) => p.line(x0, y0 + dy, x1, y1 + dy, c, t, w),
+    round: (cx, cy, rx, ry, ...r) => p.round(cx, cy + dy, rx, ry, ...r),
+  });
 
   function head(p, o) {
     const skinD = adjust(o.skin, -.12, -10), hair = o.hair || '#3a2a20';
@@ -88,7 +123,7 @@
   }
   const hairOr = o => o.hair || '#3a2a20';
 
-  function body(p, o, frame, opts, arms) {
+  function body(p, o, frame, opts, arms, noLegs) {
     const st = [0, 4, 0, -4][frame], up = [0, 2, 0, 2][frame];
     const backUp = st > 0 ? up : 0, frontUp = st < 0 ? up : 0, J = o.jacket, Jd = adjust(J, -.12, -8);
     if (o.pack) {
@@ -99,8 +134,7 @@
     }
     if (o.satchel) { p.rect(4.5, 28, 9, 8, o.satchel); p.rect(4.5, 28, 9, 3, adjust(o.satchel, .05, 4)); p.rect(6.5, 32, 5, 2, '#3a6ad0', 1); p.px(7, 27.4, '#ffffff', 0); p.px(10, 27.4, '#ffffff', 0); }
     if (arms) { p.poly([[12, 22], [15, 22], [14.5, 31], [11.5, 31]], Jd); p.rect(11.3, 31, 3.2, 3, o.glove); }   // 远侧手臂
-    leg(p, o, 14, 14 - st, backUp, adjust(o.pants, -.08, -8));
-    leg(p, o, 20, 20 + st, frontUp, o.pants);
+    if (!noLegs) { leg(p, o, 14, 14 - st, backUp, adjust(o.pants, -.08, -8)); leg(p, o, 20, 20 + st, frontUp, o.pants); }
     p.poly([[12.5, 23], [15, 19.5], [25.6, 19.5], [28.2, 23], [27.6, 36], [13, 36]], J);           // 上衣
     p.rect(18, 18, 6, 3, J); p.rect(20.6, 19.5, 1, 15, Jd, 2);                                     // 领子、拉链
     if (o.vest) {
@@ -123,7 +157,14 @@
   function personSprite(kind, frame, mode, opts) {
     const o = look(kind), p = make(20, 28);
     if (o.dummy) dummy(p);
-    else {
+    else if (opts.pose) {   // 蹲着：先画弯着的腿，再把上半身整个往下挪
+      const q = shifted(p, 7);
+      crouchLegs(p, o, opts.pose);
+      body(q, o, frame, opts, opts.arms, true);
+      if (opts.mask) maskOn(q);
+      q.round(21, 11, 7, 7.5, o.skin, .45, -.25, -.8);
+      q.round(20, 26, 9, 10, o.jacket, .4, -.3, -.85);
+    } else {
       body(p, o, frame, opts, opts.arms);
       if (opts.mask) maskOn(p);
       p.round(21, 11, 7, 7.5, o.skin, .45, -.25, -.8);
@@ -145,10 +186,10 @@
     p.rect(25.6, 14.2, 3.8, 4.4, '#4a5058'); for (const y of [15.2, 16.8]) p.rect(25.6, y, 3.8, .6, '#2a3036', 3); p.rect(25.6, 14.2, 1, 4.4, '#7a8288', 0);
   }
   const people = new Map();
-  // arms=true：手臂垂在身侧（倒地、翻滚、水下）；false：手臂由持枪动作实时画；mask：戴着防毒面具
-  function person(kind, frame = 0, mode = 'normal', cardColor, arms = true, mask = false) {
-    const key = kind + frame + mode + (cardColor || '') + (arms ? 'a' : '') + (mask ? 'm' : '');
-    if (!people.has(key)) people.set(key, personSprite(kind, frame, mode, { cardColor, arms, mask }));
+  // arms=true：手臂垂在身侧（倒地、翻滚、水下）；false：手臂由持枪动作实时画；mask：戴着防毒面具；pose：kneel / duck0 / duck1 蹲着
+  function person(kind, frame = 0, mode = 'normal', cardColor, arms = true, mask = false, pose = null) {
+    const key = kind + frame + mode + (cardColor || '') + (arms ? 'a' : '') + (mask ? 'm' : '') + (pose || '');
+    if (!people.has(key)) people.set(key, personSprite(kind, frame, mode, { cardColor, arms, mask, pose }));
     return people.get(key);
   }
   // 游泳的样子（横着的人，面朝右）：潜水镜、脚蹼，背氧气罐时多一个黄色气瓶和咬嘴；frame 0–3 是划水、打腿
@@ -186,7 +227,7 @@
   /* ================= 枪械（枪口朝右，握把为旋转中心） ================= */
   const GUNS = {
     // M4 风格突击步枪：伸缩托、上机匣导轨、红点镜、弧形弹匣、散热护木
-    m4(p, f, band) {
+    m4(p, f, band, iron) {
       const M = '#3a3e44', Md = '#25282c', oy = 2;
       p.poly([[0, oy + 2], [6, oy + 2.5], [7, oy + 3], [7, oy + 6.5], [5, oy + 7.5], [0, oy + 8]], f); p.rect(0, oy + 2, 1.4, 6, '#141414', 3);
       p.rect(6.5, oy + 3, 3, 2, Md);
@@ -196,9 +237,11 @@
       p.rect(12.6, oy + 6.6, 3.6, .7, Md); p.px(13.6, oy + 7.2, '#8a8e94', 0);
       p.rect(19.5, oy + 1.2, 8, 3.8, f); for (let x = 20.5; x < 27; x += 2) p.rect(x, oy + 2.6, 1, 1, '#121417', 3);
       p.rect(9, oy, 18, .9, Md); for (let x = 9.5; x < 27; x += 1.5) p.px(x, oy - .4, '#4a5058', 2);
-      p.rect(11, oy - 2, 4.5, 2.2, '#1e2124'); p.rect(14.6, oy - 1.6, .8, 1.4, '#ff4040', 0);
+      if (iron) { p.rect(10.6, oy - 1.9, 2, 2.1, '#1e2124'); p.rect(11.2, oy - 1.4, .8, .8, '#5a6068', 0); }   // 机械瞄具：后面是觇孔照门（枪口那头的准星本来就有）
+      else { p.rect(11, oy - 2, 4.5, 2.2, '#1e2124'); p.rect(14.6, oy - 1.6, .8, 1.4, '#ff4040', 0); }   // 红点镜
       p.rect(27.5, oy + 2.2, 5, 1.6, Md); p.rect(32, oy + 1.6, 2, 2.8, '#16181a'); p.rect(26.6, oy - .6, .9, 1.8, Md);
     },
+    m4i(p, f, band) { GUNS.m4(p, f, band, true); },   // 同一把 M16，换成机械瞄具
     // AK 风格步枪：木托、木护木、香蕉弹匣、导气管
     ak(p, f, band) {
       const W = '#8a5530', Wd = '#64391e', M = '#2e3034', oy = 2;

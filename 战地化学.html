@@ -33,7 +33,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
 .hud-top{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:6px}.hud-top time{font:700 22px var(--mono);color:#ffd080;background:#0e1610c8;padding:2px 12px;border-radius:4px;border:1px solid #3e4a3b}.hud-top time.low{color:#ff8a6a}#evac-banner{padding:5px 12px;background:#17251eed;border:1px solid #8ad08a;color:#c9ffaa;border-radius:3px;font-size:14px}.air{display:grid;grid-template-columns:auto 220px auto;align-items:center;gap:8px;background:#0a1c24dd;border:1px solid #4a8aa8;border-radius:4px;padding:5px 10px;color:#bfeaff}.air .bar i{background:linear-gradient(90deg,#3a9ad8,#9ae8ff)}.air.low{border-color:#ff6a5a;animation:blink .6s infinite}.air b{font:700 14px var(--mono)}
 .hud-tr{position:absolute;right:12px;top:12px;display:grid;gap:6px;justify-items:end}#minimap{width:200px;height:150px;border:1px solid #5a6a4a;border-radius:4px;background:#0c1410;image-rendering:auto}.ally-chip{background:#0e1610d8;border:1px solid #4a8a6a;border-radius:4px;padding:3px 8px;color:#c8ffd8;font-size:12px}.ally-chip b{font-family:var(--mono)}.hud-buttons{display:flex;gap:6px}.hud-buttons button{background:#0e1610d8;border:1px solid #5a6a4a;border-radius:4px;padding:3px 10px;font-size:12px}
 .hud-bl{position:absolute;left:12px;bottom:12px;display:flex;gap:6px}.slot{position:relative;display:grid;justify-items:center;gap:1px;width:64px;padding:5px 4px 4px;background:#0e1610d8;border:1px solid #4a5a44;border-radius:5px;text-shadow:none}.slot kbd{position:absolute;top:2px;left:4px;font:700 11px var(--mono);color:#ffe08a;border:0;padding:0}.slot b{font:700 13px var(--mono);color:#fff}.slot small{font-size:10px;color:#b8c4a8;white-space:nowrap}.slot.none{opacity:.45}.slot .px-icon{background:none;border:0}
-.hud-br{position:absolute;right:12px;bottom:12px;display:grid;gap:6px;justify-items:end}.weapon{background:#0e1610d8;border:1px solid #4a5a44;border-radius:5px;padding:7px 10px;min-width:250px}.w-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.ammo-name{font-weight:800;font-size:14px}.mag{font:700 24px var(--mono)}.mag small{font-size:14px;color:#c8ceb8}.w-types{display:flex;gap:6px;margin-top:4px;align-items:center}.w-types span{font:600 11px var(--mono);color:var(--c);border:1px solid #3a4438;border-radius:3px;padding:0 5px;opacity:.65}.w-types span.on{opacity:1;border-color:var(--c);box-shadow:0 0 6px var(--c) inset}.w-types kbd{margin-left:auto}.throwable{display:flex;align-items:center;gap:8px;background:#0e1610d8;border:1px solid #4a5a44;border-radius:5px;padding:5px 10px;min-width:250px}.throwable small{display:block;color:#b8c4a8;font-size:11px}.throwable .px-icon{background:none;border:0}
+.hud-br{position:absolute;right:12px;bottom:12px;display:grid;gap:6px;justify-items:end}.weapon{background:#0e1610d8;border:1px solid #4a5a44;border-radius:5px;padding:7px 10px;min-width:250px}.w-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.ammo-name{font-weight:800;font-size:14px}.mag{font:700 24px var(--mono)}.mag small{font-size:14px;color:#c8ceb8}.w-sight{font-size:12px;color:#d8e0c8;margin-top:3px}.w-sight kbd{margin-right:4px}.w-types{display:flex;gap:6px;margin-top:4px;align-items:center}.w-types span{font:600 11px var(--mono);color:var(--c);border:1px solid #3a4438;border-radius:3px;padding:0 5px;opacity:.65}.w-types span.on{opacity:1;border-color:var(--c);box-shadow:0 0 6px var(--c) inset}.w-types kbd{margin-left:auto}.throwable{display:flex;align-items:center;gap:8px;background:#0e1610d8;border:1px solid #4a5a44;border-radius:5px;padding:5px 10px;min-width:250px}.throwable small{display:block;color:#b8c4a8;font-size:11px}.throwable .px-icon{background:none;border:0}
 .callout{position:absolute;top:84px;left:50%;transform:translateX(-50%);padding:8px 16px;background:#3a1410ee;border:1px solid #ff7a5a;border-radius:4px;color:#ffe0d0;font-weight:700;font-size:15px;max-width:80%;text-align:center;animation:pop .25s}@keyframes pop{from{transform:translate(-50%,-6px);opacity:0}}
 .control-strip{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 14px;padding:5px 8px;font-size:11px;color:#a8b29e;background:#121914;border-top:1px solid #2e372d}.control-strip kbd,kbd{font:11px var(--mono);border:1px solid #586152;border-bottom-width:2px;padding:1px 4px;border-radius:3px;color:#dae0ce}.touch-controls{display:none}.touch-controls button{background:#364132;padding:8px 11px;border:1px solid #57674e;border-radius:4px;touch-action:none}
 @media(max-width:1000px){.facility-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bench-layout{grid-template-columns:1fr}.rc-list{position:static;max-height:none;display:flex;flex-wrap:wrap;gap:4px}.rc-group{display:contents}.rc-group h4{display:none}.rc-item{width:auto}}
@@ -110,7 +110,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       <div class="callout" id="callout" hidden></div>
     </div>
   </div>
-  <div class="control-strip"><span><kbd>WASD</kbd> 移动</span><span><kbd>Shift</kbd> 冲刺</span><span><kbd>空格</kbd> 翻滚</span><span><kbd>Z</kbd> 举盾 / 背盾 · 举盾时<kbd>右键</kbd>闪光灯</span><span><kbd>左键</kbd> 射击</span><span><kbd>R</kbd> 一键换弹</span><span>长按<kbd>R</kbd>/<kbd>右键</kbd> 换子弹种类</span><span><kbd>Tab</kbd> 弹匣：拆分装填·退弹</span><span><kbd>G</kbd> 拉环·左键扔·右键插回</span><span><kbd>T</kbd> 换投掷物</span><span><kbd>E</kbd> 互动</span><span><kbd>F</kbd> 合成台 / 救人</span><span><kbd>H</kbd> 拖队友</span><span><kbd>1</kbd>子弹 <kbd>2</kbd>药品 <kbd>3</kbd>投掷物 · <kbd>中键</kbd>点选 <kbd>左键</kbd>用 <kbd>右键</kbd>取消</span><span><kbd>B</kbd> 背包</span><span><kbd>V</kbd>/<kbd>C</kbd> 队友</span><span><kbd>M</kbd> 地图</span></div>
+  <div class="control-strip"><span><kbd>WASD</kbd> 移动</span><span><kbd>Shift</kbd> 冲刺</span><span><kbd>空格</kbd> 翻滚</span><span><kbd>左键</kbd> 射击</span><span>按住<kbd>右键</kbd> 开镜 · <kbd>N</kbd> 镜子大小</span><span><kbd>4</kbd> 武器：M16 / 盾牌 / 盾牌+M16</span><span><kbd>C</kbd> 蹲下 · <kbd>Z</kbd> 趴下</span><span><kbd>L</kbd> 频闪灯</span><span>只拿盾牌：<kbd>左键</kbd> 肘击</span><span><kbd>R</kbd> 一键换弹</span><span>长按<kbd>R</kbd>/<kbd>X</kbd> 换子弹种类</span><span><kbd>Tab</kbd> 弹匣：拆分装填·退弹</span><span><kbd>G</kbd> 拉环·左键扔·右键插回</span><span><kbd>T</kbd> 换投掷物</span><span><kbd>E</kbd> 互动</span><span><kbd>F</kbd> 合成台 / 救人</span><span><kbd>H</kbd> 拖队友</span><span><kbd>1</kbd>子弹 <kbd>2</kbd>药品 <kbd>3</kbd>投掷物 · <kbd>中键</kbd>点选 <kbd>左键</kbd>用 <kbd>右键</kbd>取消</span><span><kbd>5</kbd> 语音指令（给林栎）</span><span><kbd>B</kbd> 背包</span><span><kbd>V</kbd> 队友背包 · <kbd>Ctrl</kbd>+<kbd>C</kbd> 跟随/待命</span><span><kbd>M</kbd> 地图</span></div>
   <div class="touch-controls"><div id="pad"><button data-move="0,-1">▲</button><button data-move="-1,0">◀</button><button data-move="0,1">▼</button><button data-move="1,0">▶</button></div><button data-do="fire">射击</button><button data-do="interact">互动</button><button data-do="throw">投掷</button><button data-do="reload">换弹</button><button data-do="roll">翻滚</button><button data-do="craftmenu">合成</button><button data-do="unload">退弹</button></div>
 </main>
 <dialog id="panel"><div class="panel-header"><h2 id="panel-title"></h2><button id="panel-close" class="icon-button" aria-label="关闭">×</button></div><div id="panel-body"></div></dialog>
@@ -338,7 +338,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
     medkit: { key: '2', effect: '包扎：每秒恢复 20 生命，掉了多少补多少，回多少血就用掉多少耐久（每个 100 点）；包扎时走得慢，可以随时取消，开枪或翻滚会打断' },
     energy: { key: '3', effect: '30 秒内体力条不会往下掉（并不恢复体力）；药效过后体力掉到 20' },
     armorkit: { key: '5', effect: '修头盔或护甲：按 2 打开列表，鼠标中键选“头盔”或“护甲”，左键开始修；每秒修 25 点，缺多少修多少，修多少就用掉多少耐久（每个 50 点）；开枪或翻滚会打断' },
-    glasskit: { key: '6', effect: '修盾牌的观察窗：每秒修 10 点，缺多少修多少，修多少就用掉多少耐久（每个 25 点）；修的时候盾牌立在身前，开枪、翻滚或按 Z 会打断' },
+    glasskit: { key: '6', effect: '修盾牌的观察窗：每秒修 10 点，缺多少修多少，修多少就用掉多少耐久（每个 25 点）；修的时候盾牌立在身前，开枪、翻滚、换武器或趴下会打断' },
     adrenaline: { key: '4', effect: '体力 +50；12 秒内体力不会下降、移速 +15%、痛感减轻（受伤 −20%）；药效过后手抖 6 秒，射击变散' },
   };
   const MED_ORDER = ['electrolyte', 'medkit', 'energy', 'adrenaline', 'armorkit', 'glasskit'];
@@ -347,13 +347,13 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
   const ARMOR_MAX = { helmet: 50, vest: 50 };
 
   const EFFECT = {
-    shield: '按 Z 举起 / 背到背上。盾身打不烂，子弹打上去只留弹坑；观察窗有 25 点耐久，约五分之一的子弹打在窗上，窗碎了窗口就空了，打到那里的子弹会穿过来。举起时挡正面（两侧各约 65°），走得慢、不能翻滚，开枪稍微散一点；举着盾按 Shift 跑起来，盾牌挎到左臂上，护住身体左侧；背在背上时护住正后方',
+    shield: '按 4 在武器列表里选拿法（选 M16 就把盾牌背到背上）：只拿盾牌（挡得更宽，左键肘击，把敌人撞倒 2 秒）或盾牌 + M16（在盾牌卡上点右键；开镜或开枪时盾牌往左斜，头不一定护得住）。盾身打不烂，子弹打上去只留弹坑；观察窗有 25 点耐久，约五分之一的子弹打在窗上，窗碎了窗口就空了，打到那里的子弹会穿过来。举起时挡正面（两侧各约 65°），走得慢、不能翻滚；举着盾按 Shift 跑起来，盾牌挎到左臂上，护住身体左侧；背在背上时护住正后方。可以交给林栎用',
     strobe: '装在盾牌上：举盾时按鼠标右键，频闪 1.2 秒，正前方约 190 像素内的敌人被晃得看不清 2–4.5 秒——开枪乱打，还可能打到自己人；冷却 6 秒',
     ammo_normal: '伤害 16 · 金黄色曳光',
     ammo_incendiary: '伤害 12 · 打中后 3 秒持续灼伤（每秒 6）· 不会让人着火 · 能点燃树木 · 橙红色曳光',
     ammo_freeze: '伤害 11 · 打中后 3 秒持续冻伤（每秒 4）并减速 45% · 青蓝色曳光',
     frag: 'G 拉开拉环（拉环插回去就安全）；按住左键松开保险片，3 秒后爆炸——手里攥着不扔也会炸；松开左键扔出。近处吃冲击波和破片，远一点会被破片打中',
-    flashbang: '拉环 + 保险片，松开 1.5 秒后一声巨响（光不强、没有破片）：范围内的人耳鸣、短暂听不见，开枪和投掷不稳，用东西变慢，大约 6 秒（越近越久），状态过了就好',
+    flashbang: '拉环 + 保险片，松开 1.5 秒后一声巨响、闪一道白光（没有破片）：范围内的人耳鸣、短暂听不见，开枪和投掷不稳，用东西变慢，大约 6 秒（越近越久）；看得见它的敌人眼前一白、抬手挡眼睛，又看不见又听不见时会乱开枪、打到自己人，缓过来后会一起冲你开火',
     smoke: 'G 拉开拉环；松开保险片扔出去，一路冒烟、落地成一片白色烟幕 14 秒（不会爆炸），烟里只能看清身边一小段',
     molotov: '火焰 8 秒，点燃敌人和树木（木屋烧不着）',
     chlorine: '黄绿色毒气 11 秒，持续伤害（戴防毒面具可减免）',
@@ -1284,6 +1284,19 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
     p.rect(11, 13, 2, 4, '#3a2a10', 3);
     p.line(2, 22, 11, 15, '#cfd6dd', 0); p.line(3, 23, 10, 17, '#7a828a', 2);
   });
+  // 语音指令图标：跟我来（绿色箭头和脚印）、打我瞄的人（红色准星）、掩护我（一串曳光弹）
+  I('v_follow', p => {
+    p.poly([[3, 9], [13, 9], [13, 5], [21, 12], [13, 19], [13, 15], [3, 15]], '#6ac890'); p.rect(3, 9, 10, 1.5, '#a8f0c4', 0);
+    p.ellipse(5, 20.5, 1.6, 1.1, '#c8b890'); p.ellipse(9, 21.5, 1.6, 1.1, '#c8b890');
+  });
+  I('v_attack', p => {
+    p.ellipse(12, 12, 8, 8, '#e84a3a'); p.ellipse(12, 12, 6.4, 6.4, null);
+    p.rect(11.2, 1.5, 1.6, 6, '#e84a3a'); p.rect(11.2, 16.5, 1.6, 6, '#e84a3a'); p.rect(1.5, 11.2, 6, 1.6, '#e84a3a'); p.rect(16.5, 11.2, 6, 1.6, '#e84a3a'); p.rect(11, 11, 2, 2, '#ffd0c8', 0);
+  });
+  I('v_cover', p => {
+    p.rect(3, 6, 7, 13, '#3c4a38'); p.rect(4, 8, 5, 3, '#5aa8c8');
+    for (const [y, x0] of [[8, 12], [12, 11], [16, 13]]) { p.rect(x0, y, 8, 1.2, '#ffd060', 0); p.rect(x0 + 8, y - .2, 2, 1.6, '#fff4c0', 0); }
+  });
   I('breath', p => {
     for (const [x, y, r] of [[8, 16, 4], [15, 10, 3], [11, 5, 2], [18, 18, 2.4]]) { p.ellipse(x, y, r, r, '#bfe8f4'); p.ellipse(x, y, r - 1.2, r - 1.2, null); p.px(x - r * .5, y - r * .5, '#ffffff', 0); }
   });
@@ -1622,12 +1635,47 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
     const kx = (hip + foot) / 2, ky = 41 - lift / 2;                                  // 护膝
     p.rect(kx + .5, ky - 1.5, 5.5, 3.5, o.knee); p.rect(kx + 1, ky - 1.5, 4.5, 1, adjust(o.knee, .14, 8), 0);
     p.rect(hip + 1, 36, 1, 4, adjust(col, -.12, -8), 2);                              // 裤缝
+    boot(p, o, foot, by);
+  }
+  function boot(p, o, foot, by) {   // foot：鞋后跟的 x；by：鞋口的 y（鞋底在 by + 5）
     const B = o.boots;
     p.poly([[foot - .5, by], [foot + 6, by], [foot + 6.5, by + 1.5], [foot + 9, by + 2.5], [foot + 9, by + 4.5], [foot - .5, by + 4.5]], B);
     p.rect(foot - .5, by + 4, 9.5, 1, adjust(B, -.25, -12), 3);                       // 鞋底
     p.rect(foot, by, 5.5, 1, adjust(B, .18, 10), 0);
     p.px(foot + 5, by + 1, '#b8b0a0', 0); p.px(foot + 6, by + 2, '#b8b0a0', 0);       // 鞋带
   }
+  // 蹲着的两条腿（上半身整个往下挪 7 像素，胯在 y = 42，地面在 y = 51）
+  // kneel：单膝跪地——远侧腿膝盖着地、小腿平贴地面、脚尖撑地；近侧腿大腿平伸、小腿竖直踩地
+  // duck0 / duck1：蹲着往前挪，两条腿都弯着，一前一后交替
+  function crouchLegs(p, o, pose) {
+    const far = adjust(o.pants, -.08, -8), near = o.pants, K = o.knee;
+    const seg = (x0, y0, x1, y1, c, w) => { p.line(x0, y0, x1, y1, c, undefined, w); p.ellipse(x1, y1, w / 2, w / 2, c); };
+    if (pose === 'kneel') {
+      seg(17, 43, 16, 48, far, 6.5); seg(16, 48, 8, 48.5, far, 5);
+      p.rect(13, 46.5, 6, 4, K); p.rect(13.5, 46.5, 5, 1, adjust(K, .14, 8), 0);                 // 护膝着地
+      p.poly([[2.5, 44.5], [8, 45.5], [8.5, 51], [2, 51]], o.boots); p.rect(1.5, 45, 1.2, 6, adjust(o.boots, -.25, -12), 3);   // 脚尖撑地，鞋底朝后
+      seg(23, 43.5, 30.5, 44, near, 6.5); seg(30.5, 44, 30, 47.5, near, 5.5);
+      p.rect(28.5, 41.5, 5, 4, K); p.rect(29, 41.5, 4, 1, adjust(K, .14, 8), 0);
+      boot(p, o, 27, 46.5);
+    } else {
+      const sw = pose === 'duck1' ? -1 : 1;
+      for (const [hx, col, dir] of [[17, far, -sw], [23, near, sw]]) {
+        const kx = hx + 6 + dir * 2.5, fx = hx - 1.5 + dir * 3.5;
+        seg(hx, 43.5, kx, 44.5, col, 6.5); seg(kx, 44.5, fx + 3, 47.5, col, 5.5);
+        p.rect(kx - 2.5, 42, 5, 3.5, K); p.rect(kx - 2, 42, 4, 1, adjust(K, .14, 8), 0);
+        boot(p, o, fx, 46.5);
+      }
+    }
+  }
+  // 把所有坐标往下挪 dy 的画笔（画蹲着的上半身用）
+  const shifted = (p, dy) => ({
+    rect: (x, y, w, h, c, t) => p.rect(x, y + dy, w, h, c, t),
+    ellipse: (x, y, rx, ry, c, t) => p.ellipse(x, y + dy, rx, ry, c, t),
+    poly: (pts, c, t) => p.poly(pts.map(([x, y]) => [x, y + dy]), c, t),
+    px: (x, y, c, t) => p.px(x, y + dy, c, t),
+    line: (x0, y0, x1, y1, c, t, w) => p.line(x0, y0 + dy, x1, y1 + dy, c, t, w),
+    round: (cx, cy, rx, ry, ...r) => p.round(cx, cy + dy, rx, ry, ...r),
+  });
 
   function head(p, o) {
     const skinD = adjust(o.skin, -.12, -10), hair = o.hair || '#3a2a20';
@@ -1673,7 +1721,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
   }
   const hairOr = o => o.hair || '#3a2a20';
 
-  function body(p, o, frame, opts, arms) {
+  function body(p, o, frame, opts, arms, noLegs) {
     const st = [0, 4, 0, -4][frame], up = [0, 2, 0, 2][frame];
     const backUp = st > 0 ? up : 0, frontUp = st < 0 ? up : 0, J = o.jacket, Jd = adjust(J, -.12, -8);
     if (o.pack) {
@@ -1684,8 +1732,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
     }
     if (o.satchel) { p.rect(4.5, 28, 9, 8, o.satchel); p.rect(4.5, 28, 9, 3, adjust(o.satchel, .05, 4)); p.rect(6.5, 32, 5, 2, '#3a6ad0', 1); p.px(7, 27.4, '#ffffff', 0); p.px(10, 27.4, '#ffffff', 0); }
     if (arms) { p.poly([[12, 22], [15, 22], [14.5, 31], [11.5, 31]], Jd); p.rect(11.3, 31, 3.2, 3, o.glove); }   // 远侧手臂
-    leg(p, o, 14, 14 - st, backUp, adjust(o.pants, -.08, -8));
-    leg(p, o, 20, 20 + st, frontUp, o.pants);
+    if (!noLegs) { leg(p, o, 14, 14 - st, backUp, adjust(o.pants, -.08, -8)); leg(p, o, 20, 20 + st, frontUp, o.pants); }
     p.poly([[12.5, 23], [15, 19.5], [25.6, 19.5], [28.2, 23], [27.6, 36], [13, 36]], J);           // 上衣
     p.rect(18, 18, 6, 3, J); p.rect(20.6, 19.5, 1, 15, Jd, 2);                                     // 领子、拉链
     if (o.vest) {
@@ -1708,7 +1755,14 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
   function personSprite(kind, frame, mode, opts) {
     const o = look(kind), p = make(20, 28);
     if (o.dummy) dummy(p);
-    else {
+    else if (opts.pose) {   // 蹲着：先画弯着的腿，再把上半身整个往下挪
+      const q = shifted(p, 7);
+      crouchLegs(p, o, opts.pose);
+      body(q, o, frame, opts, opts.arms, true);
+      if (opts.mask) maskOn(q);
+      q.round(21, 11, 7, 7.5, o.skin, .45, -.25, -.8);
+      q.round(20, 26, 9, 10, o.jacket, .4, -.3, -.85);
+    } else {
       body(p, o, frame, opts, opts.arms);
       if (opts.mask) maskOn(p);
       p.round(21, 11, 7, 7.5, o.skin, .45, -.25, -.8);
@@ -1730,10 +1784,10 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
     p.rect(25.6, 14.2, 3.8, 4.4, '#4a5058'); for (const y of [15.2, 16.8]) p.rect(25.6, y, 3.8, .6, '#2a3036', 3); p.rect(25.6, 14.2, 1, 4.4, '#7a8288', 0);
   }
   const people = new Map();
-  // arms=true：手臂垂在身侧（倒地、翻滚、水下）；false：手臂由持枪动作实时画；mask：戴着防毒面具
-  function person(kind, frame = 0, mode = 'normal', cardColor, arms = true, mask = false) {
-    const key = kind + frame + mode + (cardColor || '') + (arms ? 'a' : '') + (mask ? 'm' : '');
-    if (!people.has(key)) people.set(key, personSprite(kind, frame, mode, { cardColor, arms, mask }));
+  // arms=true：手臂垂在身侧（倒地、翻滚、水下）；false：手臂由持枪动作实时画；mask：戴着防毒面具；pose：kneel / duck0 / duck1 蹲着
+  function person(kind, frame = 0, mode = 'normal', cardColor, arms = true, mask = false, pose = null) {
+    const key = kind + frame + mode + (cardColor || '') + (arms ? 'a' : '') + (mask ? 'm' : '') + (pose || '');
+    if (!people.has(key)) people.set(key, personSprite(kind, frame, mode, { cardColor, arms, mask, pose }));
     return people.get(key);
   }
   // 游泳的样子（横着的人，面朝右）：潜水镜、脚蹼，背氧气罐时多一个黄色气瓶和咬嘴；frame 0–3 是划水、打腿
@@ -1771,7 +1825,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
   /* ================= 枪械（枪口朝右，握把为旋转中心） ================= */
   const GUNS = {
     // M4 风格突击步枪：伸缩托、上机匣导轨、红点镜、弧形弹匣、散热护木
-    m4(p, f, band) {
+    m4(p, f, band, iron) {
       const M = '#3a3e44', Md = '#25282c', oy = 2;
       p.poly([[0, oy + 2], [6, oy + 2.5], [7, oy + 3], [7, oy + 6.5], [5, oy + 7.5], [0, oy + 8]], f); p.rect(0, oy + 2, 1.4, 6, '#141414', 3);
       p.rect(6.5, oy + 3, 3, 2, Md);
@@ -1781,9 +1835,11 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       p.rect(12.6, oy + 6.6, 3.6, .7, Md); p.px(13.6, oy + 7.2, '#8a8e94', 0);
       p.rect(19.5, oy + 1.2, 8, 3.8, f); for (let x = 20.5; x < 27; x += 2) p.rect(x, oy + 2.6, 1, 1, '#121417', 3);
       p.rect(9, oy, 18, .9, Md); for (let x = 9.5; x < 27; x += 1.5) p.px(x, oy - .4, '#4a5058', 2);
-      p.rect(11, oy - 2, 4.5, 2.2, '#1e2124'); p.rect(14.6, oy - 1.6, .8, 1.4, '#ff4040', 0);
+      if (iron) { p.rect(10.6, oy - 1.9, 2, 2.1, '#1e2124'); p.rect(11.2, oy - 1.4, .8, .8, '#5a6068', 0); }   // 机械瞄具：后面是觇孔照门（枪口那头的准星本来就有）
+      else { p.rect(11, oy - 2, 4.5, 2.2, '#1e2124'); p.rect(14.6, oy - 1.6, .8, 1.4, '#ff4040', 0); }   // 红点镜
       p.rect(27.5, oy + 2.2, 5, 1.6, Md); p.rect(32, oy + 1.6, 2, 2.8, '#16181a'); p.rect(26.6, oy - .6, .9, 1.8, Md);
     },
+    m4i(p, f, band) { GUNS.m4(p, f, band, true); },   // 同一把 M16，换成机械瞄具
     // AK 风格步枪：木托、木护木、香蕉弹匣、导气管
     ak(p, f, band) {
       const W = '#8a5530', Wd = '#64391e', M = '#2e3034', oy = 2;
@@ -3056,8 +3112,11 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
     const armorOf = A => ({ helmet: [clamp(+(A?.helmet?.[0]) || 0, 0, D.ARMOR_MAX.helmet)], vest: [clamp(+(A?.vest?.[0]) || 0, 0, D.ARMOR_MAX.vest)] });
     player.armor = armorOf(K.armor);
     // 防弹盾牌：盾身（几十层芳纶板）打不穿也打不烂，只留弹坑；上面的观察窗（聚碳酸酯防弹玻璃）25 点耐久；可以装战术频闪灯
-    const shieldOf = S => S ? { window: clamp(+S.window || 0, 0, D.SHIELD.window), strobe: !!S.strobe, up: false, flashT: 0, cd: 0, holes: [] } : null;
+    const shieldOf = S => S ? { window: clamp(+S.window || 0, 0, D.SHIELD.window), strobe: !!S.strobe, up: false, mode: 'gunShield', flashT: 0, cd: 0, holes: [] } : null;
     player.shield = shieldOf(K.shield);
+    // M16 上装的瞄具：红点镜（开镜放大一点点）/ 机械瞄具；开镜画面大小：小 / 中 / 大（N 切换）
+    player.sight = (() => { try { return localStorage.getItem('creek.sight') === 'iron' ? 'iron' : 'reddot'; } catch { return 'reddot'; } })();
+    let scopeI = (() => { try { const v = localStorage.getItem('creek.scope'); return v === null ? 0 : clamp(+v | 0, 0, 2); } catch { return 1; } })();
     player.stamina = 100; player.exhausted = false; player.air = 30; player.airMax = 30; player.onTank = false;
     let ally = null;
     if (kit.ally) {
@@ -3065,7 +3124,8 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       ally.name = kit.ally.name || '林栎';
       ally.inv = makeInv(kit.ally, D.CAP.allyBag, D.CAP.allyRig);
       ally.armor = armorOf(kit.ally.armor);
-      Object.assign(ally, { follow: true, hold: null, path: [], pathT: 0, senseT: 0, target: null, burst: 0, shotT: 0, throwCd: 4, healCd: 0, seen: new Map(), bubble: null, down: false });
+      Object.assign(ally, { follow: true, hold: null, path: [], pathT: 0, senseT: 0, target: null, burst: 0, shotT: 0, throwCd: 4, healCd: 0, seen: new Map(), bubble: null, down: false, repairCd: 0, lastFoeT: -99 });
+      ally.maskOn = !!ally.inv.tools.gasmask;   // 带着防毒面具就戴在脸上
     }
 
     // 敌人
@@ -3086,6 +3146,12 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         alertT: 0, burnPhase: null, helpTarget: null, helpCheckT: rand(0, .4), rushing: false,
         boss: null, scout: null, hold: false, scoutWait: 0,
         gear: rollGear(kind), morale: null, fleeT: 0, fleeTo: null, smoked: false });
+      // 有的士兵带防弹盾牌：六成左手盾牌右手枪（两只手都占着，不带手雷和闪光弹），四成只拿盾牌顶上来撞人（空着一只手，还能扔东西）
+      if (!tutorial && kind === 'rifle' && chance(.12)) {
+        const gs = chance(.6);
+        e.shield = { window: D.SHIELD.window, strobe: false, up: false, mode: gs ? 'gunShield' : 'shield', flashT: 0, cd: 0, holes: [] };
+        if (gs) { delete e.gear.frag; delete e.gear.flashbang; }
+      }
       enemies.push(e);
       return e;
     }
@@ -3281,7 +3347,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         if (busyEnemy(e) || e.area !== area || Math.hypot(e.x - x, e.y - y) > radius || e.status.dazed > 0) continue;   // 被震撼弹震得耳鸣，听不见
         if (e.state === 'combat' && e.sees) continue;
         e.aim = Math.atan2(y - e.y, x - e.x);
-        if (who && canSee(e, who, 280) && !inCloud(e, 'smoke') && !inCloud(who, 'smoke')) { spot(e, who, rand(.25, .4)); continue; }
+        if (who && canSee(e, who, 280 * stealthK(who, e)) && !inCloud(e, 'smoke') && !inCloud(who, 'smoke')) { spot(e, who, rand(.25, .4)); continue; }
         if (e.state === 'combat') { e.lastSeen = { x, y }; continue; }
         // 有小队长的小队：动静报给小队长，由他派侦察兵
         const boss = e.kind === 'leader' ? e : e.boss && !e.boss.dead && !busyEnemy(e.boss) ? e.boss : null;
@@ -3360,23 +3426,27 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         if (t.roll && t.roll.iframe > 0 && (src.kind === 'bullet' || src.kind === 'shrapnel')) return;
         if (t.status.adrenaline > 0) amount *= .8;   // 肾上腺素让人没那么觉得疼
         if (src.kind === 'bullet' || src.kind === 'blast' || src.kind === 'shrapnel') {
-          let part = chance(.3) ? 'helmet' : 'vest';
-          const other = part === 'helmet' ? 'vest' : 'helmet';
-          if (!t.armor[part].some(v => v > 0) && t.armor[other].some(v => v > 0) && chance(.35)) part = other;
-          const plates = t.armor[part], i = plates.findIndex(v => v > 0);
-          if (i >= 0) { absorb(t, plates, i, amount, part); amount *= .4; }
+          if (src.part === 'face') amount *= 2.2;   // 子弹从观察窗钻进来打在脸上：头盔、护甲都护不住
+          else {
+            let part = src.part || (chance(.3) ? 'helmet' : 'vest');
+            const other = part === 'helmet' ? 'vest' : 'helmet';
+            if (!src.part && !t.armor[part].some(v => v > 0) && t.armor[other].some(v => v > 0) && chance(.35)) part = other;
+            const plates = t.armor[part], i = plates.findIndex(v => v > 0);
+            if (i >= 0) { absorb(t, plates, i, amount, part); amount *= .4; }
+          }
         }
         t.hp = Math.max(0, t.hp - amount); if (src.kind !== 'dot' && src.kind !== 'fire') t.hit = .18;
         if (t === player) {
           hurtFlash = Math.min(.6, hurtFlash + amount / 40);
           if (lockpick && (src.kind === 'bullet' || src.kind === 'blast')) { lockpick = null; notice('受到攻击 · 撬锁被打断'); }
           if (src.kind !== 'drown' && src.kind !== 'gas' && src.kind !== 'fire' && src.kind !== 'dot') sound('hurt');
-          const why = { bullet: '被士兵击倒', blast: '被爆炸击倒', fire: '被烧伤倒下', dot: '伤势太重倒下', shrapnel: '被手雷破片击倒', gas: '吸入氯气倒下', drown: '水下缺氧' }[src.kind] || '外勤人员失去行动能力';
+          const why = { bullet: '被士兵击倒', blast: '被爆炸击倒', fire: '被烧伤倒下', dot: '伤势太重倒下', shrapnel: '被手雷破片击倒', gas: '吸入氯气倒下', drown: '水下缺氧', melee: '被盾牌撞得起不来' }[src.kind] || '外勤人员失去行动能力';
           if (t.hp <= 0) { if (src.kind === 'drown' || t.area === 'water') finish(false, why); else goDown(why); }
         } else if (t.hp <= 0) allyDown();
       } else {
         if (t.kind === 'dummy') { dummyHit(t, src); return; }
         if (t.status.frozen > 0) amount *= 1.2;
+        if (src.part === 'face') { amount = Math.max(amount, t.hp + 1); if (src.owner === player) notice('子弹穿过打碎的观察窗 · 一枪放倒'); }   // 观察窗碎了：从窗口打进去正中面部
         t.hp -= amount; if (src.kind !== 'dot' && src.kind !== 'fire') t.hit = .15;
         if (src.owner && (src.owner === player || src.owner === ally) && t.state !== 'combat' && t.state !== 'burning' && t.hp > 0) { t.helpTarget = null; spot(t, src.owner, .25); }
         if (t.hp <= 0) killEnemy(t, src);
@@ -3474,7 +3544,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
     const tut = { step: 0, flags: {}, dummyHits: 0, specialHit: false, done: false };
     function dummyHit(t, src) {
       t.hit = .15; t.wobble = .5;
-      if (src.owner === player) { tut.dummyHits++; if (src.ammo && src.ammo !== 'normal') tut.specialHit = true; }
+      if (src.owner === player) { tut.dummyHits++; if (src.ammo && src.ammo !== 'normal') tut.specialHit = true; if (player.ads) { tut.adsHits = (tut.adsHits || 0) + 1; if (wmode(player) === 'gunShield') tut.flags.gunShieldAds = true; } }
       if (src.ammo === 'incendiary') for (let i = 0; i < 6; i++) particle(t.x, t.y - 12, { vx: rand(-30, 30), vy: rand(-50, -10), life: .5, size: 2, color: '#ff8a3a', glow: true, area: t.area });
       if (src.ammo === 'freeze') for (let i = 0; i < 6; i++) particle(t.x, t.y - 12, { vx: rand(-30, 30), vy: rand(-30, 10), life: .6, size: 2, color: '#c8f4ff', area: t.area });
     }
@@ -3506,9 +3576,11 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         const d = Math.hypot(t.x - x, t.y - y);
         if (d > blastR) continue;
         if (!rayClear(RA, x, y - 4, t.x, t.y - 6, F.SHOT)) continue;
-        const f = Math.pow(1 - d / blastR, .75), low = t.prone && t.prone.phase !== 'dive' ? .5 : 1;   // 趴在地上：冲击波伤害减半
-        damage(t, (dmg * f + 6) * low, { kind: 'blast', owner, dir: Math.atan2(t.y - y, t.x - x) });
-        if (t.kind !== 'dummy') moveActor(t, (t.x - x) / (d || 1) * 10 * f, (t.y - y) / (d || 1) * 10 * f);
+        const f = Math.pow(1 - d / blastR, .75), low = (t.prone && t.prone.phase !== 'dive') || t.knocked || proneNow(t) ? .5 : t.stance === 'crouch' ? .85 : 1;   // 趴在 / 倒在地上：冲击波伤害减半
+        const cover = blastCover(t, x, y, d);   // 自己的盾牌正对着爆炸，或者躲在别人举着的盾牌后面
+        if (cover < 1) for (let k = 0; k < 5; k++) spark(t.x + Math.cos(Math.atan2(y - t.y, x - t.x)) * 8, t.y - 14, '#f0d890', t.area);
+        damage(t, (dmg * f + 6) * low * cover, { kind: 'blast', owner, dir: Math.atan2(t.y - y, t.x - x) });
+        if (t.kind !== 'dummy') moveActor(t, (t.x - x) / (d || 1) * 10 * f * cover, (t.y - y) / (d || 1) * 10 * f * cover);
       }
       if (opts.shrapnel) for (let i = 0; i < 32; i++) {
         const a = i / 32 * TAU + rand(-.08, .08), sp = rand(300, 360);
@@ -3526,13 +3598,33 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       sound('explode', near);
     }
 
+    // 爆炸时盾牌挡得住多少：自己的盾牌正对着爆炸点 → 只吃两成；躲在别人举着的盾牌正后方 → 只吃三成五
+    function blastCover(t, x, y, d) {
+      const g = shieldGuard(t);
+      if (g && Math.abs(angleDiff(g.c, Math.atan2(y - t.y, x - t.x))) < g.w) return .2;
+      for (const s of [player, ally, ...enemies]) {
+        if (!s || s === t || s.dead || s.hp <= 0 || s.area !== t.area) continue;
+        const sg = shieldGuard(s); if (!sg || sg.mode === 'back') continue;
+        const sd = Math.hypot(s.x - x, s.y - y); if (sd >= d || sd < 2) continue;
+        if (Math.abs(angleDiff(sg.c, Math.atan2(y - s.y, x - s.x))) > sg.w) continue;
+        const ux = (s.x - x) / sd, uy = (s.y - y) / sd, along = (t.x - x) * ux + (t.y - y) * uy, perp = Math.abs((t.x - x) * uy - (t.y - y) * ux);
+        if (along > sd && perp < 8 + (along - sd) * .3) return .35;
+      }
+      return 1;
+    }
     /* ================= 子弹与射击 ================= */
     function fireBullet(a, angle, o) {
       a.recoilT = .07;
-      bullets.push({ x: a.x + Math.cos(angle) * 9, y: a.y + Math.sin(angle) * 9, vx: Math.cos(angle) * o.speed, vy: Math.sin(angle) * o.speed, owner: a, team: o.team || (a === player || a === ally ? 'f' : 'e'), ammo: o.ammo, dmg: o.dmg, life: o.life || .75, color: o.color, area: a.area, px: a.x, py: a.y });
+      bullets.push({ x: a.x + Math.cos(angle) * 9, y: a.y + Math.sin(angle) * 9, vx: Math.cos(angle) * o.speed, vy: Math.sin(angle) * o.speed, owner: a, team: o.team || (a === player || a === ally ? 'f' : 'e'), aimWin: o.aimWin || null, ads: !!o.ads, ammo: o.ammo, dmg: o.dmg, life: o.life || .75, color: o.color, area: a.area, px: a.x, py: a.y });
       for (let i = 0; i < 3; i++) particle(a.x + Math.cos(angle) * 12, a.y - 12 + Math.sin(angle) * 12, { vx: Math.cos(angle) * 40 + rand(-20, 20), vy: Math.sin(angle) * 40 + rand(-20, 20), life: .07, size: 2.5, color: o.flash || '#fff2a0', glow: true, area: a.area });
     }
     function tryFire(a, angle) {
+      if (wmode(a) === 'shield' || a.knocked) return false;   // 只拿盾牌时手里没有枪；被撞倒在地上开不了枪
+      if (a.windup || time - (a.throwAt ?? -9) < .45) return false;   // 手里拿着投掷物、刚扔出去：腾不出手开枪
+      if ((a.stance === 'prone' && (!proneNow(a) || a.moving)) || (a.stanceFrom === 'prone' && (a.stanceK ?? 1) < 1)) {   // 正在趴下 / 爬起来，或者趴着往前爬：两只手撑着地
+        if (a === player && a.moving && noticeCd <= 0) { notice('爬的时候腾不出手开枪 · 停下来再打'); noticeCd = 2.5; }
+        return false;
+      }
       if (a === player && (a.downed || a.dragging || a.grenade)) return false;
       if (a === player && a.useAnim) { a.useAnim = null; notice('开枪了 · 没用完，东西还在'); return false; }
       if (a === player && a.rescue) { a.rescue = null; notice('开枪了 · 救人中断'); }
@@ -3542,9 +3634,11 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       if (a.area === 'water' || a.reloadT > 0 || a.fireT > 0 || a.status.frozen > 0 || a.roll) return false;
       if (inv.mag <= 0) { startReload(a); return false; }
       const spec = D.AMMO[inv.magType];
-      const spread = (a === player ? (a.moving ? .05 : .025) + (a.sprinting ? .06 : 0) + (a.status.tremor > 0 ? .07 : 0) : .07) + (a.status.dazed > 0 ? .14 : 0) + (a.shield?.up ? .04 : 0);   // 被震懵了手抖；举着盾单手开枪稍微散一点
-      fireBullet(a, (angle ?? a.aim) + rand(-spread, spread), { speed: 430, dmg: spec.damage, ammo: inv.magType, color: spec.color, flash: spec.glow });
-      inv.rounds.pop(); syncMag(inv); a.fireT = a === player ? .12 : .2; stats.shots += a === player ? 1 : 0;
+      const spread = ((a === player ? (a.moving ? .05 : .025) + (a.sprinting ? .06 : 0) + (a.status.tremor > 0 ? .07 : 0) : .07) + (a.status.dazed > 0 ? .14 : 0) + (wmode(a) === 'gunShield' ? .04 : 0)) * (a.ads ? .45 : 1) * (a.stance === 'crouch' ? .8 : a.stance === 'prone' ? .6 : 1);   // 蹲着、趴着更稳；被震懵了手抖；举着盾单手开枪稍微散一点；开镜瞄准准得多
+      const win = a === player ? windowUnderCursor() : null;   // 准星压在敌人盾牌的观察窗上：子弹朝他打，专打窗口
+      const base = win ? Math.atan2(win.y - a.y, win.x - a.x) : angle ?? a.aim;
+      fireBullet(a, base + rand(-spread, spread), { speed: 430, dmg: spec.damage, ammo: inv.magType, color: spec.color, flash: spec.glow, aimWin: win, ads: !!a.ads });
+      inv.rounds.pop(); syncMag(inv); a.fireT = a === player ? .12 : .2; a.shotAt = time; stats.shots += a === player ? 1 : 0;
       noise(a.x, a.y, 260, a.area, a);
       sound('shot', inv.magType);
       if (inv.mag === 0) startReload(a);
@@ -3601,7 +3695,11 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
             if (!t || t.dead || t.hp <= 0 || t.down || t.area !== b.area) continue;
             if (b.team === 'b' && t === b.owner) continue;
             if (Math.hypot(t.x - b.x, t.y - b.y) < (t.kind === 'dummy' ? 9 : 7)) {
-              if (b.kind === 'shrapnel' && t.prone && t.prone.phase !== 'dive' && (b.seed ??= Math.random()) < .7) continue;   // 趴在地上：大部分破片从头顶飞过去
+              if (b.kind === 'shrapnel' && ((t.prone && t.prone.phase !== 'dive') || proneNow(t)) && (b.seed ??= Math.random()) < .7) continue;   // 趴在地上：大部分破片从头顶飞过去
+              if (b.kind !== 'shrapnel' && t.stance && t.stance !== 'stand' && b.owner && b.owner !== t) {   // 蹲着、趴着人矮了：远处打来的子弹有的从头顶飞过去
+                const far = Math.hypot(b.owner.x - t.x, b.owner.y - t.y), miss = proneNow(t) ? (far > 70 ? .4 : .15) : t.stance === 'crouch' && far > 110 ? .15 : 0;
+                if (miss && (b.seedS ??= Math.random()) < miss) continue;
+              }
               if (shieldBlock(t, b)) { dead = true; break; }
               impact(b, t); dead = true; break;
             }
@@ -3613,12 +3711,56 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
     }
     // 盾牌现在护着哪个方向（c 是朝向，w 是两侧各多大角度）：
     // 举起 = 正面；举着盾跑起来 = 挎在左臂上护住身体左侧；背在背上 = 正后方；修观察窗时立在身前
+    // 拿武器的方式：gun = 双手拿 M16（盾牌背在背上）；shield = 只拿盾牌（左键肘击）；gunShield = 左手盾牌、右手 M16
+    const wmode = a => a.shield?.up ? (a.shield.mode || 'gunShield') : 'gun';
+    // 盾 + 枪：开镜或刚开过枪时，要把枪架到盾牌边上瞄，盾牌往左斜，护得住身子，头不一定护得住
+    const tilted = a => wmode(a) === 'gunShield' && !a.sprinting && (!!a.ads || time - (a.shotAt ?? -9) < .6);
+    const lookKey = a => a === player ? 'player' : a === ally ? 'ally' : a.kind;
+    const gunModel = (a, o) => a === player && a.sight === 'iron' ? 'm4i' : o.gun;
+    // 姿势：stand 站着 / crouch 蹲着（C）/ prone 趴着（Z）。stanceK：换姿势动画的进度 0 → 1（趴下、爬起来各 0.5 秒，蹲下 0.18 秒）
+    const stanceOf = a => a.stance || 'stand';
+    const proneNow = a => a.stance === 'prone' && (a.stanceK ?? 1) >= .95;
+    const ease = k => k * k * (3 - 2 * k);
+    function proneFall(a) {   // 身体趴到地上的程度 0 → 1
+      const k = ease(clamp(a.stanceK ?? 1, 0, 1));
+      return a.stance === 'prone' ? k : a.stanceFrom === 'prone' && (a.stanceK ?? 1) < 1 ? 1 - k : 0;
+    }
+    function crouchK(a) {   // 蹲下去的程度 0 → 1
+      const k = clamp(a.stanceK ?? 1, 0, 1);
+      if (a.stance === 'crouch') return a.stanceFrom === 'prone' ? 1 : k;
+      return a.stanceFrom === 'crouch' && k < 1 && a.stance !== 'prone' ? 1 - k : 0;
+    }
+    // 敌人看见你的距离要乘的系数：蹲着、趴着更难被发现；已经盯上你的敌人没那么好甩掉；在动比不动容易被看到
+    function stealthK(t, e) {
+      const st = stanceOf(t); if (st === 'stand') return 1;
+      const locked = !!e && e.state === 'combat' && e.target === t;
+      return (st === 'prone' ? (locked ? .75 : .45) : (locked ? .9 : .7)) + (t.moving ? .08 : 0);
+    }
+    function tickStance(a, dt) {
+      if (a.area === 'water' || a.down || a.downed || a.dead) { a.stance = 'stand'; a.stanceFrom = null; a.stanceK = 1; return; }
+      if ((a.stanceK ?? 1) < 1) a.stanceK = Math.min(1, (a.stanceK || 0) + dt / (a.stance === 'prone' || a.stanceFrom === 'prone' ? .5 : .18));
+      if (a.stance === 'prone' && a.shield?.up) { a.shield.up = false; a.shield.flashT = 0; }   // 趴下时盾牌背到背上
+    }
+    // 盾牌上观察窗的中心（盾牌上部，约 5×4 大小）
+    const shieldWindowAt = (a, g) => ({ x: a.x + Math.cos(a.aim) * (g.mode === 'tilt' ? 6.5 : 8), y: a.y - 20 + Math.max(0, Math.sin(a.aim)) * 4 + (g.mode === 'tilt' ? 3 : 0) + crouchK(a) * 3.5 });
+    // 准星（鼠标）压在哪个敌人盾牌的观察窗上
+    function windowUnderCursor() {
+      if (!mouse.inside) return null;
+      for (const e of enemies) {
+        if (e.dead || e.hp <= 0 || e.area !== player.area || !e.shield?.up) continue;
+        const g = shieldGuard(e); if (!g || (g.mode !== 'front' && g.mode !== 'tilt')) continue;
+        const w = shieldWindowAt(e, g);
+        if (Math.abs(mouse.wx - w.x) < 4 && Math.abs(mouse.wy - w.y) < 3.5) return e;
+      }
+      return null;
+    }
     function shieldGuard(t) {
       const s = t.shield;
-      if (!s || t.dead || t.down || t.downed || t.area === 'water') return null;
+      if (!s || t.dead || t.down || t.downed || t.knocked || t.prone || t.stance === 'prone' || t.state === 'burning' || t.area === 'water') return null;
       if (t.repair?.part === 'window') return { c: t.aim, w: .9, mode: 'plant' };
       if (s.up && t.sprinting) return { c: (t.face < 0 ? 1 : -1) * Math.PI / 2, w: 1, mode: 'carry' };   // 朝右跑时左手在北边（画面上方），朝左跑时在南边
-      if (s.up) return { c: t.aim, w: 1.15, mode: 'front' };
+      if (s.up && (s.mode || 'gunShield') === 'shield') return { c: t.aim, w: 1.3, mode: 'front' };   // 只拿盾牌：两只手都在盾牌后面，挡得更宽
+      if (s.up) return tilted(t) ? { c: t.aim, w: 1.1, mode: 'tilt' } : { c: t.aim, w: 1.15, mode: 'front' };
       return { c: t.aim + Math.PI, w: .6, mode: 'back' };
     }
     // 子弹打在盾牌上：盾身（芳纶板）打不穿，只留下弹坑；约五分之一打在观察窗上，窗碎了（或正在换窗片）那里就挡不住
@@ -3626,10 +3768,11 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       const s = t.shield, g = shieldGuard(t);
       if (!g || b.owner === t) return false;
       if (Math.abs(angleDiff(g.c, Math.atan2(-b.vy, -b.vx))) > g.w) return false;
+      if (g.mode === 'tilt' && (b.seedH ??= Math.random()) < (t.stance === 'crouch' ? .15 : .3)) { b.part = 'helmet'; return false; }   // 盾牌斜着：有的子弹从盾牌上沿擦过去，打在头上（蹲在盾牌后面头低一些）
       const hx = t.x + Math.cos(g.c) * 8, hy = t.y - 14;
       if (b.seedW === undefined) b.seedW = Math.random();
-      if (b.seedW < .2) {
-        if (s.window <= 0 || g.mode === 'plant') { if (t === player && noticeCd <= 0) { notice(g.mode === 'plant' ? '窗片还没装好，子弹从窗口钻了进来！' : '子弹从打碎的观察窗钻了进来！'); noticeCd = 2; } return false; }
+      if (b.seedW < (b.aimWin === t ? (b.ads ? .9 : .45) : .2)) {   // 开镜把准星压在观察窗上打，大多打在窗上
+        if (s.window <= 0 || g.mode === 'plant') { if (t === player && noticeCd <= 0) { notice(g.mode === 'plant' ? '窗片还没装好，子弹从窗口钻了进来！' : '子弹从打碎的观察窗钻了进来！'); noticeCd = 2; } b.part = 'face'; return false; }
         s.window = Math.max(0, s.window - b.dmg);
         for (let k = 0; k < 4; k++) spark(hx, hy - 6, '#d8f4ff', t.area);
         if (s.window <= 0) { if (t === player) notice('观察窗被打碎了！窗口空了，打到那里的子弹会直接穿过来 · 盾牌照样能用'); sound('glass'); for (let k = 0; k < 10; k++) particle(hx, hy - 6, { vx: rand(-40, 40), vy: rand(-50, 0), life: .5, size: 1.5, color: '#cfeef8', g: 260, area: t.area }); }
@@ -3645,9 +3788,12 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
     }
     function impact(b, t) {
       const ang = Math.atan2(b.vy, b.vx);
-      if (b.team === 'b' && t && t !== player && t !== ally && t.kind !== 'dummy' && !t.dead) t.bubble = { text: pick(['别开枪！是自己人！', '你打到我了！']), t: 1.4 };
+      if (b.team === 'b' && t && t !== player && t !== ally && t.kind !== 'dummy' && !t.dead) {
+        t.bubble = { text: pick(['别开枪！是自己人！', '你打到我了！']), t: 1.4 };
+        if (t.status.blind > 0 && t.status.dazed > 0 && b.owner && b.owner !== t && !b.owner.dead) { t.infight = b.owner; t.bubble = { text: pick(['谁打我？！我还手了！', '打我？！吃我一梭子！']), t: 1.4 }; }   // 内讧
+      }
       if (t) {
-        damage(t, b.dmg, { kind: b.kind || 'bullet', owner: b.owner, ammo: b.ammo, dir: ang });
+        damage(t, b.dmg, { kind: b.kind || 'bullet', owner: b.owner, ammo: b.ammo, dir: ang, part: b.part });
         if (b.ammo === 'incendiary' && t.kind !== 'dummy' && !t.dead) { t.status.scorch = 3; t.status.scorchBy = b.owner; }
         if (b.ammo === 'freeze' && t.kind !== 'dummy' && !t.dead) { t.status.chill = 3; t.status.frost = 3; t.status.frostBy = b.owner; }
         for (let i = 0; i < 3; i++) spark(b.x, b.y - 12, t.kind === 'dummy' ? '#e8d8a0' : b.team === 'e' ? '#ffd0b0' : '#fff', b.area);
@@ -3664,18 +3810,33 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
     function throwItem(a, type, tx, ty) {
       const inv = a.inv;
       if (!type || inv.throws[type] <= 0 || a.area === 'water' || a.status.frozen > 0) return false;
+      if (a.windup) return false;
       inv.throws[type]--;
-      launch(a, type, tx, ty);
+      if (a === player) launch(a, type, tx, ty); else windup(a, type, tx, ty);
       if (a === player) { tut.flags['threw_' + type] = true; }
+      return true;
+    }
+    // 林栎和敌人扔投掷物：先攥在手里拔掉拉环（约 0.4 秒，这时腾不出手开枪），再甩出去
+    function windup(a, type, tx, ty) {
+      a.windup = { type, tx, ty, t: .4 }; a.grenade = { t: type, lever: false, leverT: 0 };
+      a.aim = Math.atan2(ty - a.y, tx - a.x); a.face = Math.cos(a.aim) < 0 ? -1 : 1; a.burst = 0; a.moving = false;
+    }
+    function tickWindup(a, dt) {
+      const w = a.windup; if (!w) return false;
+      if (a.dead || a.down || a.knocked || a.hp <= 0) { a.windup = null; a.grenade = null; return false; }
+      w.t -= dt; a.moving = false;
+      a.aim = lerp(a.aim, a.aim + angleDiff(a.aim, Math.atan2(w.ty - a.y, w.tx - a.x)), Math.min(1, dt * 10)); a.face = Math.cos(a.aim) < 0 ? -1 : 1;
+      if (w.t <= 0) { a.windup = null; a.grenade = null; launch(a, w.type, w.tx, w.ty); }
       return true;
     }
     const FUSE = t => D.THROWS[t]?.fuse || 0;   // 有引信的：手雷 3 秒，闪光震撼弹 1.5 秒
     function launch(a, type, tx, ty, fuse) {
       const shaky = a.status?.dazed > 0 && Math.hypot(tx - a.x, ty - a.y) > 6 ? Math.min(1, a.status.dazed / 3) : 0;   // 被震懵了手抖，扔不准
       if (shaky) { const r = rand(.4, 1) * 48 * shaky, q = Math.random() * TAU; tx += Math.cos(q) * r; ty += Math.sin(q) * r; }
-      const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy) || 1, maxD = 175, L = Math.min(d, maxD);
+      const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy) || 1, maxD = a.stance === 'prone' ? 110 : a.stance === 'crouch' ? 150 : 175, L = Math.min(d, maxD);   // 趴着、蹲着扔不远
       const ex = a.x + dx / d * L, ey = a.y + dy / d * L;
       const T = .42 + L / 520, g = 520, z0 = 14;
+      a.throwAt = time; a.throwAng = Math.atan2(dy, dx);
       grenades.push({ type, owner: a, x: a.x, y: a.y, z: z0, vx: (ex - a.x) / T, vy: (ey - a.y) / T, vz: g * T / 2 - z0 / T, g, t: 0, fuse: FUSE(type) ? (fuse ?? FUSE(type)) : 0, landed: false, area: a.area, spin: 0 });
       sound('throw');
     }
@@ -3733,6 +3894,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         } else if (t === ally) { if (!t.down) t.bubble = { text: pick(['耳朵嗡嗡的…', '什么？我听不见！']), t: 1.6 }; }
         else {
           t.status.flinch = Math.min(1.4, dur * .3);
+          if (open) t.status.blind = Math.max(t.status.blind || 0, dur * .7);   // 看得见它的人眼前一白
           t.bubble = { text: pick(['啊！我的耳朵！', '什么都听不见了！', '眼前一白…']), t: 1.4 };
           if (owner && !t.target && (owner === player || owner === ally)) { t.target = owner; t.lastSeen = { x, y }; }
         }
@@ -3837,6 +3999,10 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       if (st.ammonia > 0) m *= a === player || a === ally ? .65 : .6;
       if (st.frost > 0) m *= .55; else if (st.chill > 0) m *= .75;
       if (st.adrenaline > 0) m *= 1.15;
+      if (a !== player && a.shield?.up) m *= wmode(a) === 'shield' ? .8 : .72;
+      if (a.stance === 'crouch') m *= .55;
+      else if (a.stance === 'prone') m *= (a.stanceK ?? 1) >= 1 ? .3 : 0;
+      else if (a.stanceFrom === 'prone' && (a.stanceK ?? 1) < 1) m = 0;
       if (a.area === 'land' && (flagAt(RA, a.x, a.y) & F.SHALLOW)) m *= .72;
       if (frosts.some(f => f.area === a.area && Math.hypot(a.x - f.x, a.y - f.y) < f.r)) m *= .55;
       return m;
@@ -3917,7 +4083,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       if (D.SHIELD.window - s.window < .05) { notice('观察窗是好的，不用修'); return false; }
       if (p.bandage) cancelBandage();
       p.repair = { part: 'window', t: 0 }; s.up = false; s.flashT = 0;
-      notice('把盾牌立在身前，拧开窗框换窗片 · 开枪、翻滚或按 Z 会中断'); sound('clink');
+      notice('把盾牌立在身前，拧开窗框换窗片 · 开枪、翻滚、换武器或趴下会中断'); sound('clink');
       return true;
     }
     // 使用动画：电解质水拧开瓶盖喝、能量饮料拉开拉环喝、急救包打开后先打一针、肾上腺素拔帽对准大腿按 3 秒
@@ -3930,7 +4096,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       else if (u.id === 'diveTank' || u.id === 'diveBreath') doDive(u.id === 'diveTank');
       else useMed(p, u.id, true);
     }
-    const wearsMask = a => a === player ? !!a.maskOn : !!a.inv?.tools?.gasmask;
+    const wearsMask = a => a === player || a === ally ? !!a.maskOn : !!a.inv?.tools?.gasmask;
     function toggleMask() {
       const p = player;
       if (p.downed || p.grenade || p.useAnim || menu || lockpick) return;
@@ -3976,16 +4142,64 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       sound(id === 'energy' ? 'drink' : 'heal');
       return true;
     }
-    function toggleShield() {
+    // 换武器（4 号武器列表）：gun = 双手拿 M16；shield = 只拿盾牌；gunShield = 左手盾牌、右手 M16。sight = M16 上的瞄具
+    function setWeapon(mode, sight) {
       const p = player, s = p.shield;
-      if (!s) { notice('这次没带盾牌 · 在基地“防护与维修”里可以选择带上'); sound('denied'); return; }
+      if (p.downed || p.knocked || p.dragging || p.roll) return false;
+      if (p.grenade) { notice('先把手里的投掷物扔出去，或者把拉环插回去'); return false; }
+      if (mode !== 'gun' && !s) { notice('这次没带盾牌 · 在基地“防护与维修”里可以选择带上'); sound('denied'); return false; }
+      if (mode !== 'gun' && p.area === 'water') { notice('水下用不了盾牌'); return false; }
+      if (mode !== 'gun' && (p.stance === 'prone' || p.stanceFrom === 'prone' && (p.stanceK ?? 1) < 1)) { notice('趴着举不起盾牌 · 先按 Z 爬起来'); sound('denied'); return false; }
       if (p.repair?.part === 'window') { p.repair = null; notice('停止修观察窗'); }
-      if (s.up) { s.up = false; s.flashT = 0; notice('把盾牌背到背上 · 背着时护住正后方'); sound('clink'); return; }
-      if (p.area === 'water') { notice('水下用不了盾牌'); return; }
-      if (p.downed || p.dragging || p.roll) return;
-      s.up = true;
-      notice('举起盾牌 · 挡正面' + (s.window <= 0 ? '（观察窗碎了，窗口那里挡不住）' : '') + ' · 按住 Shift 跑起来，盾牌挎到左臂上护住左侧' + (s.strobe ? ' · 右键开频闪灯' : '') + ' · 再按 Z 背到背上');
-      sound('clink'); tut.flags.shieldUp = true;
+      const was = wmode(p), wasSight = p.sight;
+      if (sight) { p.sight = sight; try { localStorage.setItem('creek.sight', sight); } catch {} }
+      if (s) { if (mode === 'gun') { s.up = false; s.flashT = 0; } else { s.up = true; s.mode = mode; } }
+      if (mode === 'shield') p.ads = false;
+      if (mode !== 'gun') tut.flags.shieldUp = true;
+      if (mode === 'shield') tut.flags.shieldOnly = true;
+      if (mode === 'gunShield') tut.flags.gunShield = true;
+      if (p.sight === 'iron' && mode !== 'shield') tut.flags.ironSight = true;
+      if (wmode(p) === was && p.sight === wasSight) { notice('手里已经是这个了'); return true; }
+      p.fireT = Math.max(p.fireT, .35); sound('clink');
+      const SIGHT = p.sight === 'iron' ? '机械瞄具' : '红点镜';
+      if (mode === 'gun') notice('双手拿 M16（' + SIGHT + '）· 按住右键开镜' + (s ? ' · 盾牌背在背上，护住正后方' : ''));
+      else if (mode === 'shield') notice('只拿盾牌：挡得更宽 · 左键肘击，把敌人撞倒 2 秒' + (s.strobe ? ' · 右键或 L 开频闪灯' : '') + ' · M16 挎在背上' + (s.window <= 0 ? ' · 观察窗碎了，窗口那里挡不住' : ''));
+      else notice('左手盾牌、右手 M16（' + SIGHT + '）· 开镜或开枪时盾牌往左斜，头可能露出来 · 按住 Shift 跑，盾牌挎到左臂上' + (s.strobe ? ' · L 开频闪灯' : ''));
+      return true;
+    }
+    // 开镜（按住右键）：红点镜放大一点点、机械瞄具不放大；开镜时走得慢、不能冲刺，子弹准得多
+    function startAds() {
+      const p = player;
+      if (p.area === 'water' || p.downed || p.knocked || p.roll || wheel || wmode(p) === 'shield') return;
+      if (p.useAnim || p.grenade || p.repair || p.bandage || p.dragging) { notice('手里正忙着，开不了镜'); return; }
+      p.ads = true; tut.flags.ads = true;
+    }
+    function cycleScope() {
+      scopeI = (scopeI + 1) % 3; try { localStorage.setItem('creek.scope', String(scopeI)); } catch {}
+      notice('开镜画面：' + ['小', '中', '大'][scopeI] + ' · 按住右键开镜'); sound('click'); tut.flags.scopeSize = true;
+    }
+    // C：蹲下 / 站起来；Z：趴下 / 站起来。蹲着、趴着敌人更难发现你，开枪更稳；趴着只能慢慢爬，爬的时候腾不出手开枪
+    function setStance(want) {
+      const p = player;
+      if (p.downed || p.knocked || p.roll || p.dragging || lockpick) return;
+      if (p.area === 'water') { notice('水里没法' + (want === 'prone' ? '趴下' : '蹲下')); return; }
+      const was = stanceOf(p); if (want === was) want = 'stand';
+      if (want === 'prone' && p.repair?.part === 'window') { p.repair = null; notice('停止修观察窗'); }
+      if (want === 'prone' && p.shield?.up) { p.shield.up = false; p.shield.flashT = 0; }
+      p.stanceFrom = was; p.stance = want; p.stanceK = 0; sound('step');
+      if (want === 'crouch') tut.flags.crouched = true;
+      if (want === 'prone') tut.flags.proned = true;
+      const first = !(p.stanceTold ||= {})[want]; p.stanceTold[want] = true;
+      notice(want === 'crouch' ? (first ? '蹲下：走得慢，敌人更难发现你，开枪更稳 · 再按 C 站起来' : '蹲下')
+        : want === 'prone' ? (first ? '趴下：只能慢慢爬（爬的时候不能开枪），敌人很难发现你，趴着开枪最稳 · 盾牌背到背上 · 再按 Z 爬起来' : '趴下')
+        : was === 'prone' ? '爬起来' : '站起来');
+    }
+    function strobeKey() {   // L：盾牌上的频闪灯
+      const s = player.shield;
+      if (!s) { notice('这次没带盾牌'); sound('denied'); return; }
+      if (!s.strobe) { notice('盾牌上没装频闪灯 · 可以在工作台合成'); sound('denied'); return; }
+      if (!s.up) { notice('先举起盾牌（按 4 在武器列表里选）'); sound('denied'); return; }
+      strobe(player);
     }
     // 战术频闪灯：一闪一闪的强光照在正前方，被照到的敌人看不清，开枪乱打，还可能打到自己人
     function strobe(a) {
@@ -4015,11 +4229,59 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         }
       }
     }
+    // 肘击：只拿盾牌时左键，左臂顶着盾牌、右胳膊肘往前一撞；撞中的人倒地 2 秒（再花 0.4 秒爬起来），倒在地上开不了枪、用不了东西
+    function bash(a) {
+      if (a.bashCd > 0 || a.area === 'water' || a.down || a.downed || a.knocked || a.roll || a.sprinting) return false;
+      a.bashCd = .75; a.bashT = .3; sound('swing');
+      const foes = a === player || a === ally ? enemies : [player, ally];
+      let best = null, bd = 22;
+      for (const t of foes) {
+        if (!t || t.dead || t.down || t.downed || t.hp <= 0 || t.knocked || t.area !== a.area) continue;
+        const d = dist(a, t); if (d > bd) continue;
+        if (Math.abs(angleDiff(a.aim, Math.atan2(t.y - a.y, t.x - a.x))) > 1) continue;
+        best = t; bd = d;
+      }
+      if (!best) return true;
+      const ang = Math.atan2(best.y - a.y, best.x - a.x);
+      if (best.kind === 'dummy') { best.wobble = 1.2; best.hit = .2; sound('thump'); if (a === player) tut.flags.bashed = true; return true; }
+      const sg = shieldGuard(best), blocked = !!sg && sg.mode !== 'back' && Math.abs(angleDiff(sg.c, ang + Math.PI)) < sg.w;
+      moveActor(best, Math.cos(ang) * (blocked ? 4 : 9), Math.sin(ang) * (blocked ? 4 : 9));
+      sound(blocked ? 'shieldHit' : 'thump');
+      if (blocked) { a.bubble = { text: pick(['盾对盾！', '撞不动！']), t: 1 }; return true; }   // 对方也举着盾：只能把他顶退一步
+      damage(best, 8, { kind: 'melee', owner: a, dir: ang });
+      if (!best.dead && best.hp > 0 && !best.down && !best.downed) knockDown(best, a, best === player ? 1.2 : best === ally ? 1.5 : 2);
+      if (a === player) { tut.flags.bashed = true; shake = Math.max(shake, 2); }
+      return true;
+    }
+    function knockDown(t, by, dur) {
+      t.knocked = { phase: 'down', t: dur, dur, by }; t.stance = 'stand'; t.stanceFrom = null; t.stanceK = 1;
+      if (t.windup) { t.windup = null; t.grenade = null; }   // 被撞倒：攥着的投掷物没扔出去，拉环插回去了
+      t.moving = false; t.sprinting = false; t.burst = 0; t.ads = false; t.useAnim = null; t.repair = null; t.retreatT = 0;
+      if (t.shield) t.shield.flashT = 0;
+      if (t === player) {
+        if (t.grenade) { if (t.grenade.lever) dropHeld(); else stowGrenade(true); }
+        if (t.bandage) cancelBandage(); t.rescue = null; mouse.down = false;
+        notice('被盾牌撞倒了！要躺 ' + dur.toFixed(1) + ' 秒才能爬起来'); hurtFlash = Math.min(.6, hurtFlash + .25);
+      } else t.bubble = { text: pick(['哎哟！', '呃啊——', '我倒了！']), t: 1.2 };
+      for (let k = 0; k < 6; k++) particle(t.x + rand(-8, 8), t.y, { vx: rand(-20, 20), vy: rand(-14, -4), life: .5, size: 2, color: '#8a7a5a', area: t.area, soft: true });
+    }
+    function updateKnocked(a, dt) {
+      const K = a.knocked; K.t -= dt; a.moving = false;
+      if (K.t > 0) return;
+      if (K.phase === 'down') { K.phase = 'up'; K.t = .4; return; }
+      a.knocked = null;
+      if (a === player || a === ally) return;
+      const o = K.by;   // 爬起来接着打撞他的人
+      if (o && (o === player || o === ally) && !o.down && !o.downed && o.hp > 0 && o.area === a.area) { a.state = 'combat'; a.target = o; a.lastSeen = { x: o.x, y: o.y }; a.sees = false; a.lostT = 0; a.react = 0; }
+      a.bubble = { text: pick(['你给我等着！', '起来了，干他！', '敢撞我？！']), t: 1.4 };
+    }
+    const tickBash = (a, dt) => { if (a.bashCd > 0) a.bashCd -= dt; if (a.bashT > 0) a.bashT -= dt; };
     function startRoll() {
       const p = player;
-      if (p.roll || p.status.frozen > 0 || lockpick || menu) return;
+      if (p.roll || p.knocked || p.status.frozen > 0 || lockpick || menu) return;
       if (p.area === 'water') { notice('水下不能翻滚'); return; }
-      if (p.shield?.up) { notice('举着盾牌没法翻滚 · 先按 Z 把盾牌背到背上'); return; }
+      if (p.shield?.up) { notice('举着盾牌没法翻滚 · 先按 4 换成双手拿 M16（盾牌背到背上）'); return; }
+      if (p.stance === 'prone' || (p.stanceFrom === 'prone' && (p.stanceK ?? 1) < 1)) { notice('趴着没法翻滚 · 按 Z 爬起来'); return; }
       if (p.stamina < 18 || p.exhausted) { notice('体力不够，翻不动了'); sound('denied'); return; }
       let dx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + touch.x;
       let dy = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) + touch.y;
@@ -4033,13 +4295,13 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       p.roll = { t: .34, max: .34, dx: dx / L, dy: dy / L, iframe: .22 };
       if (!staminaLocked(p)) p.stamina -= 22;
       if (p.status.burn > 0) { p.status.burn = 0; notice('就地翻滚，火被压灭了（停、躺、滚）'); }
-      tut.flags.rolled = true;
+      tut.flags.rolled = true; p.stance = 'stand'; p.stanceFrom = null; p.stanceK = 1;   // 蹲着翻滚：滚完是站着的
       sound('roll');
     }
     function updatePlayer(dt) {
       const p = player, inv = p.inv, st = p.status;
       p.hit = Math.max(0, p.hit - dt); p.recoilT = Math.max(0, (p.recoilT || 0) - dt);
-      tickStatus(p, dt);
+      tickStatus(p, dt); tickStance(p, dt);
       if (p.downed) {
         const dn = p.downed;
         if (!dn.demo) dn.bleed -= dt;
@@ -4051,6 +4313,12 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         return;
       }
       if (!running || p.hp <= 0) return;
+      tickBash(p, dt);
+      if (p.knocked) {   // 被撞倒：躺在地上，爬起来之前什么都做不了
+        p.sprinting = false; p.ads = false; mouse.down = false;
+        if (p.bubble) { p.bubble.t -= dt; if (p.bubble.t <= 0) p.bubble = null; }
+        updateKnocked(p, dt); return;
+      }
       const busy = !!lockpick || !!menu || st.frozen > 0;
       let mx = 0, my = 0;
       if (!busy) {
@@ -4065,9 +4333,10 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         p.moving = true;
       } else {
         const wantSprint = (keys.has('ShiftLeft') || keys.has('ShiftRight')) && len > .1;
-        const sprint = wantSprint && !p.exhausted && p.stamina > 0;   // 举着盾跑起来：盾牌挎到左臂上
+        if (wantSprint && stanceOf(p) !== 'stand' && !p.ads && !p.exhausted) setStance('stand');   // 蹲着、趴着按 Shift：先站起来再跑
+        const sprint = wantSprint && !p.exhausted && p.stamina > 0 && !p.ads && stanceOf(p) === 'stand' && (p.stanceK ?? 1) >= 1;   // 举着盾跑起来：盾牌挎到左臂上；开镜时不能冲刺
         let speed = water ? (sprint ? SPEED.swimFast : SPEED.swim) : sprint ? SPEED.sprint : p.exhausted ? SPEED.tired : SPEED.walk;
-        speed *= speedMod(p) * (p.bandage || p.repair || p.useAnim ? .55 : 1) * (p.dragging ? .5 : 1) * (p.shield?.up ? (sprint ? .88 : .65) : 1);
+        speed *= speedMod(p) * (p.bandage || p.repair || p.useAnim ? .55 : 1) * (p.dragging ? .5 : 1) * (p.shield?.up ? (sprint ? .88 : wmode(p) === 'shield' ? .72 : .65) : 1) * (p.ads ? .6 : 1);
         if (p.rescue && len > .1) { p.rescue = null; notice('救人被打断 · 站着别动'); }
         if (len > .1) {
           const ox = p.x, oy = p.y;
@@ -4110,7 +4379,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         const s = p.shield, pts = kitPts(inv, 'glasskit'), miss = s ? D.SHIELD.window - s.window : 0;
         if (!s || miss < .05 || pts < .05) {
           if (s && miss < .05) { s.window = D.SHIELD.window; tut.flags.glassFixed = true; }
-          notice(!s ? '停止维修' : miss < .05 ? '观察窗换好了 · 按 Z 举起盾牌' : '观察窗修复包用完了'); p.repair = null; sound('heal');
+          notice(!s ? '停止维修' : miss < .05 ? '观察窗换好了 · 按 4 选盾牌举起来' : '观察窗修复包用完了'); p.repair = null; sound('heal');
         } else {
           const got = useKit(inv, 'glasskit', Math.min(10 / slowK(p) * dt, miss, pts)); s.window = Math.min(D.SHIELD.window, s.window + got);
           if (Math.floor((p.repair.t - dt) * 2.5) !== Math.floor(p.repair.t * 2.5)) sound('clink');
@@ -4144,6 +4413,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       p.fireT -= dt; tickShield(p, dt);
       if (p.reloadT > 0) { p.reloadT -= dt; if (p.reloadT <= 0) finishReload(p); }
       if (rHold && !wheel && !busy && !water && time - rHold.t0 >= .35) { wheel = { x: mouse.inside ? mouse.sx : canvas.width / 2, y: mouse.inside ? mouse.sy : canvas.height / 2, t0: time, sel: null, byKey: true }; mouse.down = false; }
+      if (p.ads && (water || busy || p.roll || p.useAnim || p.grenade || p.repair || p.bandage || p.dragging || wmode(p) === 'shield')) p.ads = false;
       if (mouse.down && !busy && !water && !wheel && !quick && !p.grenade) tryFire(p);
       if (water) {
         const rate = (p.sprinting ? 1.5 : 1) * (lockpick ? 1.5 : 1);
@@ -4290,31 +4560,73 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       }
       a.hit = Math.max(0, a.hit - dt); a.recoilT = Math.max(0, (a.recoilT || 0) - dt);
       tickStatus(a, dt);
+      {   // 跟着你的时候学你的姿势：你蹲他也蹲、你趴他也趴（拿着盾牌打的时候蹲在盾牌后面）
+        let want = a.stanceDemo || (a.follow && player.area === a.area && !player.downed ? stanceOf(player) : 'stand');
+        if (want === 'prone' && a.shield && a.target && !a.target.dead) want = 'crouch';
+        if (want !== stanceOf(a)) { a.stanceFrom = stanceOf(a); a.stance = want; a.stanceK = 0; }
+        tickStance(a, dt);
+      }
+      if (tickWindup(a, dt)) return;
       if (a.hp <= 0 || a.down) return;
       if (a.area === 'water') { allySwim(a, dt); return; }   // 水下：跟着你游，不开枪
-      a.fireT -= dt; a.throwCd -= dt; a.healCd -= dt; a.senseT -= dt;
+      a.fireT -= dt; a.throwCd -= dt; a.healCd -= dt; a.senseT -= dt; tickBash(a, dt);
+      if (a.knocked) { updateKnocked(a, dt); return; }
       if (a.reloadT > 0) { a.reloadT -= dt; if (a.reloadT <= 0) finishReload(a); }
       if (a.status.frozen > 0) { a.moving = false; return; }
-      if (a.hp < 45 && a.healCd <= 0 && !a.status.heals.length) {
-        if (a.inv.meds.medkit) { useMed(a, 'medkit'); a.healCd = 6; a.bubble = { text: '我包扎一下', t: 1.5 }; }   // 只有急救包能处理伤口
+      if (a.hp < 45 && a.healCd <= 0 && !a.status.heals.length && !a.useAnim) {
+        if (a.inv.meds.medkit) { useMed(a, 'medkit'); a.useAnim = { id: 'medkit', t: 0, dur: USE_TIME.medkit, step: 0 }; a.healCd = 6; a.bubble = { text: '我包扎一下', t: 1.5 }; }   // 只有急救包能处理伤口
+      }
+      if (a.hp < 35 && a.target && a.inv.meds.adrenaline > 0 && !(a.status.adrenaline > 0) && a.healCd <= 0 && !a.useAnim) {   // 伤得重还在打：给自己来一针肾上腺素
+        useMed(a, 'adrenaline'); a.useAnim = { id: 'adrenaline', t: 0, dur: 1.6, step: 0 }; a.healCd = 3; a.bubble = { text: '给自己来一针肾上腺素！', t: 1.6 };
       }
       if (a.status.ammonia > 0 && a.inv.meds.energy && chance(dt * .5)) useMed(a, 'energy');
+      // 闻到毒气：有面具就马上戴上
+      if (a.inv.tools.gasmask && !a.maskOn && !a.useAnim && a.maskOrder !== 'off') {
+        const gas = clouds.find(c => c.area === a.area && (c.kind === 'chlorine' || c.kind === 'ammonia') && c.fade < .8 && Math.hypot(a.x - c.x, a.y - c.y) < c.r + 70);
+        if (gas) allyMask(true);
+      }
+      a.coverT = Math.max(0, (a.coverT || 0) - dt); a.shieldOrderT = Math.max(0, (a.shieldOrderT || 0) - dt);
       // 发现敌人与报点
       if (a.senseT <= 0) {
         a.senseT = .2;
         const visible = enemies.filter(e => !e.dead && e.kind !== 'dummy' && e.area === a.area && canSee(a, e, 235));
+        if (visible.length) a.lastFoeT = time;
+        a.seenN = visible.length;
         const fresh = visible.filter(e => !a.seen.has(e) || time - a.seen.get(e) > 9);
         for (const e of visible) a.seen.set(e, time);
         if (fresh.length) {
           for (const e of visible) e.markT = 7;
           const lead = fresh[0];
           const where = dirName(player, lead), n = visible.length, dis = visible.some(e => e.kind === 'disruptor');
-          const text = '发现敌人！' + where + '方向' + (n > 1 ? ' · ' + n + ' 个' : '') + (dis ? ' · 有干扰兵，小心氨气弹' : '') + (fresh.some(e => e.kind === 'leader') ? ' · 有小队长，血厚还会连发' : '') + (fresh.some(e => e.card) ? ' · 他身上带着门禁卡' : '');
+          const text = '发现敌人！' + where + '方向' + (n > 1 ? ' · ' + n + ' 个' : '') + (dis ? ' · 有干扰兵，小心氨气弹' : '') + (fresh.some(e => e.kind === 'leader') ? ' · 有小队长，血厚还会连发' : '') + (fresh.some(e => e.card) ? ' · 他身上带着门禁卡' : '') + (fresh.some(e => e.shield) ? ' · 有盾牌兵，绕到侧面打' : '');
           a.bubble = { text: '⚠ ' + text, t: 2.6 };
           hooks.callout && hooks.callout(a.name + '：' + text);
           sound('callout');
         }
-        a.target = visible.filter(e => dist(a, e) < 215).sort((p, q) => dist(a, p) - dist(a, q))[0] || null;
+        const f = a.focus;   // 你用语音指令指定的敌人：看得到就先打他
+        if (f && (f.dead || f.area !== a.area)) a.focus = null;
+        a.target = (a.focus && visible.includes(a.focus) ? a.focus : null) || visible.filter(e => dist(a, e) < 215).sort((p, q) => dist(a, p) - dist(a, q))[0] || null;
+        // 子弹：有燃烧弹 / 冰冻弹就先打这些（你指定过就听你的）
+        if (!tutorial && !a.ammoPick && a.reloadT <= 0) {
+          const inv = a.inv, have = k => inv.ammo[k] + inMag(inv, k) > 0, best = ['incendiary', 'freeze', 'normal'].find(have);
+          if (best && best !== inv.ammoType) { if (!a.target && !inv.rounds.length) inv.ammoType = best; else if (!a.target) { switchAmmo(a, best); a.bubble = { text: '先换上' + D.AMMO[best].name + '，打完再用普通弹', t: 1.6 }; } else inv.ammoType = best; }
+        }
+      }
+      // 修护甲 / 换观察窗：附近没有敌人时自己修，站着不动
+      if (a.repair && !a.repair.demo) { if (allyRepair(a, dt)) { a.moving = false; a.face = Math.cos(a.aim) < 0 ? -1 : 1; return; } }
+      else if (!tutorial && !a.repair && !a.useAnim) { a.repairCd -= dt; if (a.repairCd <= 0) { a.repairCd = 1; allyMaybeRepair(a); } }
+      // 盾牌：打起来举盾（盾 + 枪），敌人贴脸就只拿盾牌、用胳膊肘撞开；追着你跑远了背回去；语音指令说了算（20 秒）
+      if (a.shield && !tutorial && !(a.repair?.part === 'window')) {
+        const T = a.target && !a.target.dead ? a.target : null, close = !!T && dist(a, T) < 20;
+        let up = !!T || a.coverT > 0;
+        if (!T && a.moving && dist(a, player) > 90) up = false;
+        if (a.shieldOrderT > 0) up = a.shieldOrder === 'up';
+        a.shield.up = up && stanceOf(a) !== 'prone';
+        if (a.shield.up) {
+          a.shield.mode = close ? 'shield' : 'gunShield';
+          if (close && a.bashCd <= 0 && Math.abs(angleDiff(a.aim, Math.atan2(T.y - a.y, T.x - a.x))) < .6) bash(a);
+          if (T && a.shield.strobe && a.shield.cd <= 0 && dist(a, T) < 150 && !(T.status.blind > 0) && Math.abs(angleDiff(a.aim, Math.atan2(T.y - a.y, T.x - a.x))) < .3 && chance(dt * .4) && strobe(a)) a.bubble = { text: '开闪光灯！', t: 1.2 };
+        } else a.shield.flashT = 0;
       }
       // 躲开毒气和火
       const bad = clouds.find(c => c.area === a.area && c.kind !== 'smoke' && c.fade < .8 && Math.hypot(a.x - c.x, a.y - c.y) < c.r + 6) || fires.find(f => f.area === a.area && f.t < f.dur && Math.hypot(a.x - f.x, a.y - f.y) < f.r + 8);
@@ -4337,22 +4649,106 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       if (t && !t.dead) {
         const ang = Math.atan2(t.y - a.y, t.x - a.x);
         a.aim = lerp(a.aim, a.aim + angleDiff(a.aim, ang), Math.min(1, dt * 10));
-        if (a.throwCd <= 0) {
-          const cluster = enemies.filter(e => !e.dead && e.area === a.area && Math.hypot(e.x - t.x, e.y - t.y) < 45).length;
-          const d = dist(a, t);
-          const pick = ['frag', 'flashbang', 'molotov', 'freezeNade', 'chlorine'].find(k => a.inv.throws[k] > 0);
-          if (cluster >= 2 && d > 70 && d < 175 && pick) { throwItem(a, pick, t.x, t.y); a.throwCd = 12; a.bubble = { text: '扔' + D.THROWS[pick].name + '！', t: 1.4 }; }
+        if (a.throwCd <= 0 && wmode(a) !== 'gunShield') {   // 一手盾一手枪的时候腾不出手扔
+          // 敌人扎堆或者看到三个以上：往人堆里扔投掷物（离得近用闪光弹，远一点用手雷 / 燃烧瓶；没戴面具不往近处扔氯气）
+          const group = enemies.filter(e => !e.dead && e.area === a.area && Math.hypot(e.x - t.x, e.y - t.y) < 50), d = dist(a, t), has = k => a.inv.throws[k] > 0;
+          const many = group.length >= 2 || a.seenN >= 3;
+          const nade = many && d > 85 && d < 175 ? (d < 120 && has('flashbang') ? 'flashbang' : ['frag', 'molotov', 'freezeNade', 'flashbang', 'chlorine'].find(k => has(k) && (k !== 'chlorine' || wearsMask(a) || d > 130))) : null;
+          if (nade) { const cx = group.reduce((q, e) => q + e.x, 0) / group.length, cy = group.reduce((q, e) => q + e.y, 0) / group.length; throwItem(a, nade, cx, cy); a.throwCd = 10; a.bubble = { text: THROW_CALL[nade] || '扔' + D.THROWS[nade].name + '！', t: 1.4 }; }
           else if (a.hp < 40 && a.inv.throws.smoke > 0 && d < 160) { throwItem(a, 'smoke', a.x + Math.cos(ang) * 30, a.y + Math.sin(ang) * 30); a.throwCd = 14; a.bubble = { text: '放烟掩护！', t: 1.4 }; }
           else a.throwCd = 2;
         }
-        if (Math.abs(angleDiff(a.aim, ang)) < .25 && rayClear(RAof(a), a.x, a.y, t.x, t.y, F.SHOT)) {
+        if (!a.useAnim && Math.abs(angleDiff(a.aim, ang)) < .25 && rayClear(RAof(a), a.x, a.y, t.x, t.y, F.SHOT)) {
           if (a.burst <= 0 && a.shotT <= 0) { a.burst = 3 + Math.floor(Math.random() * 2); }
           if (a.burst > 0 && a.fireT <= 0) { if (tryFire(a, a.aim)) a.burst--; if (a.burst <= 0) a.shotT = rand(.5, .9); }
         }
         a.shotT -= dt;
+      } else if (a.coverT > 0 && a.coverAt) {   // 掩护：往你指的方向点射压制
+        const ang = Math.atan2(a.coverAt.y - a.y, a.coverAt.x - a.x);
+        a.aim = lerp(a.aim, a.aim + angleDiff(a.aim, ang), Math.min(1, dt * 8));
+        if (!a.useAnim && Math.abs(angleDiff(a.aim, ang)) < .25) {
+          if (a.burst <= 0 && a.shotT <= 0) a.burst = 2 + Math.floor(Math.random() * 2);
+          if (a.burst > 0 && a.fireT <= 0) { if (tryFire(a, a.aim)) a.burst--; if (a.burst <= 0) a.shotT = rand(.4, .7); }
+        }
+        a.shotT -= dt;
       } else if (a.moving) a.aim = lerp(a.aim, a.aim + angleDiff(a.aim, Math.atan2(player.y - a.y, player.x - a.x)), Math.min(1, dt * 4));
-      if (a.inv.mag <= 6 && !t && a.reloadT <= 0) startReload(a);
+      if (a.inv.mag <= 6 && !t && !(a.coverT > 0) && a.reloadT <= 0) startReload(a);
       a.face = Math.cos(a.aim) < 0 ? -1 : 1;
+    }
+
+    const THROW_CALL = { flashbang: '闪光弹，投出！', frag: '手雷！注意隐蔽！', smoke: '烟雾弹！', molotov: '燃烧瓶！', freezeNade: '冷冻弹！', chlorine: '氯气弹！' };
+    function allyMask(on) {
+      const a = ally; if (!a || a.down || a.area === 'water') return false;
+      if (on && !a.inv.tools.gasmask) return false;
+      a.useAnim = { id: 'gasmask', t: 0, dur: 1.2, step: 0, on }; a.bubble = { text: on ? '我把面具戴上' : '面具先摘了', t: 1.4 };
+      return true;
+    }
+    function allyMaybeRepair(a) {   // 安全的时候自己修：观察窗缺 5 点以上、护甲缺 8 点以上
+      if (time - a.lastFoeT < 4 || a.target || a.area !== 'land' || dist(a, player) > 100 || a.status.frozen > 0) return;
+      if (a.shield && D.SHIELD.window - a.shield.window >= 5 && kitPts(a.inv, 'glasskit') > .05) { a.repair = { part: 'window', t: 0 }; a.shield.up = false; a.bubble = { text: '趁现在换块观察窗', t: 1.6 }; return; }
+      if ((armorMissing(a, 'vest') >= 8 || armorMissing(a, 'helmet') >= 8) && kitPts(a.inv, 'armorkit') > .05) { a.repair = { part: armorMissing(a, 'vest') >= armorMissing(a, 'helmet') ? 'vest' : 'helmet', t: 0 }; a.bubble = { text: '我修一下护甲', t: 1.6 }; }
+    }
+    function allyRepair(a, dt) {   // 返回 true = 还在修
+      const r = a.repair;
+      if (a.target || a.area !== 'land' || dist(a, player) > 140 || a.status.frozen > 0) { a.repair = null; return false; }
+      r.t += dt;
+      if (r.part === 'window') {
+        const sh = a.shield, pts = kitPts(a.inv, 'glasskit'), miss = sh ? D.SHIELD.window - sh.window : 0;
+        if (!sh || miss < .05 || pts < .05) { if (sh && miss < .05) sh.window = D.SHIELD.window; a.repair = null; a.bubble = { text: miss < .05 ? '观察窗换好了' : '观察窗修复包用完了', t: 1.4 }; sound('heal'); return false; }
+        sh.up = false; sh.window = Math.min(D.SHIELD.window, sh.window + useKit(a.inv, 'glasskit', Math.min(10 * dt, miss, pts)));
+        return true;
+      }
+      const parts = r.part === 'all' ? ['vest', 'helmet'] : [r.part], q = parts.find(k => armorMissing(a, k) > 0), pts = kitPts(a.inv, 'armorkit');
+      if (!q || pts < .05) { a.repair = null; a.bubble = { text: !q ? '护甲修好了' : '维修包用完了', t: 1.4 }; sound('heal'); return false; }
+      a.armor[q][0] = Math.min(D.ARMOR_MAX[q], (a.armor[q][0] || 0) + useKit(a.inv, 'armorkit', Math.min(25 * dt, armorMissing(a, q), pts)));
+      return true;
+    }
+    /* ================= 语音指令（5 号列表）：告诉林栎干什么、装备什么 ================= */
+    const aimPt = () => ({ x: mouse.wx, y: mouse.wy + 12 });
+    const VOICE = [
+      { key: 'follow', icon: 'v_follow', name: () => ally.follow ? '原地待命' : '跟我来', tip: '让林栎跟着你 / 在这里守着' },
+      { key: 'attack', icon: 'v_attack', name: '打我瞄的人', tip: '把鼠标指着的敌人标给林栎，他看得到就先打这个' },
+      { key: 'cover', icon: 'v_cover', name: '掩护我', tip: '林栎对着你瞄的方向点射压制 5 秒' },
+      ...['frag', 'flashbang', 'smoke'].map(k => ({ key: 'throw:' + k, icon: k, name: { frag: '扔手雷', flashbang: '扔闪光弹', smoke: '扔烟雾弹' }[k], need: () => ally.inv.throws[k] > 0, line: () => '他还有 ' + ally.inv.throws[k], tip: '让林栎往你瞄的地方扔' + D.ITEMS[k].name })),
+      { key: 'shield', icon: 'shield', name: () => ally.shield.up ? '背盾' : '举盾', need: () => !!ally.shield, line: () => '窗 ' + Math.floor(ally.shield.window), tip: '让林栎举起 / 背上盾牌（20 秒内听你的）' },
+      { key: 'mask', icon: 'gasmask', name: () => ally.maskOn ? '摘面具' : '戴面具', need: () => ally.inv.tools.gasmask > 0, tip: '让林栎戴上 / 摘下防毒面具' },
+      { key: 'ammo', icon: () => D.AMMO[nextAllyAmmo()].item, name: () => '换' + D.AMMO[nextAllyAmmo()].name, need: () => nextAllyAmmo() !== ally.inv.ammoType, line: () => '他：' + (ally.inv.ammo[nextAllyAmmo()] + inMag(ally.inv, nextAllyAmmo())) + ' 发', tip: '让林栎换一种子弹（以后就听你的，不再自己挑）' },
+      { key: 'heal', icon: 'medkit', name: '包扎', need: () => ally.hp < 100 && kitPts(ally.inv, 'medkit') > .05, line: () => '生命 ' + Math.ceil(ally.hp), tip: '让林栎用他的急救包包扎' },
+      { key: 'fix', icon: 'armorkit', name: '修护甲', need: () => (armorMissing(ally, 'vest') > 0 || armorMissing(ally, 'helmet') > 0) && kitPts(ally.inv, 'armorkit') > .05, line: () => armorSum(ally, 'helmet') + '/' + armorSum(ally, 'vest'), tip: '让林栎用他的维修包修护甲（有敌人时会停下）' },
+    ];
+    function nextAllyAmmo() {
+      const inv = ally.inv, order = D.AMMO_ORDER, i = order.indexOf(inv.ammoType);
+      for (let k = 1; k <= order.length; k++) { const t = order[(i + k) % order.length]; if (inv.ammo[t] + inMag(inv, t) > 0) return t; }
+      return inv.ammoType;
+    }
+    function voiceCmd(key) {
+      const a = ally; if (!a || a.down || a.dead) return;
+      const v = VOICE.find(x => x.key === key); if (!v) return;
+      const said = typeof v.name === 'function' ? v.name() : v.name;
+      let reply = '收到！';
+      if (key === 'follow') { a.follow = !a.follow; a.hold = a.follow ? null : { x: a.x, y: a.y }; reply = a.follow ? '收到，跟上你！' : '收到，我在这里守着！'; }
+      else if (key === 'attack') {
+        const p = aimPt(), e = enemies.filter(o => !o.dead && o.kind !== 'dummy' && o.area === a.area && Math.hypot(o.x - p.x, o.y - p.y) < 40).sort((m, n) => Math.hypot(m.x - p.x, m.y - p.y) - Math.hypot(n.x - p.x, n.y - p.y))[0];
+        if (e) { a.focus = e; e.markT = 7; reply = '收到，打他！'; } else reply = '你指的地方没看到敌人';
+      }
+      else if (key === 'cover') { a.coverT = 5; a.coverAt = aimPt(); reply = '掩护你！'; }
+      else if (key.startsWith('throw:')) {
+        const k = key.slice(6), p = aimPt(), danger = k !== 'smoke' && [player, a].some(o => Math.hypot(o.x - p.x, o.y - p.y) < (k === 'frag' ? 70 : 60));
+        if (a.area !== 'land') reply = '水下扔不了';
+        else if (danger) reply = '太近了，会伤到我们自己！';
+        else if (throwItem(a, k, p.x, p.y)) { a.throwCd = Math.max(a.throwCd, 5); a.aim = Math.atan2(p.y - a.y, p.x - a.x); reply = THROW_CALL[k]; }
+        else reply = '我没有' + D.ITEMS[k].name + '了';
+      }
+      else if (key === 'shield') { if (a.shield) { a.shieldOrder = a.shield.up ? 'down' : 'up'; a.shieldOrderT = 20; a.shield.up = a.shieldOrder === 'up'; if (a.shield.up) a.shield.mode = 'gunShield'; else a.shield.flashT = 0; if (a.repair?.part === 'window') a.repair = null; reply = a.shield.up ? '盾牌举起来了！' : '盾牌背上了'; } }
+      else if (key === 'mask') { const on = !a.maskOn; a.maskOrder = on ? 'on' : 'off'; reply = allyMask(on) ? (on ? '戴上面具！' : '面具摘了') : '现在戴不了'; }
+      else if (key === 'ammo') { const t = nextAllyAmmo(); a.ammoPick = true; switchAmmo(a, t); reply = '换' + D.AMMO[t].name + '！'; }
+      else if (key === 'heal') { if (useMed(a, 'medkit')) { a.useAnim = { id: 'medkit', t: 0, dur: USE_TIME.medkit, step: 0 }; a.healCd = 6; reply = '我包扎一下'; } else reply = '没有急救包了'; }
+      else if (key === 'fix') { a.repair = { part: 'all', t: 0 }; reply = a.target ? '有敌人，打完再修！' : '我修一下护甲'; }
+      player.bubble = { text: said, t: 1.6 };
+      sound('radio'); sound('voice', { text: said, pitch: 1 }); sound('voice', { text: reply, pitch: .75 });
+      a.bubble = { text: reply, t: 1.8 };
+      hooks.callout && hooks.callout('你：' + said + ' · ' + a.name + '：' + reply);
+      tut.flags.voice = true; tut.flags['voice_' + key.split(':')[0]] = true;
     }
 
     /* ================= 敌人 ================= */
@@ -4369,10 +4765,24 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       if (e.dead || e.hp <= 0) return;
       const st = e.status;
       if (st.frozen > 0) { e.moving = false; return; }
-      e.fireT -= dt; e.cd -= dt; e.throwCd -= dt; e.senseT -= dt;
+      e.fireT -= dt; e.cd -= dt; e.throwCd -= dt; e.senseT -= dt; tickBash(e, dt);
       const sp = speedMod(e);
+      if (e.knocked) { updateKnocked(e, dt); return; }   // 被撞倒在地上：开不了枪、扔不了东西
+      if (tickWindup(e, dt)) return;   // 攥着投掷物、拔拉环：马上要扔出去了
+      if (e.shield) e.shield.up = !e.prone && (e.state === 'combat' || e.state === 'alert' || e.state === 'scout' || !!e.block);   // 巡逻时盾牌背在背上
+      // 看到你们扔过来的闪光弹：第一个看到的人喊一声
+      if (!(st.blind > 0) && e.state !== 'burning') {
+        const fb = grenades.find(g => g.type === 'flashbang' && !g.warned && (g.owner === player || g.owner === ally) && g.area === e.area && g.t > .1 && Math.hypot(g.x - e.x, g.y - e.y) < 120);
+        if (fb && rayClear(RAof(e), e.x, e.y - 12, fb.x, fb.y - 3, F.SIGHT)) { fb.warned = true; e.bubble = { text: pick(['闪光弹！', '闪光弹！别看！']), t: 1.3 }; sound('shout', e.area === player.area ? Math.max(0, 1 - dist(e, player) / 400) : 0); }
+      }
       // 看到脚边的手雷：喊一声，往远离手雷的方向飞扑、趴下（破片大多从头顶飞过去），炸完再爬起来
       if (e.prone) { updateProne(e, dt); return; }
+      // 有盾牌的士兵：看到你们扔过来的手雷，可能冲过去，用盾牌挡在手雷和队友中间
+      if (e.block) { if (updateBlock(e, dt)) return; }
+      else if (e.shield && e.state !== 'burning' && !(st.blind > 0)) {
+        const g = grenades.find(g => g.type === 'frag' && (g.owner === player || g.owner === ally) && g.area === e.area && g.t > .15 && (g.landed || g.z < 6) && !g.blocker && !(g.judged && g.judged.has(e)) && Math.hypot(g.x - e.x, g.y - e.y) < 110);
+        if (g && !inCloud(e, 'smoke') && rayClear(RAof(e), e.x, e.y - 12, g.x, g.y - 3, F.SIGHT)) { (g.judged ||= new Set()).add(e); if (chance(.7) && startBlock(e, g)) return; }
+      }
       if (e.state !== 'burning') {
         const g = grenades.find(g => g.type === 'frag' && g.area === e.area && g.t > .15 && (g.landed || g.z < 6) && Math.hypot(g.x - e.x, g.y - e.y) < 100);
         if (g && !inCloud(e, 'smoke') && !(st.blind > 0) && rayClear(RAof(e), e.x, e.y - 12, g.x, g.y - 3, F.SIGHT)) { startDive(e, g); return; }
@@ -4425,6 +4835,14 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
           return;
         }
       }
+      // 又被闪瞎又耳鸣：分不清谁是谁，到处乱开枪，会打到自己人；被自己人打到会还手（内讧）；缓过来以后一起集火打你们
+      if (st.blind > 0 && st.dazed > 0) { panicFire(e, dt); return; }
+      if (e.wasConfused) {
+        e.wasConfused = false; e.infight = null; e.burst = 0; e.panicAim = null;
+        const o = nearestFriendly(e);
+        if (o) { e.state = 'combat'; e.target = o; e.lastSeen = { x: o.x, y: o.y }; e.sees = false; e.lostT = 0; e.rushing = true; e.react = 0; e.helpTarget = null; }
+        e.bubble = { text: pick(['看清了！集火！', '别打了，是自己人！先打他们！', '能看见了，打他们！']), t: 1.6 };
+      }
       // 帮着火的同伴扑火
       e.helpCheckT = (e.helpCheckT ?? 0) - dt;
       if (e.state === 'helping') {
@@ -4457,11 +4875,11 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
           if (!t || t.down || t.hp <= 0 || t.area !== e.area) continue;
           const d = dist(e, t), off = Math.abs(angleDiff(e.aim, Math.atan2(t.y - e.y, t.x - e.x)));
           const wary = e.state === 'alert' || e.state === 'scout';
-          const fov = e.state === 'combat' || d < 60 || (wary ? (d < 150 || off < 1.5) : off < 1.2);
+          const sk = stealthK(t, e), fov = e.state === 'combat' || d < 60 * sk || (wary ? (d < 150 * sk || off < 1.5) : off < 1.2);   // 蹲着、趴着：离得很近才会被余光扫到
           if (!fov) continue;
           if (blind && d > 22) continue;
           if (inCloud(t, 'smoke') && d > 22) continue;
-          if (canSee(e, t, e.state === 'combat' ? 260 : wary ? 245 : 215)) { if (!seen || d < dist(e, seen)) seen = t; }
+          if (canSee(e, t, (e.state === 'combat' ? 260 : wary ? 245 : 215) * sk)) { if (!seen || d < dist(e, seen)) seen = t; }
         }
         if (seen) spot(e, seen, e.state === 'alert' || e.state === 'scout' ? rand(.25, .4) : rand(.45, .7));
         else e.sees = false;
@@ -4503,6 +4921,87 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       }
       e.face = Math.cos(e.aim) < 0 ? -1 : 1;
     }
+    function panicFire(e, dt) {
+      e.wasConfused = true; e.moving = false;
+      if (e.state === 'helping') { e.helpTarget = null; e.state = 'alert'; e.alertT = 10; }
+      const t = e.infight && !e.infight.dead && e.infight.hp > 0 && e.infight.area === e.area ? e.infight : null;
+      e.panicT = (e.panicT ?? 0) - dt;
+      if (t) e.panicAim = Math.atan2(t.y - e.y, t.x - e.x);
+      else if (e.panicT <= 0 || e.panicAim == null) {   // 隔一会儿换个方向：大多朝着附近模模糊糊的人影，不管是谁
+        e.panicT = rand(.5, 1.1); e.burst = 2 + Math.floor(Math.random() * 3);
+        const near = [player, ally, ...enemies].filter(o => o && o !== e && !o.dead && !o.down && o.hp > 0 && o.area === e.area && o.kind !== 'dummy' && dist(o, e) < 200);
+        const o = near.length && chance(.75) ? pick(near) : null;
+        e.panicAim = o ? Math.atan2(o.y - e.y, o.x - e.x) + rand(-.3, .3) : e.aim + rand(-1.5, 1.5);
+        if (!e.bubble && chance(.45)) e.bubble = { text: pick(['看不见！看不见！', '谁？！谁在那？！', '我什么都听不见！', '在哪？！']), t: 1.1 };
+      }
+      e.aim = lerp(e.aim, e.aim + angleDiff(e.aim, e.panicAim), Math.min(1, dt * 5));
+      e.face = Math.cos(e.aim) < 0 ? -1 : 1;
+      if (wmode(e) === 'shield' || e.status.flinch > 0 || e.fireT > 0 || (!t && e.burst <= 0)) return;
+      fireBullet(e, e.aim + rand(-.3, .3), { speed: 290, dmg: 6, ammo: 'enemy', color: '#ff9a6a', flash: '#ffd0a0', life: 1, team: 'b' });
+      e.shotAt = time; e.fireT = t ? .22 : .12; if (!t) e.burst--;
+      sound('enemyShot', e.area === player.area ? Math.max(0, 1 - dist(e, player) / 400) : 0);
+      noise(e.x, e.y, 200, e.area);
+    }
+    // 盾牌兵挡手雷：跑到手雷和队友中间，盾牌正对着手雷（来不及跑过去就原地转身挡住自己）
+    function startBlock(e, g) {
+      const mates = enemies.filter(o => o !== e && !o.dead && o.hp > 0 && o.kind !== 'dummy' && o.area === e.area && Math.hypot(o.x - g.x, o.y - g.y) < 120);
+      const cx = mates.length ? mates.reduce((q, o) => q + o.x, 0) / mates.length : e.x, cy = mates.length ? mates.reduce((q, o) => q + o.y, 0) / mates.length : e.y;
+      const gd = Math.hypot(cx - g.x, cy - g.y) || 1, gap = Math.min(20, gd * .6), left = (g.fuse || 3) - g.t;
+      let bx = g.x + (cx - g.x) / gd * gap, by = g.y + (cy - g.y) / gd * gap;
+      const need = Math.hypot(bx - e.x, by - e.y) / (SPEED.enemyRun * .75);
+      if (need > left - .3 || blocked(RAof(e), bx, by, 4)) { bx = e.x; by = e.y; }
+      e.block = { g, x: bx, y: by }; g.blocker = e; g.shouted = true;
+      e.burst = 0; e.retreatT = 0; e.helpTarget = null; if (e.state === 'helping') { e.state = 'alert'; e.alertT = 10; }
+      if (e.shield) e.shield.up = true;
+      e.bubble = { text: pick(['手雷！躲在我身后！', '我来挡！都躲到我后面！', '我来保护你们！']), t: 1.8 };
+      sound('shout', e.area === player.area ? Math.max(0, 1 - dist(e, player) / 400) : 0);
+      return true;
+    }
+    function updateBlock(e, dt) {
+      const B = e.block, g = B.g;
+      if (!grenades.includes(g) || e.state === 'burning') {   // 炸完了：喊一声，接着找扔手雷的人
+        e.block = null;
+        e.bubble = { text: pick(['都没事吧？', '挡住了！接着打！']), t: 1.4 };
+        const o = g.owner;
+        if (e.state !== 'combat' && e.state !== 'burning' && o && (o === player || o === ally) && !o.down && !o.downed && o.hp > 0 && o.area === e.area) { e.state = 'combat'; e.target = o; e.lastSeen = { x: o.x + rand(-30, 30), y: o.y + rand(-30, 30) }; e.sees = false; e.lostT = 0; }
+        return false;
+      }
+      if (Math.hypot(B.x - e.x, B.y - e.y) > 3) steer(e, B.x, B.y, SPEED.enemyRun * speedMod(e), dt); else e.moving = false;
+      const ang = Math.atan2(g.y - e.y, g.x - e.x);
+      e.aim = lerp(e.aim, e.aim + angleDiff(e.aim, ang), Math.min(1, dt * 12)); e.face = Math.cos(e.aim) < 0 ? -1 : 1;
+      return true;
+    }
+    // 盾牌兵护着队友：挑一个离得近的队友（优先小队长、伤得重的），站到他和你之间，盾牌对着你
+    function guardWard(e, t, d, dt) {
+      e.wardT = (e.wardT ?? 0) - dt;
+      let w = e.ward;
+      if (w && (w.dead || w.hp <= 0 || w.area !== e.area || w.state !== 'combat' || dist(w, e) > 160)) { if (w.guardedBy === e) w.guardedBy = null; w = e.ward = null; }
+      if (e.wardT <= 0) {
+        e.wardT = rand(1.2, 1.8);
+        let best = null, bs = 1e9;
+        for (const o of enemies) {
+          if (o === e || o.dead || o.hp <= 0 || o.kind === 'dummy' || o.area !== e.area || o.shield || o.state !== 'combat' || busyEnemy(o) || o.knocked) continue;
+          if (o.guardedBy && o.guardedBy !== e && !o.guardedBy.dead && o.guardedBy.ward === o) continue;   // 已经有别的盾牌兵护着了
+          const od = dist(o, e); if (od > 140) continue;
+          const sc = od - (o.kind === 'leader' ? 50 : 0) - (1 - o.hp / o.maxHp) * 40;
+          if (sc < bs) { bs = sc; best = o; }
+        }
+        if (best !== w) {
+          if (w && w.guardedBy === e) w.guardedBy = null;
+          e.ward = w = best;
+          if (w) {
+            w.guardedBy = e;
+            if (time - (e.guardSaid ?? -99) > 8) { e.guardSaid = time; e.bubble = { text: pick(['我来保护你！', '躲在我身后！', '我来掩护你！']), t: 1.7 }; if (chance(.5)) w.bubble = { text: pick(['好，靠你了！', '收到，跟着你！']), t: 1.4 }; }
+          }
+        }
+      }
+      if (!w || d < 26) return false;   // 你冲到跟前了：先对付你
+      const wd = dist(w, t) || 1, gap = Math.min(18, wd * .45);
+      const gx = w.x + (t.x - w.x) / wd * gap, gy = w.y + (t.y - w.y) / wd * gap;
+      if (Math.hypot(e.x - gx, e.y - gy) > 4) steer(e, gx, gy, SPEED.enemyRun * .85 * speedMod(e), dt); else e.moving = false;
+      return true;
+    }
+    const wardHeld = e => !!e.guardedBy && e.guardedBy.ward === e && !e.guardedBy.dead && e.guardedBy.hp > 0 && dist(e, e.guardedBy) < 34;   // 有盾牌兵挡在前面：站着别乱跑
     // 第一个看到手雷的人喊“手榴弹，小心！注意躲避！”，其他人喊“卧倒！”
     function startDive(e, g) {
       const away = Math.atan2(e.y - g.y, e.x - g.x) + rand(-.35, .35);
@@ -4556,15 +5055,16 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       } else { e.moving = false; e.aim += Math.sin(time * .7 + e.x) * dt * .8; }
     }
     // 敌人投掷物和喊话
-    const TAUNT = { frag: ['给你吃个小甜瓜！'], flashbang: ['闭上眼睛！', '听个响！'], molotov: ['来尝点热乎的！', '变成烧烤吧！', '我看看你到底有多耐热！'], chlorine: ['这个可不好闻！'], freezeNade: ['给你降降温！'], smoke: ['来点烟雾！', '来点掩护！'], ammoniaNade: ['尝尝氨气弹！'] };
+    const TAUNT = { frag: ['给你吃个小甜瓜！'], flashbang: ['闪光弹，投出！', '闪光弹，投出！', '闭上眼睛！', '听个响！'], molotov: ['来尝点热乎的！', '变成烧烤吧！', '我看看你到底有多耐热！'], chlorine: ['这个可不好闻！'], freezeNade: ['给你降降温！'], smoke: ['来点烟雾！', '来点掩护！'], ammoniaNade: ['尝尝氨气弹！'] };
     function enemyThrow(e, tx, ty, want) {
+      if (e.windup) return false;
       const g = e.gear || {};
       let type = want && g[want] > 0 ? want : null;
       if (!type && !want) { const opts = ['frag', 'flashbang', 'molotov', 'chlorine', 'freezeNade'].filter(k => g[k] > 0); if (e.kind === 'disruptor') opts.push('ammoniaNade'); if (!opts.length) return false; type = pick(opts); }
       if (!type) return false;
       if (type !== 'smoke' && enemies.some(o => o !== e && !o.dead && o.area === e.area && Math.hypot(o.x - tx, o.y - ty) < 50)) return false;
       if (type !== 'ammoniaNade') g[type]--;
-      launch(e, type, tx, ty);
+      windup(e, type, tx, ty);
       e.throwCd = type === 'smoke' ? rand(4, 6) : e.kind === 'leader' ? rand(7, 11) : rand(10, 15);
       e.bubble = { text: pick(TAUNT[type]), t: 1.6 };
       return true;
@@ -4626,13 +5126,23 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       const canShoot = rayClear(RA, e.x, e.y, aimPt.x, aimPt.y, F.SHOT);
       const ideal = e.morale === 'charge' ? 50 : e.kind === 'disruptor' ? 140 : 115;
       // 你举着盾牌对着他：喊一声，绕到侧面打、多扔投掷物
-      const sg = t === player ? shieldGuard(t) : null, shielded = !!sg && sg.mode !== 'back' && Math.abs(angleDiff(sg.c, Math.atan2(e.y - t.y, e.x - t.x))) < sg.w;
+      const sg = shieldGuard(t), shielded = !!sg && sg.mode !== 'back' && Math.abs(angleDiff(sg.c, Math.atan2(e.y - t.y, e.x - t.x))) < sg.w;
+      const guarding = !!e.shield && !blindNow && guardWard(e, t, d, dt);   // 有盾牌：挡在队友前面
+      if (guarding && wmode(e) === 'shield') { if (e.throwCd <= 0 && d > 70 && d < 180 && canShoot && chance(dt * .4)) enemyThrow(e, t.x, t.y); return; }
+      if (wmode(e) === 'shield') {   // 只拿盾牌的士兵：举着盾顶上来，贴身就用胳膊肘撞；空着的手还能扔东西
+        if (!e.saidRush && !blindNow) { e.saidRush = true; e.bubble = { text: pick(['举盾，顶上去！', '撞倒他！']), t: 1.4 }; }
+        if (blindNow) { e.moving = false; return; }
+        if (d > 16) steer(e, t.x, t.y, SPEED.enemy * 1.1 * sp, dt);
+        else { e.moving = false; if (e.bashCd <= 0 && Math.abs(angleDiff(e.aim, ang)) < .6) bash(e); }
+        if (e.throwCd <= 0 && d > 70 && d < 180 && canShoot && chance(dt * .6)) enemyThrow(e, t.x, t.y);
+        return;
+      }
       if (shielded && !e.saidShield && !blindNow) { e.saidShield = true; e.bubble = { text: pick(['他有盾牌！绕过去打！', '打他盾牌上的窗户！', '扔雷！别跟盾牌硬拼！']), t: 1.6 }; }
       e.strafeT -= dt;
       if (e.strafeT <= 0) { e.strafe = -e.strafe; e.strafeT = rand(.8, 1.8); }
       // 边打边退：拉开距离，先丢个烟雾弹掩护；没有烟雾弹就丢别的投掷物
       e.retreatCd = (e.retreatCd ?? rand(5, 10)) - dt;
-      if (!(e.retreatT > 0) && e.retreatCd <= 0 && e.morale !== 'charge' && canShoot && !blindNow && d < 180 && chance(dt * (e.hp < e.maxHp * .7 ? .6 : .2))) {
+      if (!guarding && !wardHeld(e) && !(e.retreatT > 0) && e.retreatCd <= 0 && e.morale !== 'charge' && canShoot && !blindNow && d < 180 && chance(dt * (e.hp < e.maxHp * .7 ? .6 : .2))) {
         e.retreatT = rand(2, 3.2); e.retreatCd = rand(9, 16);
         let threw = false;
         if (e.gear?.smoke > 0) threw = enemyThrow(e, e.x + Math.cos(ang) * 30, e.y + Math.sin(ang) * 30, 'smoke');
@@ -4640,7 +5150,8 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         if (!threw) e.bubble = { text: pick(['我后撤，掩护我！', '先退一下！', '拉开距离！']), t: 1.4 };
       }
       let mx = 0, my = 0;
-      if (e.retreatT > 0) {
+      if (guarding) { /* 正往队友前面挪，或者已经站好了 */ }
+      else if (e.retreatT > 0) {
         e.retreatT -= dt;
         const bx = -Math.cos(ang) - Math.sin(ang) * e.strafe * .35, by = -Math.sin(ang) + Math.cos(ang) * e.strafe * .35, L = Math.hypot(bx, by) || 1, ox = e.x, oy = e.y;
         moveActor(e, bx / L * SPEED.enemy * 1.15 * sp * dt, by / L * SPEED.enemy * 1.15 * sp * dt);
@@ -4648,6 +5159,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         if (!e.moving) e.retreatT = 0;   // 背后是墙，退不动了
         e.walkT += dt * 3;
       } else if (!canShoot || d > ideal + 50) { if (blindNow) e.moving = false; else steer(e, t.x, t.y, SPEED.enemyRun * sp, dt); }
+      else if (wardHeld(e)) e.moving = false;   // 躲在盾牌兵身后打
       else {
         if (d < ideal - 40) { mx -= Math.cos(ang); my -= Math.sin(ang); }
         mx += -Math.sin(ang) * e.strafe * (shielded ? 1.3 : .7); my += Math.cos(ang) * e.strafe * (shielded ? 1.3 : .7);
@@ -4663,14 +5175,14 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         if (enemyThrow(e, t.x + Math.cos(t.aim) * lead, t.y + Math.sin(t.aim) * lead)) return;
         e.throwCd = rand(2, 4);
       }
-      // 普通士兵每次只打 1–2 发（点射）；小队长连发。敌人子弹无限，不用换弹
-      if (e.burst <= 0 && e.cd <= 0) { e.burst = e.kind === 'leader' ? 5 + Math.floor(Math.random() * 3) : 1 + (chance(.5) ? 1 : 0); e.burstN = 0; }
+      // 普通士兵每次只打 1–2 发（点射），盾牌 + 枪的打 2–3 发；小队长连发。敌人子弹无限，不用换弹
+      if (e.burst <= 0 && e.cd <= 0) { e.burst = e.kind === 'leader' ? 5 + Math.floor(Math.random() * 3) : wmode(e) === 'gunShield' ? 2 + (chance(.5) ? 1 : 0) : 1 + (chance(.5) ? 1 : 0); e.burstN = 0; }
       if (e.burst > 0 && e.fireT <= 0 && !(e.status.flinch > 0)) {   // 刚被震到的一下会捂耳朵、缩一下
         const recoil = e.kind === 'leader' ? (e.burstN || 0) * .012 : 0;
-        const spread = (e.kind === 'leader' ? .08 : e.kind === 'disruptor' ? .11 : .09) + recoil + (t.moving ? .05 : 0) + (t.sprinting ? .05 : 0) + (e.status.ammonia > 0 ? .16 : 0) + (e.status.dazed > 0 ? .25 : 0) + (blindNow ? .4 : 0) + d / 2600;
+        const spread = (e.kind === 'leader' ? .08 : e.kind === 'disruptor' ? .11 : .09) + recoil + (t.moving ? .05 : 0) + (t.sprinting ? .05 : 0) + (e.status.ammonia > 0 ? .16 : 0) + (e.status.dazed > 0 ? .25 : 0) + (blindNow ? .4 : 0) + (wmode(e) === 'gunShield' ? .04 : 0) + d / 2600;
         fireBullet(e, ang + rand(-spread, spread), { speed: 290, dmg: e.kind === 'disruptor' ? 5 : e.kind === 'leader' ? 7 : 6, ammo: 'enemy', color: '#ff9a6a', flash: '#ffd0a0', life: 1, team: blindNow ? 'b' : null });
         sound('enemyShot', Math.max(0, 1 - d / 400));
-        noise(e.x, e.y, 200, e.area);
+        noise(e.x, e.y, 200, e.area); e.shotAt = time;
         e.burst--; e.burstN = (e.burstN || 0) + 1;
         e.fireT = e.kind === 'leader' ? .1 : e.kind === 'disruptor' ? .32 : .2;
         if (e.burst <= 0) e.cd = e.kind === 'leader' ? rand(1.1, 1.6) : rand(1.2, 2);
@@ -5002,6 +5514,11 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
             buttons: [give('给他 30 发', 'give:ammo:' + t, 30, pi.ammo[t] > 0 && roomFor(a, D.AMMO[t].item) > 0), { id: 'use:' + t, label: '让他用', disabled: ai.ammoType === t || (ai.ammo[t] <= 0 && !inMag(ai, t)) }] })) },
           { title: '投掷物', rows: D.THROW_ORDER.filter(t => ai.throws[t] || pi.throws[t]).map(t => ({ icon: t, name: D.ITEMS[t].name, sub: '他：' + ai.throws[t] + ' · 你：' + pi.throws[t], buttons: [give('给他 1 个', 'give:throw:' + t, 1, pi.throws[t] > 0 && rigFree(ai) > 0)] })) },
           { title: '医疗与补给', rows: D.MED_ORDER.filter(m => ai.meds[m] || pi.meds[m]).map(m => ({ icon: m, name: D.ITEMS[m].name, sub: '他：' + ai.meds[m] + ' · 你：' + pi.meds[m], buttons: [give('给他 1 个', 'give:med:' + m, 1, pi.meds[m] > 0 && rigFree(ai) > 0)] })) },
+          { title: '装备（给他就马上用上）', rows: [
+            ...(pi.tools.gasmask || ai.tools.gasmask ? [{ icon: 'gasmask', name: '防毒面具' + (a.maskOn ? '（他戴着）' : ai.tools.gasmask ? '（他带着）' : ''), sub: '他：' + (ai.tools.gasmask || 0) + ' · 你：' + (pi.tools.gasmask || 0),
+              buttons: [give('给他（马上戴上）', 'give:mask', 1, pi.tools.gasmask > 0 && !ai.tools.gasmask), { id: 'takemask', label: '拿回来', disabled: !ai.tools.gasmask || pi.tools.gasmask > 0 }] }] : []),
+            ...(player.shield || a.shield ? [{ icon: 'shield', name: '防弹盾牌' + (a.shield ? '（在他手上 · 窗 ' + Math.floor(a.shield.window) + '/' + D.SHIELD.window + '）' : '（在你手上）'), sub: '给他后：打起来他会举盾，敌人贴脸会用盾牌撞开；没敌人时自己换窗片',
+              buttons: [give('把盾牌给他', 'give:shield', 1, !!player.shield && !a.shield), { id: 'takeshield', label: '拿回盾牌', disabled: !a.shield || !!player.shield }] }] : []) ] },
           { title: '护甲', rows: ['helmet', 'vest'].map(part => ({ icon: 'plate', name: (part === 'helmet' ? '头盔' : '护甲') + ' ' + armorSum(a, part) + ' / ' + D.ARMOR_MAX[part], sub: '你的维修包还剩 ' + Math.floor(kitPts(pi, 'armorkit')) + ' 点', buttons: [give('用你的维修包帮他修', 'fixally:' + part, 1, armorMissing(a, part) > 0 && kitPts(pi, 'armorkit') > 0)] })) },
           { title: '他背着的战利品', rows: Object.entries(ai.bag).filter(([, n]) => n).map(([id, n]) => ({ icon: id, name: D.ITEMS[id].name + '  ' + D.ITEMS[id].formula, count: n, buttons: [{ id: 'takeback:' + id, label: '拿回 1 件', disabled: bagFree(pi) <= 0 }] })).concat(Object.keys(ai.bag).length ? [] : [{ name: '还没有战利品', sub: '你背包满了时，可以把东西交给他背' }]) },
           { title: '让他帮你背东西', rows: Object.entries(pi.bag).filter(([, n]) => n).map(([id, n]) => ({ icon: id, name: D.ITEMS[id].name, count: n, buttons: [{ id: 'handover:' + id, label: '交给他 1 件', disabled: bagFree(ai) <= 0 }] })) },
@@ -5076,7 +5593,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       a.onTank = inv.tankAir > 0; a.air = a.onTank ? inv.tankAir : 30; a.airMax = a.onTank ? 120 : 30; a.airWarned = false;
       const s = world.water.points.spawn, pos = randomFree(run.water, s.x + 18, s.y + 6, 10);
       a.area = 'water'; a.x = pos.x; a.y = pos.y; a.path = []; a.moving = false; a.sprinting = false;
-      a.target = null; a.useAnim = null; a.grenade = null; a.maskOn = false; a.status.burn = 0; a.reloadT = 0;
+      a.target = null; a.useAnim = null; a.grenade = null; a.windup = null; a.maskOn = false; a.status.burn = 0; a.reloadT = 0;
       a.bubble = { text: gave ? '谢了，我背上你多带的那个氧气罐！' : a.onTank ? '我也背上氧气罐，跟你一起下去。' : '我没带氧气罐，憋口气陪你下去一会儿！', t: 2.8 };
       if (gave) notice('把一个备用氧气罐给了林栎');
     }
@@ -5244,7 +5761,11 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         else if (id.startsWith('give:throw:')) { const t = id.split(':')[2]; if (pi.throws[t] > 0 && rigFree(ai) > 0) { pi.throws[t]--; ai.throws[t]++; ally.bubble = { text: D.ITEMS[t].name + '收到', t: 1.4 }; } }
         else if (id.startsWith('give:med:')) { const t = id.split(':')[2]; if (pi.meds[t] > 0 && rigFree(ai) > 0) { if (D.DUR[t]) addKit(ai, t, popKit(pi, t)); else { pi.meds[t]--; ai.meds[t]++; } } }
         else if (id.startsWith('fixally:')) { const part = id.slice(8), got = useKit(pi, 'armorkit', Math.min(armorMissing(ally, part), kitPts(pi, 'armorkit'))); if (got > 0) { ally.armor[part][0] += got; ally.bubble = { text: '护甲修好了，谢啦', t: 1.4 }; sound('craft'); } }
-        else if (id.startsWith('use:')) { switchAmmo(ally, id.slice(4)); ally.bubble = { text: '换' + D.AMMO[ai.ammoType].name + '！', t: 1.4 }; }
+        else if (id.startsWith('use:')) { switchAmmo(ally, id.slice(4)); ally.ammoPick = true; ally.bubble = { text: '换' + D.AMMO[ai.ammoType].name + '！', t: 1.4 }; }
+        else if (id === 'give:mask') { if (pi.tools.gasmask > 0 && !ai.tools.gasmask) { pi.tools.gasmask--; ai.tools.gasmask = 1; if (player.maskOn && !pi.tools.gasmask) { player.maskOn = false; notice('把脸上的防毒面具摘下来给了林栎'); } ally.maskOrder = null; allyMask(true); } }
+        else if (id === 'takemask') { if (ai.tools.gasmask && !pi.tools.gasmask) { ai.tools.gasmask--; pi.tools.gasmask = 1; ally.maskOn = false; ally.useAnim = null; ally.bubble = { text: '面具还你', t: 1.4 }; } }
+        else if (id === 'give:shield') { if (player.shield && !ally.shield) { if (player.repair?.part === 'window') player.repair = null; ally.shield = player.shield; Object.assign(ally.shield, { up: false, flashT: 0, mode: 'gunShield', lent: true }); player.shield = null; player.ads = false; ally.shieldOrderT = 0; ally.bubble = { text: '盾牌收到！打起来我举着', t: 1.6 }; sound('clink'); } }
+        else if (id === 'takeshield') { if (ally.shield && !player.shield) { if (ally.repair?.part === 'window') ally.repair = null; player.shield = ally.shield; Object.assign(player.shield, { up: false, flashT: 0 }); delete player.shield.lent; ally.shield = null; ally.bubble = { text: '盾牌还你', t: 1.4 }; sound('clink'); } }
         else if (id.startsWith('takeback:')) { const k = id.slice(9); if (ai.bag[k] > 0 && bagFree(pi) > 0) { ai.bag[k]--; if (!ai.bag[k]) delete ai.bag[k]; pi.bag[k] = (pi.bag[k] || 0) + 1; } }
         else if (id.startsWith('handover:')) { const k = id.slice(9); if (pi.bag[k] > 0 && bagFree(ai) > 0) { pi.bag[k]--; if (!pi.bag[k]) delete pi.bag[k]; ai.bag[k] = (ai.bag[k] || 0) + 1; } }
         allyMenu();
@@ -5300,6 +5821,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       if (p.inv.throws[g.t] <= 0) return;
       p.inv.throws[g.t]--;
       launch(p, g.t, mouse.wx, mouse.wy + 12, FUSE(g.t) ? Math.max(.05, FUSE(g.t) - g.leverT) : undefined);
+      if (g.t === 'flashbang') p.bubble = { text: '闪光弹，投出！', t: 1.4 };
       tut.flags['threw_' + g.t] = true;
       notice('扔出 ' + D.ITEMS[g.t].name);
     }
@@ -5326,9 +5848,18 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       readyGrenade(inv.throwSel);
     }
     function startThrowMode(t) { readyGrenade(t); }
-    const QUICK = { ammo: '1 · 子弹', med: '2 · 饮品和药品', throw: '3 · 投掷物' };
+    const QUICK = { ammo: '1 · 子弹', med: '2 · 饮品和药品', throw: '3 · 投掷物', weapon: '4 · 武器', voice: '5 · 语音指令（给林栎）' };
     function quickItems(cat) {
       const inv = player.inv;
+      if (cat === 'weapon') {
+        const m = wmode(player), s = player.shield;
+        const list = [['reddot', 'm4', 'M16 · 红点 1×', '红点镜：开镜放大一点点'], ['iron', 'm4i', 'M16 · 机械瞄具', '机械瞄具：开镜不放大']].map(([k, gun, name, tip]) => ({ id: 'm16', gun, key: k, n: 1, name,
+          on: m !== 'shield' && player.sight === k, line: player.sight !== k ? '换上' : m === 'gun' ? '正在用' : m === 'gunShield' ? '用着 + 盾牌' : '挎在背上', tip: '双手拿 M16，用' + tip + '（按住右键开镜）' }));
+        if (s) list.push({ id: 'shield', key: 'shield', n: 1, name: '防弹盾牌', on: m !== 'gun', line: m === 'shield' ? '只拿盾牌' : m === 'gunShield' ? '盾牌 + M16' : '窗 ' + Math.floor(s.window) + '/' + D.SHIELD.window,
+          tip: '只拿盾牌，左键肘击 · 在盾牌这张卡上点右键 = 盾牌 + M16' });
+        return list;
+      }
+      if (cat === 'voice') return VOICE.filter(v => !v.need || v.need()).map(v => ({ id: typeof v.icon === 'function' ? v.icon() : v.icon, key: v.key, n: 1, name: typeof v.name === 'function' ? v.name() : v.name, line: v.line ? v.line() : '', tip: v.tip }));
       if (cat === 'ammo') return D.AMMO_ORDER.map(t => ({ id: D.AMMO[t].item, key: t, n: inv.ammo[t] + inMag(inv, t), on: inv.ammoType === t, sub: inv.ammoType === t ? '正在用' : D.AMMO[t].short }));
       if (cat === 'med') return D.MED_ORDER.flatMap(m => {
         const n = inv.meds[m] || 0, pts = D.DUR[m] && inv.wear[m].length ? Math.floor(kitPts(inv, m)) : 0;
@@ -5340,7 +5871,8 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       return D.THROW_ORDER.filter(t => inv.throws[t] > 0 || t === inv.throwSel).map(t => ({ id: t, key: t, n: inv.throws[t] || 0, on: inv.throwSel === t, sub: t === 'molotov' ? '点燃' : '拉环' }));
     }
     function openQuick(cat) {
-      if (menu || lockpick || player.downed) return;
+      if (menu || lockpick || player.downed || player.knocked) return;
+      if (cat === 'voice' && (!ally || ally.down || ally.dead)) { notice(ally ? '林栎倒下了，先把他救起来' : '这次没有队友'); sound('denied'); return; }
       if (quick && quick.cat === cat) { quick = null; return; }
       if (player.grenade && !player.grenade.lever) stowGrenade(true);
       wheel = null; mouse.down = false; lastQuick = cat;
@@ -5353,6 +5885,8 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       const q = quick; if (!q) return;
       const it = quickItems(q.cat)[i]; if (!it) return;
       quick = null;
+      if (q.cat === 'weapon') { if (it.key === 'shield') setWeapon('shield'); else setWeapon('gun', it.key); return; }
+      if (q.cat === 'voice') { voiceCmd(it.key); return; }
       if (!it.n) { notice('没有' + D.ITEMS[it.id].name + '了'); sound('denied'); return; }
       if (q.cat === 'ammo') { if (switchAmmo(player, it.key)) notice('换成 ' + D.AMMO[it.key].name + ' 弹匣'); else { notice('补满 ' + D.AMMO[it.key].name); startReload(player); } }
       else if (q.cat === 'med') { if (it.part) repairPart(it.part); else useMed(player, it.key); }
@@ -5367,7 +5901,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
     }
     function quickHit(x, y) { const q = quick; if (!q) return null; const i = q.rects.findIndex(r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h); return i < 0 ? null : i; }
     function drawQuick(W, H) {
-      const q = quick, items = quickItems(q.cat), d = cam.ui || 1, cw = 84 * d, ch = 100 * d, gap = 10 * d;
+      const q = quick, items = quickItems(q.cat), d = cam.ui || 1, gap = 10 * d, cw = Math.min(84 * d, (W - 40 * d) / Math.max(1, items.length) - gap), ch = 100 * d;
       const total = items.length * cw + (items.length - 1) * gap, x0 = (W - total) / 2, y0 = H * .58;
       q.rects = items.map((_, i) => ({ x: x0 + i * (cw + gap), y: y0, w: cw, h: ch }));
       ctx.fillStyle = 'rgba(8,14,10,.82)'; ctx.fillRect(x0 - 14 * d, y0 - 36 * d, total + 28 * d, ch + 66 * d);
@@ -5380,13 +5914,16 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         ctx.globalAlpha = it.n ? 1 : .45;
         ctx.fillStyle = sel ? 'rgba(90,70,20,.95)' : hov ? 'rgba(40,52,40,.95)' : 'rgba(22,30,24,.95)'; ctx.fillRect(r.x, r.y, r.w, r.h);
         ctx.strokeStyle = sel ? '#ffd070' : it.on ? '#9be0b8' : hov ? '#c8d0b8' : '#3e4a3b'; ctx.lineWidth = (sel ? 3 : 1.5) * d; ctx.strokeRect(r.x, r.y, r.w, r.h);
-        const ic = P.icon(it.id, isz); ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, Math.round(r.x + (r.w - ic.width) / 2), Math.round(r.y + 6 * d));
+        ctx.imageSmoothingEnabled = false;
+        if (it.gun) { const g = P.gun(it.gun, P.look('player').furn, D.AMMO[player.inv.magType].color, true), gw = 70 * d, gh = gw * g.wh / g.ww; ctx.drawImage(g, Math.round(r.x + (r.w - gw) / 2), Math.round(r.y + 30 * d - gh / 2), gw, gh); }
+        else { const ic = P.icon(it.id, isz); ctx.drawImage(ic, Math.round(r.x + (r.w - ic.width) / 2), Math.round(r.y + 6 * d)); }
         ctx.fillStyle = '#eef0e6'; ctx.font = '700 ' + 12 * d + 'px "Microsoft YaHei",sans-serif'; ctx.fillText(it.name || D.ITEMS[it.id].name, r.x + r.w / 2, r.y + 64 * d);
-        ctx.fillStyle = '#f1d399'; ctx.font = '700 ' + 12 * d + 'px "Courier New",monospace'; ctx.fillText((D.ITEMS[it.id].perUnit ? it.n + ' 发' : '× ' + it.n) + (it.sub ? ' · ' + it.sub : ''), r.x + r.w / 2, r.y + 82 * d);
+        ctx.fillStyle = '#f1d399'; ctx.font = '700 ' + 12 * d + 'px "Courier New",monospace'; ctx.fillText(it.line != null ? it.line : (D.ITEMS[it.id].perUnit ? it.n + ' 发' : '× ' + it.n) + (it.sub ? ' · ' + it.sub : ''), r.x + r.w / 2, r.y + 82 * d);
         ctx.globalAlpha = 1;
       });
       ctx.fillStyle = '#c8d4c0'; ctx.font = 12 * d + 'px "Microsoft YaHei",sans-serif';
-      ctx.fillText(q.sel == null ? '鼠标中键点选物品 · 左键使用 · 右键取消' : '左键：' + (items[q.sel].tip || '使用「' + D.ITEMS[items[q.sel].id].name + '」') + ' · 右键取消', W / 2, y0 + ch + 16 * d);
+      const HINT = { weapon: '左键选择 · 在盾牌那张卡上点右键 = 盾牌 + M16 · 在别处点右键取消', voice: '左键说给林栎听 · 鼠标中键点选 · 右键取消' };
+      ctx.fillText(q.sel == null ? HINT[q.cat] || '鼠标中键点选物品 · 左键使用 · 右键取消' : '左键：' + (items[q.sel].tip || '使用「' + D.ITEMS[items[q.sel].id].name + '」') + (q.cat === 'weapon' ? '' : ' · 右键取消'), W / 2, y0 + ch + 16 * d);
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     }
     function cycleThrow() {
@@ -5404,7 +5941,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
     const allyFollow = () => { if (!ally) return; ally.follow = true; ally.hold = null; };
     // 示范：林栎先做一遍，玩家再做
     const near2 = () => allyStand(player.x + 22, player.y + 4);
-    const giveAllyShield = () => { if (ally && !ally.shield) ally.shield = { window: D.SHIELD.window, strobe: true, up: false, flashT: 0, cd: 0, holes: [] }; };
+    const giveAllyShield = () => { if (ally && !ally.shield) ally.shield = { window: D.SHIELD.window, strobe: true, up: false, mode: 'gunShield', flashT: 0, cd: 0, holes: [] }; };
     const say = t => { if (ally) ally.bubble = { text: t, t: 3.2 }; };
     const me = t => { player.bubble = { text: t, t: 3.2 }; };
     const allyUse = id => { if (!ally) return; ally.useAnim = { id, t: 0, dur: USE_TIME[id] || 1.2, step: 0, on: true }; };
@@ -5413,6 +5950,10 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
     const TUT = [
       { title: '跟我来', say: '我是林栎，这次训练我来教你。先跟上我！', text: '用 W A S D 走到闪烁的 ★。', marker: { x: 300, y: 1640 }, check: () => near({ x: 300, y: 1640 }, 16) },
       { title: '冲刺与体力', say: '按住 Shift 冲刺。看左上角黄色的体力条，跑多了会跑不动。', text: '按住 Shift 冲刺到下一个 ★。', marker: { x: 420, y: 1600 }, check: () => near({ x: 420, y: 1600 }, 18) && tut.flags.sprinted },
+      { title: '蹲下和趴下', say: '敌人是看个头找人的：蹲下、趴下，他得离你更近才看得见。看我：先单膝跪下，再趴到地上。', text: '按 C 蹲下（走得慢，敌人更难发现你，开枪更稳），再按 Z 趴下（只能慢慢爬，爬的时候腾不出手开枪；趴着开枪最稳，敌人很难发现你），最后再按 Z 爬起来。蹲着、趴着按 Shift 会直接站起来跑。',
+        onEnter: () => { tut.flags.crouched = false; tut.flags.proned = false; near2(); },
+        demo: [[.8, () => { if (ally) ally.stanceDemo = 'crouch'; }], [2.4, () => { if (ally) ally.stanceDemo = 'prone'; say('趴下要半秒，爬起来也要半秒。'); }], [4.4, () => { if (ally) ally.stanceDemo = null; say('该你了：按 C 蹲下，再按 Z 趴下，然后按 Z 爬起来。'); }]],
+        onLeave: () => { if (ally) ally.stanceDemo = null; }, check: () => tut.flags.crouched && tut.flags.proned && stanceOf(player) === 'stand' && (player.stanceK ?? 1) >= 1 },
       { title: '搜索物资', say: '那个黄条木箱里是训练物资，按 E 搜，全拿走。', text: '材料放进背包，弹药、投掷物、药品放进胸挂，都不限格子。每件物资都画出了生活中的样子和化学式。', target: () => containers.find(c => c.kind === 'training'), check: () => tut.flags.looted },
       { title: '电解质水', say: '先看我：拧开瓶盖，对着嘴喝。跑累了喝它，体力会慢慢回来。', text: '按 2 打开“饮品和药品”列表（鼠标中键也能打开列表），鼠标中键点“电解质水”，左键使用；右键取消。它补水，治不了伤。',
         onEnter: near2, demo: [[.6, () => allyUse('electrolyte')], [2.6, () => say('该你了：按 2，中键点电解质水，左键喝。')]], onLeave: allyFollow, check: () => tut.flags.used_electrolyte },
@@ -5420,6 +5961,10 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         onEnter: near2, demo: [[.6, () => allyUse('energy')], [2.4, () => say('看，就这样。你也来一罐。')]], onLeave: allyFollow, check: () => tut.flags.used_energy },
       { title: '射击', say: '看我打靶：瞄准，开枪。', text: '移动鼠标瞄准，按住左键射击稻草靶，命中 3 次。',
         onEnter: near2, demo: [[.8, allyShoot(0)], [1.1, allyShoot(0)], [1.6, allyShoot(0)], [2.4, () => say('就这样。你打三枪。')]], onLeave: allyFollow, target: () => enemies[0], check: () => tut.dummyHits >= 3 },
+      { title: '开镜瞄准', say: '按住右键开镜。我们这把 M16 装的是红点镜：开镜后准星那一小块会放大一点点，中间是十字形的红点。瞄得越远越模糊，近处看得清。', text: '按住鼠标右键开镜，对准稻草靶，左键打中 2 次（开镜时走得慢、不能冲刺，但打得准得多）。按 N 可以把开镜画面调大或调小。',
+        onEnter: () => { tut.adsHits = 0; }, target: () => enemies[0], check: () => tut.adsHits >= 2 },
+      { title: '武器列表', say: '按 4 打开武器列表。同一把 M16 也能用机械瞄具：开镜后是个正方形的小窗，中间一圈黑色的照门，圈里是透明的，准星的尖对准圆心。机械瞄具不放大。', text: '按 4 打开武器列表，左键点“M16 · 机械瞄具”，再按住右键开镜看一看。想换回红点镜，再按 4 选回来就行。',
+        target: () => enemies[0], check: () => player.sight === 'iron' && !!player.ads },
       { title: '子弹种类', say: '我换上燃烧弹——打中以后会持续灼伤。冰冻弹是持续冻伤还减速。', text: '按 1 打开子弹列表，鼠标中键点一种特殊子弹，左键换上（长按 R 也行），再打中靶子。',
         onEnter: near2, demo: [[.6, () => { if (ally) { ally.inv.ammo.incendiary = Math.max(ally.inv.ammo.incendiary, 30); switchAmmo(ally, 'incendiary'); } }], [2.4, allyShoot(1)], [2.8, allyShoot(1)], [3.6, () => say('该你了：按 1 选一种特殊子弹。')]], onLeave: allyFollow, target: () => enemies[1], check: () => tut.specialHit },
       { title: '换弹', say: '看我换弹：先拔下旧弹匣，插上新的，再拉一下枪栓。', text: '按 R 换一次弹，看清这三个动作。按 Tab 可以看弹匣里子弹的顺序，还能拆分子弹混装。',
@@ -5435,9 +5980,9 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         onEnter: near2, demo: [[1, allyThrow('smoke', 70, -50)], [2.8, () => say('该你了。')]], onLeave: allyFollow, check: () => tut.flags.threw_smoke },
       { title: '燃烧瓶', say: '燃烧瓶是先点燃布条，再扔出去。它能烧树，可别往我身上扔！看我的。', text: '按 3，鼠标中键点“燃烧瓶”，左键点燃，再点左键扔到远处的空地上（右键能把火掐灭收起来）。',
         onEnter: near2, demo: [[1, allyThrow('molotov', 80, 40)], [2.8, () => say('就这样，扔到空地上。')]], onLeave: allyFollow, check: () => tut.flags.threw_molotov },
-      { title: '闪光震撼弹', say: '这是闪光震撼弹，里面装的就是燃烧弹用的镁粉。我扔一个到旁边，你听听——光不强，主要是响。', text: '按 3，鼠标中键点“闪光震撼弹”，左键拉环，再点左键扔向靶子那边（离自己远一点）。保险片松开 1.5 秒就响。被震到会耳鸣、暂时听不见，开枪和投掷不稳，用东西变慢，几秒后就好。',
+      { title: '闪光震撼弹', say: '这是闪光震撼弹，里面装的就是燃烧弹用的镁粉。我扔一个到旁边，你听听——一声巨响，再闪一道白光。打仗时扔之前要喊“闪光弹，投出！”，提醒队友别看。', text: '按 3，鼠标中键点“闪光震撼弹”，左键拉环，再点左键扔向靶子那边（离自己远一点）。保险片松开 1.5 秒就响。被震到会耳鸣、暂时听不见，开枪和投掷不稳，用东西变慢，几秒后就好。敌人被白光晃到会抬手挡眼睛（挡不住）；又看不见又听不见时会乱开枪，还会打到自己人。',
         onEnter: near2,
-        demo: [[1.6, allyThrow('flashbang', 20, -30)], [4, () => { if (player.status.dazed > 0) me('耳朵嗡嗡的……什么都听不清了！'); }],
+        demo: [[1.6, () => { allyThrow('flashbang', 20, -30)(); if (ally) ally.bubble = { text: '闪光弹，投出！', t: 1.4 }; }], [4, () => { if (player.status.dazed > 0) me('耳朵嗡嗡的……什么都听不清了！'); }],
           [6, () => say('镁粉在密闭的小铁罐里一下子烧完，罐里的空气被急剧加热、猛地膨胀，从小孔冲出来，就是这一声巨响。')],
           [10.5, () => say('耳鸣几秒就好。该你了：扔到靶子那边，离自己远一点。')]],
         onLeave: allyFollow, target: () => enemies[2], check: () => tut.flags.threw_flashbang },
@@ -5455,32 +6000,45 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         onEnter: () => { player.hp = Math.min(player.hp, 55); player.hit = .2; near2(); }, demo: [[.6, () => allyUse('medkit')], [2.4, () => say('该你了：按 2 选急救包。')]], onLeave: allyFollow, check: () => tut.flags.used_medkit && player.hp >= player.maxHp - .5 },
       { title: '护甲维修', say: '你的头盔和护甲也被打坏了。用护甲维修包：先选修哪一件，再换上新的陶瓷片、补一层芳纶。', text: '按 2 打开列表，鼠标中键点“修头盔”，左键开始修；修完再中键点“修护甲”，左键修。两件都要修满。维修包有 50 点耐久，修多少用多少。',
         onEnter: () => { player.armor.helmet[0] = Math.min(player.armor.helmet[0], 35); player.armor.vest[0] = Math.min(player.armor.vest[0], 30); }, check: () => player.armor.helmet[0] >= D.ARMOR_MAX.helmet - .5 && player.armor.vest[0] >= D.ARMOR_MAX.vest - .5 },
-      { title: '防弹盾牌', say: '看我：按 Z 把盾牌举到身前。盾身是几十层芳纶压成的板，子弹打不穿、也打不烂，只会留下弹坑；上面的观察窗是聚碳酸酯防弹玻璃，只有 25 点，打碎了窗口就空了，那里挡不住。', text: '按 Z 举起盾牌，把盾牌对着林栎，挡住他打来的 3 发训练弹（从侧面来的挡不住）。举盾时走得慢、不能翻滚，但还能开枪；按住 Shift 跑起来，盾牌会挎到左臂上，护住身体左侧。',
+      { title: '防弹盾牌', say: '看我：把盾牌举到身前。盾身是几十层芳纶压成的板，子弹打不穿、也打不烂，只会留下弹坑；上面的观察窗是聚碳酸酯防弹玻璃，只有 25 点，打碎了窗口就空了，那里挡不住。', text: '按 4 打开武器列表，在“防弹盾牌”那张卡上点右键（左手盾牌、右手 M16），把盾牌对着林栎，挡住他打来的 3 发训练弹（从侧面来的挡不住）。举盾时走得慢、不能翻滚、不能趴下，但还能开枪；按住 Shift 跑起来，盾牌会挎到左臂上，护住身体左侧。',
         onEnter: () => { if (!ally) return; giveAllyShield(); allyStand(player.x + 80, player.y + 4); tut.shieldBlocks = 0; tut.fireT = 0; },
         demo: [[1.4, () => { if (!ally?.shield) return; ally.aim = Math.atan2(player.y - ally.y, player.x - ally.x); ally.face = Math.cos(ally.aim) < 0 ? -1 : 1; ally.shield.up = true; say('盾牌举起来是这样的，正面的子弹都能挡住。'); }],
-          [4.2, () => { if (ally?.shield) ally.shield.up = false; say('该你了：按 Z 举盾，对着我。我用训练弹打你的盾牌。'); }]],
+          [4.2, () => { if (ally?.shield) ally.shield.up = false; say('该你了：按 4，在盾牌卡上点右键举起盾牌，对着我。我用训练弹打你的盾牌。'); }]],
         tick: dt => {
           if (!ally || tut.stepT < 4.6 || !player.shield?.up) return;
           tut.fireT -= dt;
           if (tut.fireT <= 0) { tut.fireT = 1; const ang = Math.atan2(player.y - ally.y, player.x - ally.x); ally.aim = ang; ally.face = Math.cos(ang) < 0 ? -1 : 1; ally.fireT = .2; fireBullet(ally, ang + rand(-.03, .03), { speed: 290, dmg: 3, ammo: 'enemy', color: '#ffe08a', flash: '#fff0b0', life: 1, team: 'e' }); sound('enemyShot', .6); }
         },
         target: () => ally, check: () => tut.shieldBlocks >= 3 },
-      { title: '修观察窗', say: '看我修观察窗：把盾牌立在身前，拧开窗框，抠掉打裂的旧窗片，压进一块新的聚碳酸酯窗片，再按紧密封条。', text: '你的观察窗也被打裂了。按 2 打开列表，鼠标中键点“修观察窗”，左键开始修，修满 25 点。修的时候开枪、翻滚或按 Z 会打断。',
+      { title: '修观察窗', say: '看我修观察窗：把盾牌立在身前，拧开窗框，抠掉打裂的旧窗片，压进一块新的聚碳酸酯窗片，再按紧密封条。', text: '你的观察窗也被打裂了。按 2 打开列表，鼠标中键点“修观察窗”，左键开始修，修满 25 点。修的时候开枪、翻滚、换武器或趴下会打断。',
         onEnter: () => { if (player.shield) { player.shield.window = Math.min(player.shield.window, 9); player.shield.up = false; player.shield.flashT = 0; } giveAllyShield(); if (ally?.shield) { ally.shield.window = 5; ally.shield.up = false; } near2(); },
-        demo: [[1, () => { if (ally?.shield) ally.repair = { part: 'window', t: 0 }; }]],
+        demo: [[1, () => { if (ally?.shield) ally.repair = { part: 'window', t: 0, demo: true }; }]],
         tick: dt => {
           if (!ally?.repair || ally.repair.part !== 'window' || !ally.shield) return;
           ally.shield.window = Math.min(D.SHIELD.window, ally.shield.window + 10 * dt);
           if (ally.shield.window >= D.SHIELD.window) { ally.repair = null; say('换好了，跟新的一样。该你了：按 2，中键点“修观察窗”，左键开始修。'); }
         },
         onLeave: () => { if (ally) ally.repair = null; }, check: () => !!player.shield && player.shield.window >= D.SHIELD.window - .05 && !player.repair },
-      { title: '盾牌频闪灯', say: '盾牌左上角装着战术频闪灯。看我举盾对着靶子按右键——一闪一闪的强光，敌人会被晃得看不清，开枪乱打，甚至打到自己人。', text: '按 Z 举起盾牌，对着稻草靶按鼠标右键打开频闪灯（冷却 6 秒）。',
+      { title: '只拿盾牌 · 肘击', say: '盾牌还能单独拿：M16 挎到背上，两只手都在盾牌后面，挡得更宽。贴近敌人按左键，左臂顶着盾牌、右胳膊肘往前一撞——被撞中的人会倒在地上 2 秒，倒地时开不了枪、也用不了东西。看我撞这个靶子。', text: '按 4 打开武器列表，左键点“防弹盾牌”（只拿盾牌），走到稻草靶跟前按左键，肘击一次。',
+        onEnter: () => { tut.bashDemo = false; giveAllyShield(); const d1 = enemies[1]; if (ally?.shield && d1) { ally.shield.mode = 'shield'; ally.shield.up = true; allyStand(d1.x - 12, d1.y + 2); } },
+        tick: () => {   // 林栎走到靶子跟前再撞一下
+          const d1 = enemies[1];
+          if (tut.bashDemo) { if (tut.bashDemo !== 'said' && tut.stepT > tut.bashDemo) { tut.bashDemo = 'said'; say('该你了：按 4 选盾牌，走到靶子跟前按左键。'); } return; }
+          if (!ally || !d1 || tut.stepT < 1 || Math.hypot(ally.x - d1.x, ally.y - d1.y) > 21.5) return;
+          tut.bashDemo = tut.stepT + .9; ally.aim = Math.atan2(d1.y - ally.y, d1.x - ally.x); ally.face = Math.cos(ally.aim) < 0 ? -1 : 1; ally.bashCd = 0; bash(ally);
+        },
+        onLeave: () => { if (ally?.shield) { ally.shield.up = false; ally.shield.mode = 'gunShield'; } allyFollow(); }, target: () => enemies[1], check: () => tut.flags.bashed },
+      { title: '盾牌加枪', say: '盾牌和枪也能一起拿：左手盾牌、右手 M16。开镜或开枪的时候，得把枪架到盾牌边上，盾牌会往左斜——身子还护得住，头就不一定了。', text: '按 4 打开武器列表，在“防弹盾牌”那张卡上点鼠标右键（盾牌 + M16），再按住右键开镜，打中靶子一次。',
+        target: () => enemies[0], check: () => !!tut.flags.gunShieldAds },
+      { title: '盾牌频闪灯', say: '盾牌左上角装着战术频闪灯。看我举盾对着靶子打开它——一闪一闪的强光，敌人会被晃得看不清，开枪乱打，甚至打到自己人。', text: '举着盾牌对着稻草靶按 L 打开频闪灯（只拿盾牌时按右键也行，冷却 6 秒）。',
         onEnter: () => { giveAllyShield(); near2(); },
         demo: [[1.2, () => { const d0 = enemies[1]; if (!ally?.shield || !d0) return; ally.aim = Math.atan2(d0.y - ally.y, d0.x - ally.x); ally.face = Math.cos(ally.aim) < 0 ? -1 : 1; ally.shield.up = true; }],
-          [1.8, () => { if (ally) strobe(ally); }], [4, () => { if (ally?.shield) ally.shield.up = false; say('该你了：举盾，对着靶子按右键。'); }]],
+          [1.8, () => { if (ally) strobe(ally); }], [4, () => { if (ally?.shield) ally.shield.up = false; say('该你了：举盾，对着靶子按 L。'); }]],
         onLeave: () => { if (ally) ally.shield = null; allyFollow(); }, target: () => enemies[1], check: () => tut.flags.strobe },
       { title: '肾上腺素', say: '看我打肾上腺素：拔掉蓝色安全帽，对准大腿，按住 3 秒。药效过了会手抖。', text: '按 2，鼠标中键点“肾上腺素笔”，左键使用。',
         onEnter: near2, demo: [[.6, () => allyUse('adrenaline')], [5, () => say('该你了。')]], onLeave: allyFollow, check: () => tut.flags.used_adrenaline },
+      { title: '语音指令', say: '打起来可以直接喊我。按 5 打开语音指令：叫我跟上或原地守着、打你瞄的那个人、往你瞄的地方扔手雷或闪光弹、掩护你、举盾、戴面具、换子弹……我听到就回“收到”。', text: '按 5 打开语音指令列表，左键点一条（比如“掩护我”）说给林栎听。另外按 V 打开他的背包，在“装备”里能把防毒面具、盾牌交给他，他会马上用上。',
+        onLeave: allyFollow, check: () => !!tut.flags.voice },
       { title: '撬锁', say: '那个双锁箱要撬。听到“咔哒”、锁芯发光时按空格。', text: '对着双锁箱按 E 选“撬锁”，A/D 移动撬棍。两道锁都对才会开，第二道错了会复原。打开后把东西拿走。', target: () => containers.find(c => c.tutorial && c.kind === 'locked'), check: () => tut.flags.picked },
       { title: '野外合成', say: '按 F 打开合成台——游戏会暂停，慢慢做题。用食盐、白砂糖和蒸馏水配一瓶电解质水。', text: '先答对实验手册的练习题，再站着不动 2 秒。双锁箱里的“爆炸配方”也能在这里直接做手雷（工艺保密）。', check: () => tut.flags.craftedSaline },
       { title: '救队友', say: '假设我中弹倒下了——走过来按 F 救我，站着别动 4 秒。', text: '走到倒地的林栎身边按 F，站着不动救他起来。',
@@ -5760,7 +6318,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       if (player.status.frozen > 0) { ctx.fillStyle = 'rgba(180,235,255,.28)'; ctx.fillRect(0, 0, W, H); }
       drawOffscreen(W, H);
       if (lockpick) drawLockpick(W, H);
-      else if (mouse.inside && !menu) drawCrosshair();
+      else if (mouse.inside && !menu) { if (player.ads && !wheel && !quick) drawScope(); else drawCrosshair(); }
       if (wheel && !lockpick) drawWheel();
       if (quick && !lockpick && !menu) drawQuick(W, H);
     }
@@ -5865,8 +6423,12 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       let frame = a.moving ? Math.floor(a.walkT) % 4 : 0;
       let mode = a.hit > .08 ? 'flash' : st.frozen > 0 ? 'frozen' : 'normal';
       if (a.dead && a.deathKind === 'fire') mode = 'char';
-      const rolling = isP && a.roll, lying = (a.state === 'burning' && (a.burnPhase === 'down' || a.burnPhase === 'getup')) || !!a.prone;
-      const armed = !a.dead && a.kind !== 'dummy' && !rolling && !lying && a.area !== 'water';
+      const pr = a.dead || a.area === 'water' ? 0 : proneFall(a), cr = pr > 0 || a.dead || a.area === 'water' ? 0 : crouchK(a);   // 趴下 / 蹲下的程度
+      const burnLie = a.state === 'burning' && (a.burnPhase === 'down' || a.burnPhase === 'getup');
+      const rolling = isP && a.roll, lying = burnLie || !!a.prone || !!a.knocked || pr > 0;
+      const proneArmed = pr >= .95 && !burnLie && !a.prone && !a.knocked;   // 趴好了：端着枪趴在地上
+      const armed = !a.dead && a.kind !== 'dummy' && !rolling && (!lying || proneArmed) && a.area !== 'water';
+      const gunOut = armed && wmode(a) !== 'shield', slung = armed && !gunOut;   // 只拿盾牌时 M16 挎在背上
       if ((isP || a === ally) && a.area === 'water' && !a.dead && !a.down) {   // 水下：游泳动画，冲刺就是快速游（林栎也一样）
         const fr = a.moving ? Math.floor(a.walkT * 1.1) % 4 : Math.floor(time * 2.2) % 4, swim = P.swim(isP ? 'player' : 'ally', fr, a.onTank);
         if (a.moving && chance(a.sprinting ? .5 : .15)) particle(a.x + (a.face < 0 ? 12 : -12), a.y - 8, { vx: rand(-6, 6), vy: rand(-26, -12), life: .8, size: 1.5, color: '#cfeef8', area: a.area, bubble: true });
@@ -5874,7 +6436,8 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         ctx.drawImage(swim, 0, 0, 30, 14); ctx.restore();
         return;
       }
-      const spr = P.person(kind, frame, mode, a.card ? (a.card === 'card_pump' ? '#3a6ad0' : '#d04444') : null, !armed, !!a.maskOn);
+      const pose = cr > .5 && !lying && !rolling ? (a.moving ? 'duck' + (Math.floor(a.walkT) % 2) : 'kneel') : null;   // 蹲着：单膝跪地 / 蹲着往前挪
+      const spr = P.person(kind, frame, mode, a.card ? (a.card === 'card_pump' ? '#3a6ad0' : '#d04444') : null, !gunOut, !!a.maskOn, pose);
       ctx.globalAlpha = .3; pxEllipse(a.x, a.y, 7, 2.6, '#000'); ctx.globalAlpha = 1;
       if (a.dead) {
         const t = a.deadT;
@@ -5888,8 +6451,9 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         return;
       }
       const sg = !a.dead && !lying ? shieldGuard(a) : null;
-      const shieldBack = !!sg && (sg.mode === 'back' || (sg.mode === 'front' && Math.sin(a.aim) < -.35) || (sg.mode === 'carry' && a.face > 0));   // 朝右跑时左臂在身体后面
-      if (shieldBack) drawShield(a, sg);
+      const shieldBack = !!sg && (sg.mode === 'back' || ((sg.mode === 'front' || sg.mode === 'tilt') && Math.sin(a.aim) < -.35) || (sg.mode === 'carry' && a.face > 0));   // 朝右跑时左臂在身体后面
+      const dy = cr * 3.5;   // 蹲着：枪、盾牌、手跟着上半身一起往下
+      a.y += dy; if (shieldBack) drawShield(a, sg); if (slung) drawSlung(a); a.y -= dy;
       ctx.save();
       let bob = 0;
       // 着火倒地打滚 / 起身
@@ -5899,8 +6463,11 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       } else if (lying) {
         let fall, roll = 1, hop = 0;
         if (a.prone) { const P = a.prone; fall = P.phase === 'dive' ? Math.min(1, P.t / .25) : P.phase === 'down' ? 1 : clamp(1 - P.t / .4, 0, 1); if (P.phase === 'dive') hop = Math.sin(Math.min(1, P.t / .32) * Math.PI) * 5; }   // 飞扑：腾空往前扑倒
+        else if (a.knocked) { const K = a.knocked; fall = K.phase === 'down' ? Math.min(1, (K.dur - K.t) / .18) : clamp(K.t / .4, 0, 1); }   // 被撞倒：往后仰倒
+        else if (!burnLie) fall = pr;   // 自己趴下 / 爬起来
         else { fall = a.burnPhase === 'down' ? Math.min(1, a.downT / .25) : clamp(a.getupT / .45, 0, 1); if (a.burnPhase === 'down' && a.downT > .3) roll = Math.cos(a.rollPh || 0); }   // 着火：身体在地上一圈圈翻过去
-        ctx.translate(Math.round(a.x), Math.round(a.y - 5 - hop)); ctx.rotate(Math.PI / 2 * fall * (a.face || 1));
+        const sx = !a.prone && !a.knocked && !burnLie ? -(a.face || 1) * 6 * pr : 0;   // 趴着：身子往后挪一点，头和枪在前面
+        ctx.translate(Math.round(a.x + sx), Math.round(a.y - 5 - hop)); ctx.rotate(Math.PI / 2 * fall * (a.face || 1) * (a.knocked ? -1 : 1));
         if (roll !== 1) ctx.scale(Math.abs(roll) < .08 ? (roll < 0 ? -.08 : .08) : roll, 1);
         ctx.translate(-10, -21);
       } else {
@@ -5912,9 +6479,15 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       }
       ctx.drawImage(spr, 0, 0, 20, 28);
       ctx.restore();
-      if (armed) drawGun(a, bob);
+      if (pr >= .95 && a.shield && !a.prone && !a.knocked) { const x0 = a.x - 5 + (a.face < 0 ? -1 : 1); px(x0, a.y - 14.5, 10, 2.2, '#1c201c'); px(x0 + .5, a.y - 14, 9, 1.2, '#3c4a38'); }   // 趴着：盾牌平放在背上
+      const ox = proneArmed ? (a.face < 0 ? -1 : 1) * 5 : 0, oy = proneArmed ? 10 : dy;   // 趴着：两只手端着枪撑在头前面；蹲着：跟着往下
+      a.x += ox; a.y += oy;
+      if (gunOut) drawGun(a, proneArmed ? 0 : bob); else if (slung) drawElbow(a, bob);
       if (sg && !shieldBack) drawShield(a, sg);
-      if (a.shield?.flashT > 0 && a.shield.up && !a.sprinting) drawStrobe(a);
+      if (!isP && a !== ally && armed && (st.blind > 0 || st.flinch > 0)) drawCover(a, st.blind > 0 ? 'eyes' : 'ears');
+      a.x -= ox; a.y -= oy;
+      if (a.knocked && a.knocked.phase === 'down') { const hx = a.x - (a.face || 1) * 15, hy = a.y - 9; for (let i = 0; i < 3; i++) { const an = time * 5 + i * TAU / 3; px(hx + Math.cos(an) * 4 - .5, hy + Math.sin(an) * 1.5, 1.5, 1.5, '#ffe060'); } }   // 被撞得眼冒金星（星星绕着头转）
+      if (a.shield?.flashT > 0 && a.shield.up && !a.sprinting) { a.y += dy; drawStrobe(a); a.y -= dy; }
       if (st.frozen > 0) { ctx.globalAlpha = .55; px(a.x - 8, a.y - 27, 16, 28, '#c8f4ff'); ctx.globalAlpha = .9; px(a.x - 8, a.y - 27, 16, 1, '#ffffff'); px(a.x - 8, a.y - 27, 1, 28, '#ffffff'); px(a.x + 7, a.y - 27, 1, 28, '#8ad0e8'); ctx.globalAlpha = 1; }
       if (!isP && a !== ally && a.kind !== 'dummy') {
         if (a.hp < a.maxHp) { px(a.x - 8, a.y - 33, 16, 2, '#2a2a22'); px(a.x - 8, a.y - 33, Math.round(16 * a.hp / a.maxHp), 2, a.state === 'burning' ? '#ff8a3a' : '#e05a4a'); }
@@ -5963,8 +6536,31 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       if (band) fline(sx + (mx - sx) * .2, sy + (my - sy) * .2, sx + (mx - sx) * .55, sy + (my - sy) * .55, band, 1.5);
     }
     // 盾牌：深绿色芳纶板、蓝色观察窗、白色反光条；挨过的子弹留下一个个弹坑；观察窗打碎了窗口就空了（能看到后面）；左上角是频闪灯
+    // 只拿盾牌：M16 用枪带挎在背上，枪口朝上
+    function drawSlung(a) {
+      const o = P.look(lookKey(a)), f = a.face < 0 ? -1 : 1, bob = a.moving && Math.floor(a.walkT) % 2 ? -1 : 0;
+      const g = P.gun(gunModel(a, o), o.furn, a.inv ? D.AMMO[a.inv.magType].color : '#c8703c', true);
+      ctx.save(); ctx.translate(a.x - f * 3, a.y - 11 + bob); ctx.rotate(-Math.PI / 2 - f * .5); if (f < 0) ctx.scale(1, -1);
+      ctx.drawImage(g, -g.ww * .45, -g.wh / 2, g.ww, g.wh); ctx.restore();
+    }
+    // 被闪到：抬起胳膊挡眼睛（其实挡不住）；被震到：捂耳朵
+    function drawCover(a, what) {
+      const o = P.look(lookKey(a)), f = a.face < 0 ? -1 : 1, bob = a.moving && Math.floor(a.walkT) % 2 ? -1 : 0, J = o.jacket, dk = P.adjust(J, -.32, -12);
+      const sx = a.x + f * 2.25, shy = a.y - 15.5 + bob, jit = Math.sin(time * 28) * .35;
+      const eyes = what === 'eyes', hx = a.x + f * (eyes ? 3 : 0), hy = a.y - (eyes ? 21.5 : 20.5) + bob + jit, ex = a.x + f * (eyes ? 6 : 4), ey = a.y - 17.5 + bob;
+      fline(sx, shy, ex, ey, dk, 2.5); fline(ex, ey, hx, hy, dk, 2.2); fline(sx, shy, ex, ey, J, 1.5); fline(ex, ey, hx, hy, J, 1.2);
+      hand(hx, hy, o.glove);
+    }
+    // 肘击：右臂抬起来，胳膊肘往前顶
+    function drawElbow(a, bob) {
+      if (!(a.bashT > 0)) return;
+      const o = P.look(lookKey(a)), f = a.face < 0 ? -1 : 1, k = Math.sin(Math.min(1, 1 - a.bashT / .3) * Math.PI), shy = a.y - 15.5 + bob, sx = a.x + f * 2.25;
+      const ex = a.x + f * (4 + k * 6), ey = shy + 1.5, hx = a.x + f * (1 + k * 2), hy = shy - 1, J = o.jacket, dk = P.adjust(J, -.32, -12);
+      fline(sx, shy, ex, ey, dk, 2.5); fline(ex, ey, hx, hy, dk, 2.2); fline(sx, shy, ex, ey, J, 1.5); fline(ex, ey, hx, hy, J, 1.2);
+      hand(hx, hy, o.glove);
+    }
     function drawShield(a, g) {
-      const s = a.shield, f = a.face < 0 ? -1 : 1, glove = P.look(a === player ? 'player' : 'ally').glove;
+      const s = a.shield, f = a.face < 0 ? -1 : 1, glove = P.look(lookKey(a)).glove;
       const bob = a.moving && Math.floor(a.walkT) % 2 ? -1 : 0;
       if (g.mode === 'back') { const bx = a.x - f * 6; px(bx - 1.5, a.y - 24 + bob, 3, 16, '#1c201c'); px(bx - 1, a.y - 23 + bob, 2, 14, '#3c4a38'); return; }   // 背在背上
       if (g.mode === 'carry') {   // 跑动：盾牌挎在左臂上，跟着步子一甩一甩
@@ -5988,9 +6584,12 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         if (tap && chance(.08)) spark(x0 + w / 2, top + 6, '#eafaff', a.area);
         return;
       }
-      const cx = a.x + Math.cos(a.aim) * 8, top = a.y - 26 + Math.max(0, Math.sin(a.aim)) * 4 + bob * .5, w = 9, h = 23, x0 = cx - w / 2;
+      const tilt = g.mode === 'tilt', push = a.bashT > 0 ? Math.sin(Math.min(1, 1 - a.bashT / .3) * Math.PI) * 4 : 0;   // 肘击时盾牌跟着往前顶
+      const cx = a.x + Math.cos(a.aim) * (tilt ? 6.5 : 8 + push), top = a.y - 26 + Math.max(0, Math.sin(a.aim)) * 4 + bob * .5 + (tilt ? 3 : 0), w = 9, h = 23, x0 = cx - w / 2;
+      if (tilt) { ctx.save(); ctx.translate(cx, top + h / 2); ctx.rotate(-f * .35); ctx.translate(-cx, -(top + h / 2)); }   // 盾 + 枪开镜：盾牌往左斜，让出右手架枪的位置
       shieldFace(s, x0, top, w, h, f, false);
       hand(cx - f * 3, top + 12, glove);
+      if (tilt) ctx.restore();
     }
     function shieldFace(s, x0, top, w, h, f, fixing) {
       const wx = x0 + 2, wy = top + 4, ww = w - 4, wh = 4, open = s.window <= 0 || fixing;
@@ -6038,10 +6637,11 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       if (a.useAnim) { drawUse(a, o, f, shy, nsx, fsx, J, Jd, bob); return; }
       if (a.grenade) { drawHold(a, o, f, shy, nsx, fsx, J, Jd, bob); return; }
       const R = a.reloadT > 0 ? 1 - a.reloadT / RELOAD : -1;
-      const ang = R >= 0 ? (f > 0 ? .45 : Math.PI - .45) : a.aim, c = Math.cos(ang), s = Math.sin(ang), flip = c < 0 ? -1 : 1;
+      const thr = R < 0 && time - (a.throwAt ?? -9) < .45 ? (time - a.throwAt) / .45 : -1;   // 刚扔出投掷物：右手往前甩出去，枪口朝下
+      const ang = R >= 0 || thr >= 0 ? (f > 0 ? .45 : Math.PI - .45) : a.aim, c = Math.cos(ang), s = Math.sin(ang), flip = c < 0 ? -1 : 1;
       const oldBand = a.inv ? D.AMMO[a.inv.magType].color : '#c8703c', newBand = a.inv ? D.AMMO[a.inv.ammoType].color : oldBand;
       const magIn = R < 0 || R >= .6, band = R >= .25 ? newBand : oldBand;
-      const g = P.gun(o.gun, o.furn, band, magIn);
+      const g = P.gun(gunModel(a, o), o.furn, band, magIn);
       const recoil = a.recoilT > 0 ? a.recoilT * 6 : 0;
       const gx = a.x + f * .8 + c * (2.6 - recoil), gy = a.y - 12.6 + bob + s * (2.6 - recoil);
       const T = (lx, ly) => [gx + lx * c - ly * flip * s, gy + lx * s + ly * flip * c];
@@ -6055,6 +6655,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         if (R >= .25) [fx, fy] = T(g.magC.x - g.grip.x + dx, g.magC.y - g.grip.y + dy + .6);
       }
       if (R >= .75) { const k = (R - .75) / .25, back = Math.sin(k * Math.PI) * 3; [hx, hy] = T(g.chg.x - g.grip.x - back, g.chg.y - g.grip.y); }   // 拉栓
+      if (thr >= 0) { const ta = a.throwAng ?? a.aim, sw = Math.sin(Math.min(1, thr * 1.8) * Math.PI / 2) * (1 - thr * .5); hx = nsx + Math.cos(ta) * (2 + 6 * sw); hy = shy - 4 * sw + Math.sin(ta) * 3 * sw + thr * 4; }
       arm(fsx, shy, fx, fy, Jd);
       ctx.save(); ctx.translate(gx, gy); ctx.rotate(ang); ctx.scale(1, flip); ctx.drawImage(g, -g.grip.x, -g.grip.y, g.ww, g.wh);
       if (magDraw) { ctx.globalAlpha = magDraw.alpha; ctx.drawImage(magDraw.mg, -g.grip.x + magDraw.dx, -g.grip.y + magDraw.dy, magDraw.mg.ww, magDraw.mg.wh); ctx.globalAlpha = 1; }
@@ -6203,6 +6804,47 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       ctx.fillRect(x - d / 2, y - d / 2, d, d);
       if (player.reloadT > 0) { ctx.strokeStyle = col; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.arc(x, y, 12 * d, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - player.reloadT / 1.5)); ctx.stroke(); }
     }
+    // 开镜：鼠标那一小块画面放大（红点镜放大一点点，机械瞄具不放大）；瞄得越远越模糊，越近越清楚
+    const SCOPE_R = [42, 58, 78], scopeBuf = document.createElement('canvas'), scopeCtx = scopeBuf.getContext('2d');
+    function drawScope() {
+      const p = player, d = cam.ui || 1, x = mouse.sx, y = mouse.sy, iron = p.sight === 'iron';
+      const R = Math.round(SCOPE_R[scopeI] * d * (iron ? .9 : 1)), mag = iron ? 1 : 1.3, src = R / mag, size = R * 2;
+      if (scopeBuf.width !== size) { scopeBuf.width = size; scopeBuf.height = size; }
+      const far = Math.hypot(mouse.wx - p.x, mouse.wy + 12 - p.y), blur = clamp((far - 70) / 55, 0, 2.6) * d;
+      scopeCtx.clearRect(0, 0, size, size);
+      scopeCtx.filter = blur > .25 ? 'blur(' + blur.toFixed(2) + 'px)' : 'none';
+      scopeCtx.imageSmoothingEnabled = false;
+      scopeCtx.drawImage(ctx.canvas, x - src, y - src, src * 2, src * 2, 0, 0, size, size);
+      scopeCtx.filter = 'none';
+      ctx.save(); ctx.beginPath();
+      if (iron) ctx.rect(x - R, y - R, size, size); else ctx.arc(x, y, R, 0, TAU);
+      ctx.clip(); ctx.fillStyle = '#0c1210'; ctx.fillRect(x - R, y - R, size, size); ctx.drawImage(scopeBuf, x - R, y - R);
+      if (!iron) {   // 镜片：一层淡淡的蓝绿色镀膜和左上角的反光
+        const g = ctx.createRadialGradient(x - R * .35, y - R * .4, R * .05, x, y, R);
+        g.addColorStop(0, 'rgba(255,255,255,.12)'); g.addColorStop(.55, 'rgba(120,180,200,.05)'); g.addColorStop(1, 'rgba(8,16,24,.4)');
+        ctx.fillStyle = g; ctx.fillRect(x - R, y - R, size, size);
+      }
+      ctx.restore();
+      ctx.save();
+      if (iron) {
+        ctx.strokeStyle = '#141618'; ctx.lineWidth = 6 * d; ctx.strokeRect(x - R - 3 * d, y - R - 3 * d, size + 6 * d, size + 6 * d);   // 正方形的边框
+        ctx.strokeStyle = 'rgba(220,226,210,.3)'; ctx.lineWidth = d; ctx.strokeRect(x - R, y - R, size, size);
+        const rr = R * .3, ring = R * .26;   // 照门（觇孔）：一圈黑的，中间是透明的
+        ctx.strokeStyle = 'rgba(8,10,12,.94)'; ctx.lineWidth = ring; ctx.beginPath(); ctx.arc(x, y, rr + ring / 2, 0, TAU); ctx.stroke();
+        ctx.fillStyle = 'rgba(8,10,12,.96)'; ctx.fillRect(x - 1.5 * d, y, 3 * d, rr + 1);   // 准星：细细一根柱子，尖头对准圆圈正中间
+        ctx.fillRect(x - 4 * d, y + rr * .7, 8 * d, rr * .3 + 1);
+      } else {
+        ctx.strokeStyle = '#141618'; ctx.lineWidth = 7 * d; ctx.beginPath(); ctx.arc(x, y, R + 3 * d, 0, TAU); ctx.stroke();   // 镜筒
+        ctx.strokeStyle = '#4a4e54'; ctx.lineWidth = 1.5 * d; ctx.beginPath(); ctx.arc(x, y, R + 6.5 * d, 0, TAU); ctx.stroke();
+        ctx.fillStyle = '#141618'; ctx.fillRect(x + R + 5 * d, y - 6 * d, 5 * d, 12 * d);   // 亮度旋钮
+        ctx.shadowColor = '#ff3030'; ctx.shadowBlur = 6 * d; ctx.fillStyle = '#ff3a2a';   // 十字形的红点
+        const a = Math.max(1, 1.3 * d), L = 4.5 * d, gap = 2.2 * d;
+        ctx.fillRect(x - a / 2, y - a / 2, a, a);
+        ctx.fillRect(x - gap - L, y - a / 2, L, a); ctx.fillRect(x + gap, y - a / 2, L, a); ctx.fillRect(x - a / 2, y - gap - L, a, L); ctx.fillRect(x - a / 2, y + gap, a, L);
+      }
+      ctx.restore();
+      if (p.reloadT > 0) { ctx.strokeStyle = D.AMMO[p.inv.magType].color; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.arc(x, y, R + 10 * d, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - p.reloadT / 1.5)); ctx.stroke(); }
+    }
     function drawLockpick(W, H) {
       const L = lockpick, d = cam.ui || 1, pw = Math.min(W - 16 * d, 480 * d), ph = 330 * d, x0 = (W - pw) / 2, y0 = Math.max(8 * d, (H - ph) / 2) + (L.shake ? rand(-4, 4) * d : 0);
       const bw = 160 * d, bh = 104 * d, bx = x0 + pw / 2 - bw / 2, by = y0 + 132 * d;
@@ -6278,7 +6920,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         throwSel: inv.throwSel, throwCount: inv.throws[inv.throwSel] || 0, throwTotal: Object.values(inv.throws).reduce((a, b) => a + b, 0),
         meds: { ...inv.meds }, tools: { ...inv.tools }, keys: { ...inv.keys }, bagUsed: bagUsed(inv), bagCap: inv.bagCap, rigUsed: rigUsed(inv), rigCap: inv.rigCap,
         area: p.area, air: Math.ceil(p.air), airMax: p.airMax, onTank: p.onTank,
-        bandage: p.bandage ? { t: p.bandage.t, dur: p.bandage.dur } : null, repair: p.repair ? p.repair.part : null, using: p.useAnim ? p.useAnim.id : null, grenade: p.grenade ? { t: p.grenade.t, lever: p.grenade.lever, left: Math.max(0, (FUSE(p.grenade.t) || 3) - p.grenade.leverT) } : null, wear: { medkit: (inv.wear.medkit || []).map(Math.floor), armorkit: (inv.wear.armorkit || []).map(Math.floor), glasskit: (inv.wear.glasskit || []).map(Math.floor) }, armorMax: D.ARMOR_MAX, shield: p.shield ? { window: Math.ceil(p.shield.window), up: p.shield.up, carry: p.shield.up && p.sprinting, fixing: p.repair?.part === 'window', strobe: p.shield.strobe, cd: Math.ceil(Math.max(0, p.shield.cd)) } : null, downed: p.downed ? Math.ceil(p.downed.bleed) : 0, throws: { ...inv.throws },
+        bandage: p.bandage ? { t: p.bandage.t, dur: p.bandage.dur } : null, repair: p.repair ? p.repair.part : null, using: p.useAnim ? p.useAnim.id : null, grenade: p.grenade ? { t: p.grenade.t, lever: p.grenade.lever, left: Math.max(0, (FUSE(p.grenade.t) || 3) - p.grenade.leverT) } : null, wear: { medkit: (inv.wear.medkit || []).map(Math.floor), armorkit: (inv.wear.armorkit || []).map(Math.floor), glasskit: (inv.wear.glasskit || []).map(Math.floor) }, armorMax: D.ARMOR_MAX, weapon: { mode: wmode(p), sight: p.sight, ads: !!p.ads, stance: stanceOf(p) }, shield: p.shield ? { window: Math.ceil(p.shield.window), up: p.shield.up, mode: p.shield.mode, carry: p.shield.up && p.sprinting, fixing: p.repair?.part === 'window', strobe: p.shield.strobe, cd: Math.ceil(Math.max(0, p.shield.cd)) } : null, downed: p.downed ? Math.ceil(p.downed.bleed) : 0, throws: { ...inv.throws },
         status: { mask: !!p.maskOn, burn: p.status.burn > 0, frozen: p.status.frozen > 0, ammonia: p.status.ammonia > 0, gas: p.status.gasT > 0, adrenaline: p.status.adrenaline > 0, energy: p.status.energy > 0, hydrate: p.status.hydrate > 0, tremor: p.status.tremor > 0, dazed: p.status.dazed > 0, heal: p.status.heals.length > 0, chill: p.status.chill > 0 },
         evac: evac ? { kind: evac.kind, remaining: Math.ceil(evac.remaining), arrived: evac.arrived } : null,
         near: n ? n.label : '',
@@ -6292,7 +6934,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       const inv = a.inv;
       const ammo = { ...inv.ammo };
       for (const t of inv.rounds) ammo[t] = (ammo[t] || 0) + 1;
-      return { bag: { ...inv.bag }, wear: JSON.parse(JSON.stringify(inv.wear)), ammo, throws: { ...inv.throws }, meds: { ...inv.meds }, tools: { ...inv.tools }, keys: { ...inv.keys }, armor: { helmet: a.armor.helmet.slice(), vest: a.armor.vest.slice() }, tankAir: Math.round(inv.tankAir), flare: inv.flare, shield: a.shield ? { window: Math.round(a.shield.window * 10) / 10 } : null };
+      return { bag: { ...inv.bag }, wear: JSON.parse(JSON.stringify(inv.wear)), ammo, throws: { ...inv.throws }, meds: { ...inv.meds }, tools: { ...inv.tools }, keys: { ...inv.keys }, armor: { helmet: a.armor.helmet.slice(), vest: a.armor.vest.slice() }, tankAir: Math.round(inv.tankAir), flare: inv.flare, shield: (sh => sh ? { window: Math.round(sh.window * 10) / 10 } : null)(a === player ? a.shield || (ally?.shield?.lent ? ally.shield : null) : a.shield?.lent ? null : a.shield) };
     }
     function finish(won, reason) {
       if (!running) return;
@@ -6306,8 +6948,11 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
 
     /* ================= 输入 ================= */
     const listen = (t, n, f, o) => { t.addEventListener(n, f, o); events.push(() => t.removeEventListener(n, f, o)); };
-    const GAME_KEYS = new Set(['Tab', 'KeyH', 'KeyQ', 'Digit5', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'KeyE', 'KeyR', 'KeyX', 'KeyG', 'KeyT', 'KeyB', 'KeyV', 'KeyC', 'KeyF', 'Space', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'KeyZ', 'Escape']);
+    const GAME_KEYS = new Set(['Tab', 'KeyH', 'KeyQ', 'Digit5', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'KeyE', 'KeyR', 'KeyX', 'KeyG', 'KeyT', 'KeyB', 'KeyV', 'KeyC', 'KeyF', 'Space', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'KeyZ', 'KeyL', 'KeyN', 'Escape']);
     listen(window, 'keydown', e => {
+      if (running && !paused && e.ctrlKey && e.code === 'KeyC' && !e.altKey && !e.metaKey && !menu && !lockpick && !(e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName))) {   // Ctrl + C：让林栎跟随 / 原地待命
+        e.preventDefault(); if (!e.repeat && !player.downed && !player.knocked) action('allyfollow'); return;
+      }
       if (!running || paused || e.ctrlKey || e.altKey || e.metaKey || !GAME_KEYS.has(e.code)) return;
       if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
       if (lockpick) {
@@ -6326,10 +6971,10 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       e.preventDefault();
       keys.add(e.code);
       if (e.repeat) return;
-      if (player.downed) return;   // 倒地时只能爬（WASD）和按住 F 自救
+      if (player.downed || player.knocked) return;   // 倒地时只能爬（WASD）和按住 F 自救；被撞倒时什么都做不了
       if (e.code === 'KeyR') { rHold = { t0: time }; return; }
-      const map = { Tab: magMenu, KeyE: interact, KeyX: cycleAmmo, KeyG: doThrow, KeyT: cycleThrow, KeyB: packMenu, KeyF: fKey, KeyH: toggleDrag, KeyQ: toggleMask, KeyV: () => action('ally'), KeyC: () => action('allyfollow'), Space: startRoll, KeyZ: toggleShield,
-        Digit1: () => openQuick('ammo'), Digit2: () => openQuick('med'), Digit3: () => openQuick('throw') };
+      const map = { Tab: magMenu, KeyE: interact, KeyX: cycleAmmo, KeyG: doThrow, KeyT: cycleThrow, KeyB: packMenu, KeyF: fKey, KeyH: toggleDrag, KeyQ: toggleMask, KeyV: () => action('ally'), KeyC: () => setStance('crouch'), Space: startRoll, KeyZ: () => setStance('prone'),
+        Digit1: () => openQuick('ammo'), Digit2: () => openQuick('med'), Digit3: () => openQuick('throw'), Digit4: () => openQuick('weapon'), Digit5: () => openQuick('voice'), KeyL: strobeKey, KeyN: cycleScope };
       if (map[e.code]) map[e.code]();
     });
     listen(window, 'keyup', e => {
@@ -6340,7 +6985,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         else if (!menu && !paused && running && time - h.t0 < .35) startReload(player);
       }
     });
-    listen(window, 'blur', () => { keys.clear(); mouse.down = false; touch = { x: 0, y: 0 }; });
+    listen(window, 'blur', () => { keys.clear(); mouse.down = false; player.ads = false; touch = { x: 0, y: 0 }; });
     const updateMouse = e => {
       const r = canvas.getBoundingClientRect();
       if (!r.width) return;
@@ -6356,7 +7001,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
     };
     listen(canvas, 'pointermove', updateMouse);
     listen(canvas, 'pointerleave', () => { mouse.inside = false; });
-    // 鼠标：左键射击；中键打开物品列表（列表里中键点选、左键使用、右键取消）；按住右键弹出子弹轮盘
+    // 鼠标：左键射击（只拿盾牌时肘击）；按住右键开镜（只拿盾牌时开频闪灯）；中键打开物品列表（列表里中键点选、左键使用、右键取消）
     listen(canvas, 'mousedown', e => {
       updateMouse(e);
       canvas.focus({ preventScroll: true });
@@ -6368,19 +7013,27 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         const hit = quickHit(mouse.sx, mouse.sy);
         if (e.button === 1) { if (hit != null) { quick.sel = hit; sound('click'); } return; }
         if (e.button === 0) { const i = hit ?? quick.sel; if (i != null) useQuick(i); return; }
-        if (e.button === 2) { quick = null; notice('收起列表'); return; }
+        if (e.button === 2) {
+          if (quick.cat === 'weapon' && hit != null && quickItems('weapon')[hit]?.key === 'shield') { quick = null; setWeapon('gunShield'); return; }   // 在盾牌上点右键：盾牌 + M16
+          quick = null; notice('收起列表'); return;
+        }
       }
       if (e.button === 1) { openQuick(lastQuick); return; }   // 中键：打开物品列表
+      if (player.knocked || player.downed) return;
       if (e.button === 0 && player.grenade) { releaseLever(); player.grenade.armed = true; return; }   // 按住左键：松开保险片
       if (e.button === 2 && player.grenade) { if (!player.grenade.lever) stowGrenade(); return; }      // 右键：把拉环插回去
-      if (e.button === 2 && player.shield?.up && player.shield.strobe) { strobe(player); return; }       // 举着盾牌：右键开频闪灯
+      if (wmode(player) === 'shield') {   // 只拿盾牌：左键肘击，右键开频闪灯
+        if (e.button === 0) bash(player);
+        else if (e.button === 2) { if (player.shield.strobe) strobe(player); else { notice('盾牌上没装频闪灯 · 可以在工作台合成'); sound('denied'); } }
+        return;
+      }
       if (e.button === 0) { mouse.down = true; if (!wheel) tryFire(player); }
-      else if (e.button === 2 && !wheel && player.area !== 'water' && !player.downed) { wheel = { x: mouse.sx, y: mouse.sy, t0: time, sel: null }; mouse.down = false; }
+      else if (e.button === 2) startAds();
     });
     listen(window, 'mouseup', e => {
       if (e.button === 0) mouse.down = false;
       if (e.button === 0 && player.grenade && player.grenade.armed && !paused && running) throwHeld();   // 松开左键：扔出
-      if (e.button === 2 && wheel) wheelClose();
+      if (e.button === 2) player.ads = false;
     });
     listen(canvas, 'auxclick', e => e.preventDefault());
     // 滚轮：拉近 / 拉远镜头
@@ -6408,7 +7061,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
 
     return {
       stop,
-      setPaused(v) { paused = !!v; last = performance.now(); keys.clear(); mouse.down = false; touch = { x: 0, y: 0 }; },
+      setPaused(v) { paused = !!v; last = performance.now(); keys.clear(); mouse.down = false; player.ads = false; touch = { x: 0, y: 0 }; },
       action, interact,
       input(x, y) { touch = { x: clamp(+x || 0, -1, 1), y: clamp(+y || 0, -1, 1) }; },
       fireHold(v) { mouse.down = !!v; },
@@ -6423,6 +7076,8 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
         key(code, on) { if (on) keys.add(code); else keys.delete(code); },
         aimAt(x, y) { mouse.wx = x; mouse.wy = y - 12; mouse.inside = true; },
         fire(on) { mouse.down = !!on; },
+        ads(on) { if (on) startAds(); else player.ads = false; }, bash: () => bash(player), weapon: (m, sight) => setWeapon(m, sight), knockDown, wmode, shieldGuard,
+        get quick() { return quick; }, openQuick, useQuick, quickItems,
         lockSet: () => lockpickSet(),
         zoom: d => zoomBy(d), cam, frag: (x, y) => explosion(x, y, D.THROWS.frag.radius, D.THROWS.frag.damage, player.area, player, { shrapnel: true }), bullets,
       },
@@ -6628,7 +7283,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
       '<div class="panel-row"><span>' + (have('glasskit') ? '观察窗修复包 × ' + have('glasskit') + ' · 一共 <b>' + Math.floor(kits) + '</b> 点（每个 25 点）' : '仓库里没有观察窗修复包') + '</span>' + btn('去工作台合成', 'recipe', 'glasskit', { small: true }) + '</div>' +
       '<div class="panel-row"><span>' + (state.shieldBring ? '这次<b>带上</b>盾牌' : '这次<b>不带</b>盾牌') + '</span>' + btn(state.shieldBring ? '不带了' : '带上', 'shield-bring', '', { small: true }) + '</div>' +
       '<div class="panel-row"><span>' + (have('strobe') ? '战术频闪灯：<b>已装在盾牌上</b>（举盾时右键）' : '还没有频闪灯') + '</span>' + (have('strobe') ? '' : btn('去工作台合成', 'recipe', 'strobe', { small: true })) + '</div>' +
-      note('行动中按 Z 举起 / 背到背上。盾身（芳纶板）子弹打不穿、也打不烂，只留弹坑；约五分之一的子弹打在观察窗（聚碳酸酯）上，窗碎了窗口就空了，打到那里的子弹会穿过来，但盾牌照样能用。举着盾按 Shift 跑，盾牌挎到左臂上护住左侧；背在背上护住正后方。行动中按 2 选“修观察窗”也能修。'));
+      note('行动中按 4 在武器列表里选：只拿盾牌，或盾牌 + M16（选 M16 就背到背上）。盾身（芳纶板）子弹打不穿、也打不烂，只留弹坑；约五分之一的子弹打在观察窗（聚碳酸酯）上，窗碎了窗口就空了，打到那里的子弹会穿过来，但盾牌照样能用。举着盾按 Shift 跑，盾牌挎到左臂上护住左侧；背在背上护住正后方。行动中按 2 选“修观察窗”也能修。'));
   }
   function armorPage() {
     const kits = kitTotal('armorkit');
@@ -6736,7 +7391,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
     const g = state.crew.gear;
     return card('林栎 · 溪谷外勤员', note('不用招募，每次出发前自己决定带不带他。他会跟着你行动；看到敌人第一时间报点，然后开火掩护；你倒地时会跑过来救你。') +
       '<div class="seg">' + btn('带他出发', state.crew.assigned ? 'noop' : 'assign', '', { small: true, primary: state.crew.assigned }) + btn('不带他，我一个人去', state.crew.assigned ? 'assign' : 'noop', '', { small: true, primary: !state.crew.assigned }) + '</div>' + row('头盔耐久', armorText(g, 'helmet')) + row('护甲耐久', armorText(g, 'vest')) + btn('去维修', 'open', 'armor') +
-      note('行动中靠近林栎按 E（或 V）可以打开他的背包；按 C 让他跟随或原地待命。')) + bringBlock('ally') + note('队友带的东西从仓库里扣；成功一起撤离的话，剩下的会还回仓库。');
+      note('行动中靠近林栎按 E（或 V）可以打开他的背包；按 Ctrl + C 让他跟随或原地待命（跟着你时你蹲他也蹲、你趴他也趴）。')) + bringBlock('ally') + note('队友带的东西从仓库里扣；成功一起撤离的话，剩下的会还回仓库。');
   }
 
   /* ---------- 记录 ---------- */
@@ -7055,6 +7710,12 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
     craft: () => { noise(.12, 2500, .04); tone(523, .08, 'triangle', .04, .1, 1); tone(784, .12, 'triangle', .04, .2, 1); },
     down: () => tone(200, .5, 'sawtooth', .04, 0, .4), pant: () => { noise(.2, 900, .03); noise(.2, 900, .03, 'bandpass', .35); },
     unload: () => { for (let i = 0; i < 3; i++) tone(900 - i * 120, .03, 'square', .025, i * .06, 1); noise(.08, 3000, .02, 'bandpass', .2); },
+    swing: () => noise(.08, 1600, .05, 'bandpass'), thump: () => { tone(85, .14, 'sine', .09, 0, .5); noise(.1, 380, .08, 'lowpass'); },
+    voice: v => {   // 语音指令：用浏览器自带的朗读把这句话念出来（关掉音效就不念）
+      if (!soundOn || !window.speechSynthesis || !v?.text) return;
+      const u = new SpeechSynthesisUtterance(v.text); u.lang = 'zh-CN'; u.rate = 1.15; u.pitch = v.pitch ?? 1; u.volume = .9;
+      speechSynthesis.speak(u);
+    },
     shout: v => { const g = .25 + (v || 0); noise(.22, 700, .05 * g); tone(260, .16, 'sawtooth', .025 * g, 0, 1.25); tone(330, .14, 'sawtooth', .02 * g, .16, .9); },
   };
   const sound = (n, a) => { try { SFX[n]?.(a); } catch {} };
@@ -7155,7 +7816,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
     $('st-bar').parentElement.classList.toggle('tired', s.exhausted);
     $('helmet').innerHTML = '头盔 <b>' + s.helmet + '</b>'; $('vest').innerHTML = '护甲 <b>' + s.vest + '</b>';
     const sh = $('shield'); sh.hidden = !s.shield;
-    if (s.shield) { const S = s.shield; sh.classList.toggle('on', !!S.up || !!S.fixing); sh.innerHTML = '盾牌 · 窗 <b>' + S.window + '</b>' + (S.window <= 0 ? '（碎了）' : '') + (S.fixing ? ' · 换窗片中' : S.carry ? ' · 挎在左臂' : S.up ? ' · 举起' : ' · 背着 <kbd>Z</kbd>') + (S.strobe && S.up && !S.carry ? ' · 闪光灯 ' + (S.cd > 0 ? S.cd + ' 秒' : '右键') : ''); }
+    if (s.shield) { const S = s.shield; sh.classList.toggle('on', !!S.up || !!S.fixing); sh.innerHTML = '盾牌 · 窗 <b>' + S.window + '</b>' + (S.window <= 0 ? '（碎了）' : '') + (S.fixing ? ' · 换窗片中' : S.carry ? ' · 挎在左臂' : S.up ? (S.mode === 'shield' ? ' · 只拿盾牌' : ' · 盾牌 + M16') : ' · 背着 <kbd>4</kbd>') + (S.strobe && S.up && !S.carry ? ' · 闪光灯 ' + (S.cd > 0 ? S.cd + ' 秒' : S.mode === 'shield' ? '右键 / L' : 'L') : ''); }
     $('helmet').classList.toggle('empty', !s.helmet); $('vest').classList.toggle('empty', !s.vest);
     $('bag').textContent = '背包 ' + s.bagUsed + (s.bagCap === Infinity ? ' 件' : '/' + s.bagCap); $('rig').textContent = '胸挂 ' + s.rigUsed + (s.rigCap === Infinity ? ' 格' : '/' + s.rigCap);
     $('bag').classList.toggle('full', s.bagUsed >= s.bagCap); $('rig').classList.toggle('full', s.rigUsed >= s.rigCap);
@@ -7170,6 +7831,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
     const A = D.AMMO[s.magType];
     $('weapon').innerHTML = '<div class="w-top"><span class="ammo-name" style="color:' + A.color + '"><i class="ammo-dot" style="background:' + A.color + '"></i>' + A.name + ((s.runs || []).length > 1 ? ' · 混装' : s.mag && s.ammoType !== s.magType ? ' → ' + D.AMMO[s.ammoType].short : '') + '</span><b class="mag" style="color:' + A.color + '">' + (s.reloading ? '换弹中' : s.mag + '<small> / ' + s.reserve + '</small>') + '</b></div>' +
       '<div class="mag-strip" title="弹匣：左边是最上面（先打出）">' + (s.runs || []).map(r => '<i style="flex:' + r.n + ';background:' + D.AMMO[r.t].color + '"></i>').join('') + (s.mag < 30 ? '<i class="empty" style="flex:' + (30 - s.mag) + '"></i>' : '') + '</div>' +
+      '<div class="w-sight"><kbd>4</kbd> ' + (!s.weapon ? 'M16' : s.weapon.mode === 'shield' ? '只拿盾牌 · 左键肘击' : 'M16 · ' + (s.weapon.sight === 'iron' ? '机械瞄具' : '红点 1×') + (s.weapon.mode === 'gunShield' ? ' + 盾牌' : '') + (s.weapon.ads ? ' · 开镜中' : ' · 右键开镜')) + (s.weapon && s.weapon.stance === 'crouch' ? ' · 蹲着' : s.weapon && s.weapon.stance === 'prone' ? ' · 趴着' : '') + '</div>' +
       '<div class="w-types">' + D.AMMO_ORDER.map(t => '<span class="' + (t === s.ammoType ? 'on' : '') + '" style="--c:' + D.AMMO[t].color + '">' + D.AMMO[t].short + ' ' + (s.ammo[t] + ((s.inMag || {})[t] || 0)) + '</span>').join('') + '<kbd>Tab</kbd></div>';
     $('throwable').innerHTML = s.throwTotal ? hudIcon(s.throwSel, 30) + '<div><b>' + D.ITEMS[s.throwSel].name + ' × ' + s.throwCount + '</b><small>' + (s.grenade ? (s.grenade.lever ? (s.grenade.t === 'frag' || s.grenade.t === 'flashbang' ? '保险片已松开！' + s.grenade.left.toFixed(1) + (s.grenade.t === 'frag' ? ' 秒后爆炸' : ' 秒后炸响') + ' · 松开左键扔' : '保险片已松开 · 松开左键扔') : (s.grenade.t === 'molotov' ? '已点燃 · 左键扔 · 右键掐灭' : '拉环已拉开 · 按住左键松保险片 · 右键插回')) : 'G 拉环 · 左键扔 · T 切换（共 ' + s.throwTotal + '）') + '</small></div>' : '<div><b>没有投掷物</b><small>工作台可以合成</small></div>';
     renderCard();
@@ -7274,9 +7936,12 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
     if (mission) dot(info.player.x, info.player.y, '#ffe070', 6);
   }
   function help() {
-    const rows = [['WASD / 方向键', '移动；按住 Shift 冲刺（消耗体力，跑多了会跑不动）'], ['空格', '翻滚躲避（消耗体力）；身上着火时翻滚可以灭火'], ['Z', '举起 / 背起防弹盾牌：盾身（芳纶板）打不穿也打不烂，只留弹坑；观察窗 25 点耐久，打碎后窗口空了，打到那里的子弹会穿过来，盾牌照样能用。举起时挡正面，走得慢、不能翻滚，开枪稍微散一点；举着盾按住 Shift 跑，盾牌挎到左臂上护住左侧；背在背上护住正后方'], ['2 → 修头盔 / 修护甲 / 修观察窗', '按 2 打开列表，鼠标中键选要修哪一件，左键开始修：护甲维修包修头盔或护甲，观察窗修复包给盾牌换窗片（盾牌立在身前，开枪、翻滚或按 Z 会打断）'], ['举盾时按鼠标右键', '打开盾牌上的战术频闪灯（要先在工作台合成）：正前方的敌人被晃得看不清，开枪乱打、还可能打到自己人；冷却 6 秒'], ['鼠标左键', '瞄准并射击（按住连射）'], ['R', '一键换弹：拔下旧弹匣 → 插上新弹匣 → 拉栓，用当前选中的子弹补满'], ['Tab', '弹匣面板：看弹匣里子弹的顺序；把子弹拆分出想要的数量装进弹匣（可以混装几种子弹，最后装的最先打出）；从最上面退出子弹'],
-      ['长按 R / 按住鼠标右键 / X', '换子弹种类：轮盘里移到想要的子弹上松开，换一个新弹匣，旧弹匣的子弹回到胸挂（快速点右键 = 换下一种）· 普通（金黄）· 燃烧（橙红）· 冰冻（青蓝）'],
-      ['F（靠近倒地的林栎）', '救人：站着别动 4 秒，把他拉起来（生命 50）'], ['H', '拖着倒地的林栎走（走得慢、不能开枪），再按一次放下'], ['倒地时按住 F', '自救 8 秒（生命 50）；林栎没倒的话会跑过来救你；60 秒内没救起来就失败'], ['G / T', '拉开投掷物的拉环（燃烧瓶是点燃）/ 切换投掷物。拉开后按住左键松开保险片、松开左键扔出；手雷松开保险片 3 秒后爆炸（攥着不扔也会炸）；烟雾弹扔出去就冒烟；保险片没松开时按右键或 G 把拉环插回去'], ['E', '搜箱、开锁、刷门禁卡、下潜 / 上浮、呼叫直升机、看队友背包'], ['F', '背包里的便携合成台：用身上的材料现场合成（没掌握的配方要先答题；“爆炸配方”直接出手雷或炸药）'], ['1 / 2 / 3', '打开物品列表：1 子弹、2 饮品和药品（电解质水、急救包、能量饮料、肾上腺素、护甲维修包）、3 投掷物。列表里用鼠标中键点选，左键使用，右键取消'], ['鼠标中键', '打开物品列表（上次用的那一类）；列表打开时，中键点选物品'], ['投掷物', '列表里左键拉开拉环（燃烧瓶是点燃），再点一下左键松开保险片、扔到你点的地方（左键连点两下 = 直接扔）；右键把拉环插回去'], ['B / V / C', '我的背包 / 林栎的背包 / 让林栎跟随或待命'], ['M / Esc', '地图 / 暂停']];
+    const rows = [['WASD / 方向键', '移动；按住 Shift 冲刺（消耗体力，跑多了会跑不动）'], ['空格', '翻滚躲避（消耗体力）；身上着火时翻滚可以灭火'], ['C', '蹲下 / 站起来：单膝跪地，走得慢；敌人要离得更近才看得见你，远处打来的子弹有的从头顶飞过去，开枪更稳；举着盾牌蹲下，盾牌护住的地方更多'], ['Z', '趴下 / 爬起来（各要半秒）：只能慢慢爬，爬的时候腾不出手开枪；敌人很难发现你，远处的子弹和手雷破片大多从头顶飞过去，趴着开枪最稳，投掷物扔不远；趴下时盾牌背到背上。蹲着、趴着按 Shift 会直接站起来跑'], ['防弹盾牌（按 4 选）', '盾身（芳纶板）打不穿也打不烂，只留弹坑；观察窗 25 点耐久，打碎后窗口空了，打到那里的子弹会穿过来，盾牌照样能用。举起时挡正面，走得慢、不能翻滚，开枪稍微散一点；举着盾按住 Shift 跑，盾牌挎到左臂上护住左侧；背在背上护住正后方；正对着爆炸能挡住大部分冲击和破片，躲在别人的盾牌后面也能少受伤。开镜把准星压在敌人盾牌的观察窗上打：窗打碎后，下一发从窗口打进去就能一枪放倒他'], ['2 → 修头盔 / 修护甲 / 修观察窗', '按 2 打开列表，鼠标中键选要修哪一件，左键开始修：护甲维修包修头盔或护甲，观察窗修复包给盾牌换窗片（盾牌立在身前，开枪、翻滚、换武器或趴下会打断）'], ['L（只拿盾牌时也可以按右键）', '举着盾牌时打开盾牌上的战术频闪灯（要先在工作台合成）：正前方的敌人被晃得看不清，开枪乱打、还可能打到自己人；冷却 6 秒'], ['鼠标左键', '射击（按住连射）；只拿盾牌时是肘击：贴近敌人一撞，被撞中的人倒地 2 秒，倒地时开不了枪、用不了东西（对方也举着盾就只能顶退一步）'],
+      ['按住鼠标右键 / N', '开镜：准星那一小块画面放大（红点镜放大一点点，中间是十字形红点；机械瞄具不放大，是正方形小窗、中间一圈黑色照门）；瞄得越远越模糊。开镜时走得慢、不能冲刺，但打得准得多。N 切换开镜画面大小'],
+      ['4', '武器列表：左键选“M16 · 红点 1×”或“M16 · 机械瞄具”（双手拿枪）、左键选“防弹盾牌”（只拿盾牌，M16 挎在背上）；在盾牌那张卡上点右键 = 左手盾牌、右手 M16。盾牌 + M16 开镜或开枪时，盾牌会往左斜，身子护得住，头不一定'],
+      ['5', '语音指令：告诉林栎跟上 / 原地待命、打你瞄的敌人、掩护你、往你瞄的地方扔手雷 / 闪光弹 / 烟雾弹、举盾 / 背盾、戴 / 摘面具、换子弹、包扎、修护甲。他会回“收到”（开着音效时会念出来）'], ['R', '一键换弹：拔下旧弹匣 → 插上新弹匣 → 拉栓，用当前选中的子弹补满'], ['Tab', '弹匣面板：看弹匣里子弹的顺序；把子弹拆分出想要的数量装进弹匣（可以混装几种子弹，最后装的最先打出）；从最上面退出子弹'],
+      ['长按 R / X', '换子弹种类：长按 R 弹出轮盘，移到想要的子弹上松开，换一个新弹匣，旧弹匣的子弹回到胸挂；X 直接换下一种 · 普通（金黄）· 燃烧（橙红）· 冰冻（青蓝）'],
+      ['F（靠近倒地的林栎）', '救人：站着别动 4 秒，把他拉起来（生命 50）'], ['H', '拖着倒地的林栎走（走得慢、不能开枪），再按一次放下'], ['倒地时按住 F', '自救 8 秒（生命 50）；林栎没倒的话会跑过来救你；60 秒内没救起来就失败'], ['G / T', '拉开投掷物的拉环（燃烧瓶是点燃）/ 切换投掷物。拉开后按住左键松开保险片、松开左键扔出；手雷松开保险片 3 秒后爆炸（攥着不扔也会炸）；烟雾弹扔出去就冒烟；保险片没松开时按右键或 G 把拉环插回去'], ['E', '搜箱、开锁、刷门禁卡、下潜 / 上浮、呼叫直升机、看队友背包'], ['F', '背包里的便携合成台：用身上的材料现场合成（没掌握的配方要先答题；“爆炸配方”直接出手雷或炸药）'], ['1 / 2 / 3', '打开物品列表：1 子弹、2 饮品和药品（电解质水、急救包、能量饮料、肾上腺素、护甲维修包）、3 投掷物。列表里用鼠标中键点选，左键使用，右键取消'], ['鼠标中键', '打开物品列表（上次用的那一类）；列表打开时，中键点选物品'], ['投掷物', '列表里左键拉开拉环（燃烧瓶是点燃），再点一下左键松开保险片、扔到你点的地方（左键连点两下 = 直接扔）；右键把拉环插回去'], ['B / V / Ctrl + C', '我的背包 / 林栎的背包（在“装备”里能把防毒面具、盾牌交给他，他会马上用上）/ 让林栎跟随或待命（跟着你时你蹲他也蹲、你趴他也趴）'], ['M / Esc', '地图 / 暂停']];
     openPanel('操作指南', '<div class="panel-card">' + rows.map(([k, v]) => '<div class="panel-row"><b>' + k + '</b><span>' + v + '</span></div>').join('') + '</div>' +
       '<p class="muted">背包专门装物品（材料、贵重物品、开锁工具），胸挂装弹药、投掷物和药品，两个都不限格子，搜到的东西都能带走。每个士兵的盒子里有 10 件合成材料，小队长有 20 件。鼠标滚轮可以拉近、拉远镜头。士兵听到枪声会转头看，看得到你就开火，看不到就提高警惕过来查看；发现你会大喊叫人。</p>' +
       '<p class="muted">小队长（戴贝雷帽）血量是普通士兵的 2 倍、会连发，还带更多手雷和燃烧瓶。小队听到动静时，小队长会派一名侦察兵（头上蓝色问号）过去查看，其他人原地警戒；侦察兵一旦看到你，整个小队都会朝你开火。干掉侦察兵，小队长会带全队过来；干掉小队长，队员就没人指挥了。普通士兵每次只打一两发。敌人子弹无限，但盒子里只掉 40–60 发。</p>' +
