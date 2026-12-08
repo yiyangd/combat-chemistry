@@ -49,6 +49,8 @@
   // 蹲着的两条腿（上半身整个往下挪 7 像素，胯在 y = 42，地面在 y = 51）
   // kneel：单膝跪地——远侧腿膝盖着地、小腿平贴地面、脚尖撑地；近侧腿大腿平伸、小腿竖直踩地
   // duck0 / duck1：蹲着往前挪，两条腿都弯着，一前一后交替
+  // tuck：跳在半空，两个膝盖往前收起来，脚离开地面
+  // slide：滑铲——上身往后仰，前面那条腿伸直贴着地面往前滑，后面那条腿折在身子底下
   function crouchLegs(p, o, pose) {
     const far = adjust(o.pants, -.08, -8), near = o.pants, K = o.knee;
     const seg = (x0, y0, x1, y1, c, w) => { p.line(x0, y0, x1, y1, c, undefined, w); p.ellipse(x1, y1, w / 2, w / 2, c); };
@@ -59,6 +61,20 @@
       seg(23, 43.5, 30.5, 44, near, 6.5); seg(30.5, 44, 30, 47.5, near, 5.5);
       p.rect(28.5, 41.5, 5, 4, K); p.rect(29, 41.5, 4, 1, adjust(K, .14, 8), 0);
       boot(p, o, 27, 46.5);
+    } else if (pose === 'tuck') {
+      seg(17, 43.5, 23.5, 41.5, far, 6.5); seg(23.5, 41.5, 20.5, 45.5, far, 5.5);
+      p.rect(21, 39.5, 5, 3.5, K); p.rect(21.5, 39.5, 4, 1, adjust(K, .14, 8), 0);
+      boot(p, o, 17.5, 44.5);
+      seg(23, 43.5, 30, 41, near, 6.5); seg(30, 41, 27, 45, near, 5.5);
+      p.rect(27.5, 39, 5, 3.5, K); p.rect(28, 39, 4, 1, adjust(K, .14, 8), 0);
+      boot(p, o, 24, 44);
+    } else if (pose === 'slide') {
+      seg(17, 44, 12, 48.5, far, 6.5); seg(12, 48.5, 19, 49.5, far, 5);
+      p.rect(9.5, 46.5, 5, 4, K); p.rect(10, 46.5, 4, 1, adjust(K, .14, 8), 0);
+      boot(p, o, 16, 46.5);
+      seg(23, 44, 30.5, 46.5, near, 6.5); seg(30.5, 46.5, 33, 47.5, near, 5.5);
+      p.rect(26.5, 42.5, 5, 3.5, K); p.rect(27, 42.5, 4, 1, adjust(K, .14, 8), 0);
+      boot(p, o, 31, 45.5);
     } else {
       const sw = pose === 'duck1' ? -1 : 1;
       for (const [hx, col, dir] of [[17, far, -sw], [23, near, sw]]) {
@@ -186,7 +202,7 @@
     p.rect(25.6, 14.2, 3.8, 4.4, '#4a5058'); for (const y of [15.2, 16.8]) p.rect(25.6, y, 3.8, .6, '#2a3036', 3); p.rect(25.6, 14.2, 1, 4.4, '#7a8288', 0);
   }
   const people = new Map();
-  // arms=true：手臂垂在身侧（倒地、翻滚、水下）；false：手臂由持枪动作实时画；mask：戴着防毒面具；pose：kneel / duck0 / duck1 蹲着
+  // arms=true：手臂垂在身侧（倒地、翻滚、水下）；false：手臂由持枪动作实时画；mask：戴着防毒面具；pose：kneel / duck0 / duck1 蹲着，tuck 跳起来收腿，slide 滑铲
   function person(kind, frame = 0, mode = 'normal', cardColor, arms = true, mask = false, pose = null) {
     const key = kind + frame + mode + (cardColor || '') + (arms ? 'a' : '') + (mask ? 'm' : '') + (pose || '');
     if (!people.has(key)) people.set(key, personSprite(kind, frame, mode, { cardColor, arms, mask, pose }));

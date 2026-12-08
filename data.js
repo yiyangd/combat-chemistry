@@ -144,7 +144,7 @@
       life: '罐里装的就是燃烧弹里的镁粉。保险片松开 1.5 秒后，镁粉在密闭的小铁罐里一瞬间烧完，放出大量的热：罐里的空气来不及跑出去，被急剧加热、猛烈膨胀，压强一下子升高，从小孔冲出去时“砰”地一声巨响，同时闪一道白光。它不会炸出破片，靠巨响把人震懵：耳鸣、短暂听不见、手发抖。',
       where: '工作台合成 · 军营 · 小队长' },
     freezeNade: { name: '液氮冰冻弹', formula: 'N₂(l)', cat: 'throwable', value: 4,
-      look: '白蓝相间的保温罐，外壁挂着霜。', life: '液氮瞬间气化吸热，让附近的人冷得一下子僵住、皮肤冻伤、手脚发僵变慢。', where: '工作台合成' },
+      look: '白蓝相间的保温罐，外壁挂着霜。', life: '液氮（−196 °C）一泼到地上就剧烈气化、大量吸热，把地面连同空气里的水汽冻成一层冰。站在冰面上，脚和腿很快冻伤，人越来越僵，最后被冻得动不了。', where: '工作台合成' },
     ammoniaNade: { name: '氨气干扰弹', formula: 'NH₃', cat: 'throwable', value: 3,
       look: '白色小罐，装着氯化铵和熟石灰。', life: '干扰兵的装备：铵盐和碱反应放出刺激性的氨气，让人呛咳、跑不动。', where: '干扰兵身上' },
     // 医疗与补给
@@ -210,7 +210,7 @@
     flashbang: { name: '闪光震撼弹', color: '#e8eef0', radius: 80, fuse: 1.5, daze: 6 },
     molotov: { name: '燃烧瓶', color: '#ff8a3a', radius: 46, duration: 8 },
     chlorine: { name: '氯气弹', color: '#c6e05a', radius: 66, duration: 11, dps: 8 },
-    freezeNade: { name: '液氮冰冻弹', color: '#a8f0ff', radius: 60, freeze: 1.2 },
+    freezeNade: { name: '液氮冰冻弹', color: '#a8f0ff', radius: 60, duration: 10, dps: 8, freezeAt: 50, lock: 5, shock: .6 },   // 冰面 10 秒；站在上面每秒掉 8 血，掉到 50 冻住 5 秒
     ammoniaNade: { name: '氨气干扰弹', color: '#e8f0f6', radius: 58, duration: 8 },
   };
   const THROW_ORDER = ['frag', 'smoke', 'flashbang', 'molotov', 'chlorine', 'freezeNade', 'ammoniaNade'];
@@ -239,7 +239,7 @@
     smoke: 'G 拉开拉环；松开保险片扔出去，一路冒烟、落地成一片白色烟幕 14 秒（不会爆炸），烟里只能看清身边一小段',
     molotov: '火焰 8 秒，点燃敌人和树木（木屋烧不着）',
     chlorine: '黄绿色毒气 11 秒，持续伤害（戴防毒面具可减免）',
-    freezeNade: '液氮急速降温：范围内的人冷得僵住约 1 秒，接着 4 秒冻伤掉血、动作变慢；地面留下减速的冰霜',
+    freezeNade: '液氮把地面冻成一片冰面（约 10 秒）：站在上面一直冻伤掉血（每秒 8）、走得慢；生命掉到 50 会被冻住 5 秒（你按住方向键能挣开得快一些，敌人只能等冰化开）；冰面还能把火灭掉',
     ammoniaNade: '刺激性氨气 8 秒：敌人变慢、打不准',
     electrolyte: MEDS.electrolyte.effect, medkit: MEDS.medkit.effect, energy: MEDS.energy.effect, adrenaline: MEDS.adrenaline.effect, armorkit: MEDS.armorkit.effect, glasskit: MEDS.glasskit.effect,
     thermite: '把锁慢慢熔穿（约 5 秒），声音小，水下也能用',

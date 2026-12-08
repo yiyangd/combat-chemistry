@@ -6,6 +6,8 @@
   const CELL = 8, T = 8;
   const F = { MOVE: 1, SHOT: 2, SIGHT: 4, DEEP: 8, SHALLOW: 16 };
   const WALL = F.MOVE | F.SHOT | F.SIGHT, SOLID = F.MOVE | F.SHOT, LOW = F.MOVE;
+  // 能按空格翻过去的矮东西，和翻的动作：hop 跳过去（石头、花槽）、rail 单手撑着侧身翻（木栅栏、油桶）、slide 侧身从台面上滑过去（桌子、台面）、mantle 先爬上去再跳下来（沙袋墙、木箱堆、柴堆）
+  const VAULT_FURN = { table: ['slide', '桌子'], desk: ['slide', '办公桌'], counter: ['slide', '台面'], bench: ['slide', '实验台'], planter: ['hop', '花槽'] };
 
   /* ---------- 工具 ---------- */
   // 高清：画布内部是 ART 倍像素，绘制时仍用“美术像素”坐标（ctx 自带缩放）
@@ -89,7 +91,7 @@
       Object.assign(this, { id, W, H, cols: W / CELL, rows: H / CELL });
       this.grid = new Uint8Array(this.cols * this.rows);
       this.reserved = new Uint8Array(this.cols * this.rows);
-      this.trees = []; this.props = []; this.buildings = []; this.containers = []; this.doors = [];
+      this.trees = []; this.props = []; this.buildings = []; this.containers = []; this.doors = []; this.vaults = [];
       this.points = {}; this.groups = []; this.labels = []; this.sparkles = []; this.weeds = [];
     }
     cells(x, y, w, h, fn) {
@@ -428,6 +430,7 @@
     for (const f of b.furniture || []) {
       FURN[f.kind](g, f.x, f.y, f.w, f.h, r);
       if (f.flags !== 0) A.mark(f.x, f.y, f.w, f.h, f.flags ?? LOW);
+      if (VAULT_FURN[f.kind] && (f.flags ?? LOW) === LOW) A.vaults.push({ x: f.x, y: f.y, w: f.w, h: f.h, kind: VAULT_FURN[f.kind][0], name: VAULT_FURN[f.kind][1] });
     }
     // 门禁门
     for (const d of b.cardDoors || []) {
@@ -676,16 +679,16 @@
     const solidProp = (x, y, w, h, spr, ox, oy, flags = SOLID) => { A.mark(x - w / 2, y - h, w, h, flags); A.props.push({ x, y, spr, ox, oy }); };
     solidProp(1660, 196, 60, 22, truckSprite(), 32, 36);
     solidProp(2226, 560, 40, 20, generatorSprite(), 22, 32);
-    for (const [x, y, col] of [[1620, 600, '#3a6ad0'], [1634, 604, '#3a6ad0'], [2260, 600, '#c84a30'], [2276, 596, '#e8c040']]) solidProp(x, y, 12, 6, barrelSprite(col), 7, 17);
+    for (const [x, y, col] of [[1620, 600, '#3a6ad0'], [1634, 604, '#3a6ad0'], [2260, 600, '#c84a30'], [2276, 596, '#e8c040']]) { solidProp(x, y, 12, 6, barrelSprite(col), 7, 17); A.vaults.push({ x: x - 6, y: y - 6, w: 12, h: 6, kind: 'rail', name: '油桶' }); }
     A.containers.push({ kind: 'crate', loot: 'crate', x: 2240, y: 220, area: 'land' }, { kind: 'crate', loot: 'crate', x: 1652, y: 560, area: 'land' });
 
     // 8. 军营：帐篷、沙袋、瞭望塔
     for (const [x, y] of [[640, 128], [736, 128], [640, 224]]) { A.mark(x, y, 72, 48, WALL); A.props.push({ x: x + 36, y: y + 48, spr: tentSprite(72, 48), ox: 37, oy: 50 }); }
-    for (const [x, y, w, h] of [[624, 432, 112, 10], [800, 432, 128, 10], [608, 272, 10, 128], [1040, 280, 10, 120]]) { FURN.sandbag(g, x, y, w, h, r); A.mark(x, y, w, h, SOLID); }
+    for (const [x, y, w, h] of [[624, 432, 112, 10], [800, 432, 128, 10], [608, 272, 10, 128], [1040, 280, 10, 120]]) { FURN.sandbag(g, x, y, w, h, r); A.mark(x, y, w, h, SOLID); A.vaults.push({ x, y, w, h, kind: 'mantle', name: '沙袋墙' }); }
     solidProp(1020, 392, 30, 10, towerSprite(), 20, 62);
     A.props.push({ x: 860, y: 306, spr: flagSprite(), ox: 3, oy: 42 });
     A.props.push({ x: 800, y: 368, spr: campfireSprite(), ox: 14, oy: 14, fire: true });
-    A.props.push({ x: 960, y: 456, spr: crateStackSprite(), ox: 15, oy: 24 }); A.mark(946, 440, 28, 14, SOLID);
+    A.props.push({ x: 960, y: 456, spr: crateStackSprite(), ox: 15, oy: 24 }); A.mark(946, 440, 28, 14, SOLID); A.vaults.push({ x: 946, y: 440, w: 28, h: 14, kind: 'mantle', name: '木箱堆' });
     A.containers.push(
       { kind: 'ammo', loot: 'ammo', x: 690, y: 312, area: 'land' }, { kind: 'ammo', loot: 'ammo', x: 786, y: 300, area: 'land' },
       { kind: 'footlocker', loot: 'footlocker', x: 676, y: 192, area: 'land' }, { kind: 'footlocker', loot: 'footlocker', x: 772, y: 192, area: 'land' },
@@ -698,7 +701,7 @@
     A.reserve(380, 230, 90, 110);
     A.mark(112, 1584, 64, 36, WALL); A.props.push({ x: 144, y: 1620, spr: tentSprite(64, 36), ox: 33, oy: 38 });
     A.props.push({ x: 206, y: 1640, spr: campfireSprite(), ox: 14, oy: 14, fire: true });
-    A.props.push({ x: 286, y: 1604, spr: crateStackSprite(), ox: 15, oy: 24 }); A.mark(272, 1588, 28, 14, SOLID);
+    A.props.push({ x: 286, y: 1604, spr: crateStackSprite(), ox: 15, oy: 24 }); A.mark(272, 1588, 28, 14, SOLID); A.vaults.push({ x: 272, y: 1588, w: 28, h: 14, kind: 'mantle', name: '木箱堆' });
     A.props.push({ x: 262, y: 1736, spr: signSprite(), ox: 9, oy: 21 });
     A.reserve(90, 1540, 260, 230);
     A.points.spawn = { x: 238, y: 1688 };
@@ -707,7 +710,7 @@
     for (const [x, y, w, h] of [[TG.x, TG.y, TG.w, 4], [TG.x, TG.y + TG.h, TG.w, 4], [TG.x + TG.w, TG.y, 4, TG.h + 4], [TG.x, TG.y, 4, 96]]) {
       for (let i = 0; i < Math.max(w, h); i += 3) R(g, w > h ? x + i : x, w > h ? y : y + i, w > h ? 2 : 3, w > h ? 3 : 2, '#8a6a44');
       for (let i = 0; i <= Math.max(w, h); i += 16) { R(g, w > h ? x + i : x - 1, w > h ? y - 3 : y + i, 3, 6, '#5e432c'); }
-      A.mark(x, y, w, h, LOW);
+      A.mark(x, y, w, h, LOW); A.vaults.push({ x, y, w, h, kind: 'rail', name: '木栅栏' });
     }
     A.reserve(TG.x - 10, TG.y - 10, TG.w + 30, TG.h + 30);
     A.points.training = TG;
@@ -730,7 +733,7 @@
     // 10. 野外物资箱与柴堆
     for (const [x, y] of [[248, 520], [760, 690], [1010, 1190], [1490, 640], [2100, 890], [1520, 1400], [612, 1640], [1720, 1580], [2250, 1220], [2030, 300], [1300, 1100]])
       A.containers.push({ kind: 'crate', loot: 'crate', x, y, area: 'land' });
-    A.props.push({ x: 560, y: 800, spr: logPileSprite(), ox: 17, oy: 14 }); A.mark(544, 788, 34, 12, SOLID);
+    A.props.push({ x: 560, y: 800, spr: logPileSprite(), ox: 17, oy: 14 }); A.mark(544, 788, 34, 12, SOLID); A.vaults.push({ x: 544, y: 788, w: 34, h: 12, kind: 'mantle', name: '柴堆' });
     A.containers.push({ kind: 'crate', loot: 'shed', x: 580, y: 830, area: 'land' });
     for (const c of A.containers) A.reserve(c.x - 14, c.y - 18, 28, 26);
 
@@ -777,7 +780,7 @@
       const x = r() * LW, y = r() * LH;
       if (A.isReserved(x, y) || A.water(x, y) < 10 || A.road(x, y) < 4 || (A.at(x, y) & F.MOVE)) continue;
       if (i % 5 === 0) {
-        const spr = rocks[i % rocks.length]; A.props.push({ x, y, spr, ox: spr.ww / 2, oy: spr.wh - 2 }); A.mark(x - spr.ww / 2 + 2, y - 5, spr.ww - 4, 6, SOLID);
+        const spr = rocks[i % rocks.length]; A.props.push({ x, y, spr, ox: spr.ww / 2, oy: spr.wh - 2 }); A.mark(x - spr.ww / 2 + 2, y - 5, spr.ww - 4, 6, SOLID); A.vaults.push({ x: x - spr.ww / 2 + 2, y: y - 5, w: spr.ww - 4, h: 6, kind: 'hop', name: '石头' });
       } else if (A.forest(x, y) > .15 || r() < .4) {
         const spr = bushes[i % bushes.length]; A.props.push({ x, y, spr, ox: spr.ww / 2, oy: spr.wh - 2, bush: true });
       }
