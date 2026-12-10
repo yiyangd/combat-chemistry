@@ -75,6 +75,14 @@
       seg(23, 44, 30.5, 46.5, near, 6.5); seg(30.5, 46.5, 33, 47.5, near, 5.5);
       p.rect(26.5, 42.5, 5, 3.5, K); p.rect(27, 42.5, 4, 1, adjust(K, .14, 8), 0);
       boot(p, o, 31, 45.5);
+    } else if (pose.startsWith('sneak')) {   // 潜行：膝盖弯着、胯压低（比站着低 4 像素），一前一后小步往前挪
+      const sw = pose === 'sneak1' ? -1 : pose === 'sneak0' ? 1 : 0;
+      for (const [hx, col, dir] of [[16.5, far, sw ? -sw : -.7], [22.5, near, sw ? sw : .9]]) {
+        const kx = hx + 5 + dir * 2.2, ky = 44, fx = hx - 1 + dir * 3.2;
+        seg(hx, 40.5, kx, ky, col, 6.5); seg(kx, ky, fx + 3, 47.5, col, 5.5);
+        p.rect(kx - 2.5, ky - 1.8, 5, 3.5, K); p.rect(kx - 2, ky - 1.8, 4, 1, adjust(K, .14, 8), 0);
+        boot(p, o, fx, 46.5);
+      }
     } else {
       const sw = pose === 'duck1' ? -1 : 1;
       for (const [hx, col, dir] of [[17, far, -sw], [23, near, sw]]) {
@@ -95,9 +103,21 @@
     round: (cx, cy, rx, ry, ...r) => p.round(cx, cy + dy, rx, ry, ...r),
   });
 
-  function head(p, o) {
+  // 把坐标换个地方画的画笔：f(x, y) → [x', y']（潜行弯腰、趴着画头都用它）。矩形变成四边形，椭圆只挪圆心
+  const warped = (p, f) => ({
+    rect: (x, y, w, h, c, t) => p.poly([f(x, y), f(x + w, y), f(x + w, y + h), f(x, y + h)], c, t),
+    ellipse: (x, y, rx, ry, c, t) => { const [X, Y] = f(x, y); p.ellipse(X, Y, rx, ry, c, t); },
+    poly: (pts, c, t) => p.poly(pts.map(([x, y]) => f(x, y)), c, t),
+    px: (x, y, c, t) => { const [X, Y] = f(x, y); p.px(X, Y, c, t); },
+    line: (x0, y0, x1, y1, c, t, w) => { const [a, b] = f(x0, y0), [d, e] = f(x1, y1); p.line(a, b, d, e, c, t, w); },
+    round: (cx, cy, rx, ry, ...r) => { const [X, Y] = f(cx, cy); p.round(X, Y, rx, ry, ...r); },
+  });
+  // 潜行弯腰：胯以上往前探（越往上探得越多，头保持正着往前看），整个上半身往下压 4 像素
+  const SNEAK_LEAN = .3, sneakAt = (x, y) => [x + (36 - Math.max(y, 17)) * SNEAK_LEAN, y + 4];
+
+  function head(p, o, neck = true) {
     const skinD = adjust(o.skin, -.12, -10), hair = o.hair || '#3a2a20';
-    p.rect(18.5, 15.5, 5, 4.5, skinD);                                                // 脖子
+    if (neck) p.rect(18.5, 15.5, 5, 4.5, skinD);                                      // 脖子
     p.ellipse(21, 11, 6.6, 7, o.skin);
     if (o.hat !== 'gasmask') {
       p.ellipse(16.6, 9.5, 2.8, 5.6, hair);                                            // 后脑头发
@@ -106,7 +126,7 @@
       p.rect(23.5, 8, 3, 1, adjust(hair, -.05, -4), 2);                                // 眉毛
       p.rect(27, 10.5, 1.4, 2.5, o.skin); p.px(27, 13, skinD, 2);                     // 鼻子
       p.rect(24.5, 15, 2.6, .8, adjust(o.skin, -.28, -8), 2);                          // 嘴
-      p.rect(19, 17, 5, 1, skinD, 2);
+      if (neck) p.rect(19, 17, 5, 1, skinD, 2);
     }
     const H = o.hatC, Hd = adjust(H || '#555', -.14, -10), Hl = adjust(H || '#555', .12, 8);
     if (o.hat === 'helmet') {
@@ -173,7 +193,14 @@
   function personSprite(kind, frame, mode, opts) {
     const o = look(kind), p = make(20, 28);
     if (o.dummy) dummy(p);
-    else if (opts.pose) {   // 蹲着：先画弯着的腿，再把上半身整个往下挪
+    else if (opts.pose && opts.pose.startsWith('sneak')) {   // 潜行：先画弯着的腿，再画往前探、往下压的上半身
+      const q = warped(p, sneakAt);
+      crouchLegs(p, o, opts.pose);
+      body(q, o, frame, opts, opts.arms, true);
+      if (opts.mask) maskOn(q);
+      q.round(21, 11, 7, 7.5, o.skin, .45, -.25, -.8);
+      q.round(20, 26, 9, 10, o.jacket, .4, -.3, -.85);
+    } else if (opts.pose) {   // 蹲着：先画弯着的腿，再把上半身整个往下挪
       const q = shifted(p, 7);
       crouchLegs(p, o, opts.pose);
       body(q, o, frame, opts, opts.arms, true);
@@ -188,11 +215,18 @@
     }
     p.shade(); p.outline('auto');
     if (mode === 'flash') for (let i = 0; i < p.mat.length; i++) if (p.mat[i] >= 0 || p.extra.has(i)) { p.mat[i] = p.M('#ffffff'); p.tone[i] = 1; p.fixed[i] = 1; }
-    const cv = out(p, 20, 28);
-    if (mode === 'frozen' || mode === 'char') {
-      const c = cv.getContext('2d'); c.globalCompositeOperation = 'source-atop';
-      c.fillStyle = mode === 'frozen' ? 'rgba(150,225,255,.6)' : 'rgba(26,20,18,.82)'; c.fillRect(0, 0, cv.width, cv.height);
+    return tint(out(p, 20, 28), mode);
+  }
+  // 冻僵（蓝）/ 烧焦（黑）/ 结霜（身体表面一层偏白的冰，带着一粒粒冰晶）：只染人身上有颜色的像素
+  function tint(cv, mode) {
+    if (mode !== 'frozen' && mode !== 'char' && mode !== 'rime') return cv;
+    const c = cv.getContext('2d'); c.globalCompositeOperation = 'source-atop';
+    c.fillStyle = mode === 'frozen' ? 'rgba(150,225,255,.6)' : mode === 'char' ? 'rgba(26,20,18,.82)' : 'rgba(232,246,255,.8)'; c.fillRect(0, 0, cv.width, cv.height);
+    if (mode === 'rime') {
+      const r = rng(13);
+      for (let i = 0; i < cv.width * cv.height / 14; i++) { c.fillStyle = r() < .55 ? 'rgba(150,212,240,.75)' : 'rgba(255,255,255,.95)'; c.fillRect(Math.floor(r() * cv.width), Math.floor(r() * cv.height), 1, 1); }
     }
+    c.globalCompositeOperation = 'source-over';
     return cv;
   }
   // 戴在脸上的防毒面具：橡胶面罩、一只大镜片、活性炭滤罐、绑带
@@ -202,10 +236,54 @@
     p.rect(25.6, 14.2, 3.8, 4.4, '#4a5058'); for (const y of [15.2, 16.8]) p.rect(25.6, y, 3.8, .6, '#2a3036', 3); p.rect(25.6, 14.2, 1, 4.4, '#7a8288', 0);
   }
   const people = new Map();
-  // arms=true：手臂垂在身侧（倒地、翻滚、水下）；false：手臂由持枪动作实时画；mask：戴着防毒面具；pose：kneel / duck0 / duck1 蹲着，tuck 跳起来收腿，slide 滑铲
+  // arms=true：手臂垂在身侧（倒地、翻滚、水下）；false：手臂由持枪动作实时画；mask：戴着防毒面具；pose：sneak / sneak0 / sneak1 潜行（蹲着），kneel / duck0 / duck1 蹲着，tuck 跳起来收腿，slide 滑铲
+  // mode：normal / flash 中弹闪白 / frozen 冻僵 / char 烧焦 / rime 结霜
   function person(kind, frame = 0, mode = 'normal', cardColor, arms = true, mask = false, pose = null) {
     const key = kind + frame + mode + (cardColor || '') + (arms ? 'a' : '') + (mask ? 'm' : '') + (pose || '');
     if (!people.has(key)) people.set(key, personSprite(kind, frame, mode, { cardColor, arms, mask, pose }));
+    return people.get(key);
+  }
+  // 趴在地上（横着的人，面朝右，肚子贴地、抬着头往前看）：30×14 世界单位，地面在 y = 13
+  // frame 0–3：匍匐前进——两只胳膊轮流往前够、两条腿轮流收起来蹬地；arms=false：胳膊由端枪的动作画
+  function proneSprite(kind, frame, mode, opts) {
+    const o = look(kind), p = make(30, 14), ph = [1, 0, -1, 0][frame];
+    const far = adjust(o.pants, -.08, -8), Jd = adjust(o.jacket, -.12, -8), K = o.knee;
+    const seg = (x0, y0, x1, y1, c, w) => { p.line(x0, y0, x1, y1, c, undefined, w); p.ellipse(x1, y1, w / 2, w / 2, c); };
+    const limb = (b, col) => {   // b = 1：这条腿收起来（膝盖往前顶）；-1：伸直往后蹬
+      const kx = 14.5 + b * 2.5, ky = 23 + Math.max(0, b) * .8, ax = 7.5 + b * 3, ay = 22 - Math.max(0, b) * .5;
+      seg(23, 21, kx, ky, col, 6); seg(kx, ky, ax, ay, col, 5);
+      p.rect(kx - 2, ky - .2, 4, 3, K); p.rect(kx - 2, ky - .2, 4, .8, adjust(K, .14, 8), 0);   // 护膝贴着地
+      p.rect(ax - 3.5, ay - 3.5, 4.5, 26 - (ay - 3.5), o.boots); p.rect(ax - 4, ay - 3.5, 1.2, 26 - (ay - 3.5), adjust(o.boots, -.25, -12), 3);   // 鞋尖朝下蹬着地，鞋底朝后
+    };
+    const arm = (r, col) => {   // r = 1：往前够；-1：收回来撑在胸口下面
+      const ex = 44 + r * 3.5, ey = 23 - Math.max(0, r), hx = 49 + r * 5.5, hy = 24.5;
+      seg(41, 18.5, ex, ey, col, 3.4); seg(ex, ey, hx, hy, col, 3);
+      p.rect(hx - 1.6, hy - 1.6, 3.2, 3, o.glove || o.skin); p.rect(hx - 1.6, hy - 1.6, 3.2, .8, adjust(o.glove || o.skin, .2, 8), 0);
+    };
+    limb(-ph, far);
+    if (opts.arms) arm(-ph, Jd);
+    limb(ph, o.pants);
+    p.poly([[21, 16.5], [41, 14], [45, 16.5], [45.5, 23.5], [41, 25.6], [21, 25.6]], o.jacket);   // 上身
+    if (o.vest) { const V = o.vest, Vd = adjust(V, -.14, -8); p.rect(28, 15, 12.5, 10.6, V); for (let x = 28.5; x < 40.5; x += 2) p.px(x, 17, Vd, 3); for (const x of [29, 33, 37]) { p.rect(x, 20, 3, 4.5, adjust(V, .1, 6)); p.rect(x, 20, 3, 1, adjust(V, .2, 10), 0); } }
+    if (o.pack) { const PK = o.pack; p.rect(24, 10, 15, 5.5, PK); p.rect(24, 10, 15, 1.4, adjust(PK, .07, 6)); p.rect(24, 13, 15, .8, adjust(PK, -.18, -10), 3); p.rect(37, 11, 2, 2, '#c8b070', 0); }
+    if (o.satchel) { p.rect(25, 11, 9, 5, o.satchel); p.rect(27, 12.5, 4, 2, '#3a6ad0', 1); }
+    if (o.band) p.rect(39, 15, 2.4, 3, o.band, 1);
+    p.rect(21, 16, 2.6, 9.6, o.belt);                                              // 腰带
+    if (o.scarf) p.rect(42, 14.5, 3.5, 4, o.scarf);
+    const hq = warped(p, (x, y) => [x + 28, y + 5.5]);
+    p.rect(43, 17.5, 5, 5, adjust(o.skin, -.12, -10));                             // 脖子（头抬着往前看）
+    head(hq, o, false);
+    if (opts.mask) maskOn(hq);
+    hq.round(21, 11, 7, 7.5, o.skin, .45, -.25, -.8);
+    if (opts.arms) arm(ph, o.jacket);
+    p.round(33, 19, 13, 7, o.jacket, .4, -.3, -.85);
+    p.shade(); p.outline('auto');
+    if (mode === 'flash') for (let i = 0; i < p.mat.length; i++) if (p.mat[i] >= 0 || p.extra.has(i)) { p.mat[i] = p.M('#ffffff'); p.tone[i] = 1; p.fixed[i] = 1; }
+    return tint(out(p, 30, 14), mode);
+  }
+  function prone(kind, frame = 0, mode = 'normal', arms = true, mask = false) {
+    const key = 'prone' + kind + frame + mode + (arms ? 'a' : '') + (mask ? 'm' : '');
+    if (!people.has(key)) people.set(key, proneSprite(kind, frame, mode, { arms, mask }));
     return people.get(key);
   }
   // 游泳的样子（横着的人，面朝右）：潜水镜、脚蹼，背氧气罐时多一个黄色气瓶和咬嘴；frame 0–3 是划水、打腿
@@ -243,7 +321,7 @@
   /* ================= 枪械（枪口朝右，握把为旋转中心） ================= */
   const GUNS = {
     // M4 风格突击步枪：伸缩托、上机匣导轨、红点镜、弧形弹匣、散热护木
-    m4(p, f, band, iron) {
+    m4(p, f, band, sight) {
       const M = '#3a3e44', Md = '#25282c', oy = 2;
       p.poly([[0, oy + 2], [6, oy + 2.5], [7, oy + 3], [7, oy + 6.5], [5, oy + 7.5], [0, oy + 8]], f); p.rect(0, oy + 2, 1.4, 6, '#141414', 3);
       p.rect(6.5, oy + 3, 3, 2, Md);
@@ -253,11 +331,18 @@
       p.rect(12.6, oy + 6.6, 3.6, .7, Md); p.px(13.6, oy + 7.2, '#8a8e94', 0);
       p.rect(19.5, oy + 1.2, 8, 3.8, f); for (let x = 20.5; x < 27; x += 2) p.rect(x, oy + 2.6, 1, 1, '#121417', 3);
       p.rect(9, oy, 18, .9, Md); for (let x = 9.5; x < 27; x += 1.5) p.px(x, oy - .4, '#4a5058', 2);
-      if (iron) { p.rect(10.6, oy - 1.9, 2, 2.1, '#1e2124'); p.rect(11.2, oy - 1.4, .8, .8, '#5a6068', 0); }   // 机械瞄具：后面是觇孔照门（枪口那头的准星本来就有）
+      if (sight === 'iron') { p.rect(10.6, oy - 1.9, 2, 2.1, '#1e2124'); p.rect(11.2, oy - 1.4, .8, .8, '#5a6068', 0); }   // 机械瞄具：后面是觇孔照门（枪口那头的准星本来就有）
+      else if (sight === 's3' || sight === 's6') {   // 3 倍 / 6 倍光学瞄准镜：两个镜环夹在导轨上，前面的物镜更粗；6 倍更长
+        const L = sight === 's6' ? 12 : 8.5, x0 = 9.5, ty = oy - 3.2;
+        p.rect(x0 + 1.5, oy - 1.2, 1.4, 1.4, '#1e2124'); p.rect(x0 + L - 3, oy - 1.2, 1.4, 1.4, '#1e2124');   // 镜环
+        p.rect(x0, ty + .3, 2.2, 2.6, '#1a1c1f'); p.rect(x0 + 2, ty + .6, L - 5, 2, '#24272b'); p.rect(x0 + L - 3.2, ty - .1, 3.2, 3.4, '#1a1c1f');   // 目镜 · 镜身 · 物镜
+        p.rect(x0 + 2, ty + .6, L - 5, .6, '#5a6068', 0); p.rect(x0 + L - .6, ty + .3, .6, 2.6, '#6ab0d8', 0); p.rect(x0 + L - .6, ty + .3, .6, .6, '#e8f6ff', 0);
+        p.rect(x0 + (L - 1) / 2, ty - .5, 1.4, .8, '#1a1c1f');   // 调节旋钮
+      }
       else { p.rect(11, oy - 2, 4.5, 2.2, '#1e2124'); p.rect(14.6, oy - 1.6, .8, 1.4, '#ff4040', 0); }   // 红点镜
       p.rect(27.5, oy + 2.2, 5, 1.6, Md); p.rect(32, oy + 1.6, 2, 2.8, '#16181a'); p.rect(26.6, oy - .6, .9, 1.8, Md);
     },
-    m4i(p, f, band) { GUNS.m4(p, f, band, true); },   // 同一把 M16，换成机械瞄具
+    m4i(p, f, band) { GUNS.m4(p, f, band, 'iron'); },   // 同一把 M16，换成机械瞄具
     // AK 风格步枪：木托、木护木、香蕉弹匣、导气管
     ak(p, f, band) {
       const W = '#8a5530', Wd = '#64391e', M = '#2e3034', oy = 2;
@@ -301,25 +386,32 @@
   // 握把（旋转中心）、护木（另一只手）、枪长、弹匣中心、拉机柄的位置，单位：世界单位
   const GRIP = { m4: [5.5, 6.2, 11, 4.4, 17, 8.8, 5.6, 5.2, 1.8], ak: [5.4, 6, 10.8, 4.5, 17, 8.8, 5.6, 8.6, 2.4], carbine: [4.3, 5.8, 9.6, 6.8, 16, 6.8, 5.8, 4.2, 1.8], pump: [5.4, 5.8, 10.4, 4.6, 16, 7.2, 3.3, 10.4, 4.6] };
   const gunCache = new Map();
+  // model 可以带配件：'m4|s3|S|L' = M16 + 3 倍镜 + 消音器 + 镭射指示器（瞄具 iron / red1 / s3 / s6）
+  const GUN_TOP = 1;   // 枪图顶上留的空白（世界单位）
   function gun(model, furn, band, withMag = true) {
     const key = model + furn + band + (withMag ? 'm' : '');
     if (gunCache.has(key)) return gunCache.get(key);
-    const p = make(17, 8);
-    (GUNS[model] || GUNS.m4)(p, furn || '#2c2f33', band || '#c8703c');
-    if (withMag) (MAGS[model] || MAGS.m4)(p, band || '#c8703c');
+    const [base, ...mods] = String(model).split('|'), sup = mods.includes('S'), laser = mods.includes('L');
+    const sight = mods.find(m => m === 'iron' || m === 'red1' || m === 's3' || m === 's6');
+    const W = sup ? 22 : 17, p = make(W, 8 + GUN_TOP), q = shifted(p, GUN_TOP * S), oy = 2;   // 上面多留 1 个单位：3 倍 / 6 倍镜比导轨高出一截，别被画布顶边切掉
+    (GUNS[base] || GUNS.m4)(q, furn || '#2c2f33', band || '#c8703c', sight);
+    if (withMag) (MAGS[base] || MAGS.m4)(q, band || '#c8703c');
+    if (laser) { q.rect(22, oy - 1.9, 4.2, 1.9, '#2a2d30'); q.rect(22, oy - 1.9, 4.2, .6, '#4a5056', 0); q.rect(25.5, oy - 1.5, 1, 1, '#ff2a2a', 0); }   // 镭射指示器：卡在前面的导轨上，红色的出光口朝前
+    if (sup) { q.rect(33.5, oy + 1.1, 9.5, 3.8, '#1a1c1e'); q.rect(33.5, oy + 1.1, 9.5, .8, '#4a4e54', 0); for (const x of [35.5, 39.5]) q.rect(x, oy + 1.1, .6, 3.8, '#2e3236', 2); q.rect(42.4, oy + 2.4, .6, 1.2, '#0c0c0c', 3); }   // 消音器：拧在枪口上的粗圆筒
     p.shade(); p.outline('auto');
-    const cv = out(p, 17, 8), g = GRIP[model] || GRIP.m4;
-    cv.grip = { x: g[0], y: g[1] }; cv.fore = { x: g[2], y: g[3] }; cv.len = g[4]; cv.magC = { x: g[5], y: g[6] }; cv.chg = { x: g[7], y: g[8] };
+    const cv = out(p, W, 8 + GUN_TOP), g = GRIP[base] || GRIP.m4, T = GUN_TOP;
+    cv.grip = { x: g[0], y: g[1] + T }; cv.fore = { x: g[2], y: g[3] + T }; cv.len = g[4] + (sup ? 4.5 : 0); cv.magC = { x: g[5], y: g[6] + T }; cv.chg = { x: g[7], y: g[8] + T };
+    cv.sup = sup; cv.laser = laser ? { x: 13.2, y: .55 + T } : null; cv.top = T;
     gunCache.set(key, cv);
     return cv;
   }
   function magSprite(model, band) {
     const key = 'mag' + model + band;
     if (gunCache.has(key)) return gunCache.get(key);
-    const p = make(17, 8);
-    (MAGS[model] || MAGS.m4)(p, band || '#c8703c');
+    const p = make(17, 8 + GUN_TOP);   // 跟枪图一样上面留空，换弹时才对得上
+    (MAGS[model] || MAGS.m4)(shifted(p, GUN_TOP * S), band || '#c8703c');
     p.shade(); p.outline('auto');
-    const cv = out(p, 17, 8);
+    const cv = out(p, 17, 8 + GUN_TOP);
     gunCache.set(key, cv);
     return cv;
   }
@@ -450,5 +542,5 @@
     return cv;
   }
 
-  Object.assign(P, { person, swim, gun, magSprite, look, container, texturize, HD: S });
+  Object.assign(P, { person, prone, swim, gun, magSprite, look, container, texturize, HD: S });
 })();

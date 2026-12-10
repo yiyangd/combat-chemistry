@@ -649,6 +649,8 @@
         { kind: 'crate', loot: 'crate', x: 1662, y: 1238 }, { kind: 'parts', loot: 'parts', x: 1772, y: 1238 },
         { kind: 'parts', loot: 'parts', x: 1822, y: 1238 }, { kind: 'pipes', loot: 'pipes', x: 1880, y: 1238 },
         { kind: 'pumpLocked', loot: 'pumpLocked', x: 1894, y: 1144, locked: true },
+        // 泵站控制室（蓝色门禁卡）：6 个液氮储存罐，每个一份液氮（液氮冰冻弹、冰冻弹的材料）
+        ...[[1814, 1146], [1830, 1146], [1846, 1146], [1862, 1146], [1872, 1124], [1888, 1124]].map(([x, y]) => ({ kind: 'dewar', loot: 'dewar', name: '液氮储存罐', fixed: { ln2: 1 }, x, y })),
       ],
     });
     addBuilding(A, g, {

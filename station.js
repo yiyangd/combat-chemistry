@@ -194,7 +194,7 @@
       btn(max - v > 0 ? (kits > 0 ? '换窗片（用 ' + Math.min(Math.ceil(max - v), Math.floor(kits)) + ' 点）' : '没有修复包') : '完好', 'repair-shield', 'window', { small: true, disabled: max - v <= 0 || kits <= 0 }) + '</div>' +
       '<div class="panel-row"><span>' + (have('glasskit') ? '观察窗修复包 × ' + have('glasskit') + ' · 一共 <b>' + Math.floor(kits) + '</b> 点（每个 25 点）' : '仓库里没有观察窗修复包') + '</span>' + btn('去工作台合成', 'recipe', 'glasskit', { small: true }) + '</div>' +
       '<div class="panel-row"><span>' + (state.shieldBring ? '这次<b>带上</b>盾牌' : '这次<b>不带</b>盾牌') + '</span>' + btn(state.shieldBring ? '不带了' : '带上', 'shield-bring', '', { small: true }) + '</div>' +
-      '<div class="panel-row"><span>' + (have('strobe') ? '战术频闪灯：<b>已装在盾牌上</b>（举盾时右键）' : '还没有频闪灯') + '</span>' + (have('strobe') ? '' : btn('去工作台合成', 'recipe', 'strobe', { small: true })) + '</div>' +
+      '<div class="panel-row"><span>' + (have('strobe') ? '战术频闪灯：<b>已有，跟着盾牌带上</b>（行动中按 Y 装上或拆下；举盾时按 L 或右键）' : '还没有频闪灯') + '</span>' + (have('strobe') ? '' : btn('去工作台合成', 'recipe', 'strobe', { small: true })) + '</div>' +
       note('行动中按 4 在武器列表里选：只拿盾牌，或盾牌 + M16（选 M16 就背到背上）。盾身（芳纶板）子弹打不穿、也打不烂，只留弹坑；约五分之一的子弹打在观察窗（聚碳酸酯）上，窗碎了窗口就空了，打到那里的子弹会穿过来，但盾牌照样能用。举着盾按 Shift 跑，盾牌挎到左臂上护住左侧；背在背上护住正后方。行动中按 2 选“修观察窗”也能修。'));
   }
   function armorPage() {
@@ -303,7 +303,7 @@
     const g = state.crew.gear;
     return card('林栎 · 溪谷外勤员', note('不用招募，每次出发前自己决定带不带他。他会跟着你行动；看到敌人第一时间报点，然后开火掩护；你倒地时会跑过来救你。') +
       '<div class="seg">' + btn('带他出发', state.crew.assigned ? 'noop' : 'assign', '', { small: true, primary: state.crew.assigned }) + btn('不带他，我一个人去', state.crew.assigned ? 'assign' : 'noop', '', { small: true, primary: !state.crew.assigned }) + '</div>' + row('头盔耐久', armorText(g, 'helmet')) + row('护甲耐久', armorText(g, 'vest')) + btn('去维修', 'open', 'armor') +
-      note('行动中靠近林栎按 E（或 V）可以打开他的背包；按 Ctrl + C 让他跟随或原地待命（跟着你时你蹲他也蹲、你趴他也趴）。')) + bringBlock('ally') + note('队友带的东西从仓库里扣；成功一起撤离的话，剩下的会还回仓库。');
+      note('行动中靠近林栎按 E（或 V）可以打开他的背包；按 T 让他跟随或原地待命（跟着你时你蹲他也蹲、你趴他也趴）。')) + bringBlock('ally') + note('队友带的东西从仓库里扣；成功一起撤离的话，剩下的会还回仓库。');
   }
 
   /* ---------- 记录 ---------- */

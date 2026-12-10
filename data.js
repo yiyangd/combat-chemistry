@@ -49,7 +49,7 @@
     ln2: { name: '液氮', formula: 'N₂(l)', cat: 'material', value: 6,
       look: '无色透明的液体，不停冒白雾，装在双层真空的杜瓦瓶里。白雾是空气里的水蒸气被冻成的小水滴。',
       life: '沸点 −196 °C。医院用它做冷冻治疗，“液氮冰淇淋”也用它急速冷冻。碰到皮肤会冻伤。',
-      where: '实验室危险品储藏室' },
+      where: '实验室危险品储藏室、泵站控制室（蓝色门禁卡）里的液氮储存罐；士兵和小队长的盒子里也常有' },
     ethanol: { name: '酒精', formula: 'C₂H₅OH', cat: 'material', value: 3,
       look: '无色透明、易挥发、有酒味的液体（这瓶浓度 95%）。',
       life: '白酒的主要成分；医用酒精（75%）用来消毒；酒精灯的燃料。非常易燃。',
@@ -144,7 +144,7 @@
       life: '罐里装的就是燃烧弹里的镁粉。保险片松开 1.5 秒后，镁粉在密闭的小铁罐里一瞬间烧完，放出大量的热：罐里的空气来不及跑出去，被急剧加热、猛烈膨胀，压强一下子升高，从小孔冲出去时“砰”地一声巨响，同时闪一道白光。它不会炸出破片，靠巨响把人震懵：耳鸣、短暂听不见、手发抖。',
       where: '工作台合成 · 军营 · 小队长' },
     freezeNade: { name: '液氮冰冻弹', formula: 'N₂(l)', cat: 'throwable', value: 4,
-      look: '白蓝相间的保温罐，外壁挂着霜。', life: '液氮（−196 °C）一泼到地上就剧烈气化、大量吸热，把地面连同空气里的水汽冻成一层冰。站在冰面上，脚和腿很快冻伤，人越来越僵，最后被冻得动不了。', where: '工作台合成' },
+      look: '白蓝相间的保温罐，外壁挂着霜。', life: '液氮（−196 °C）一泼到地上就剧烈气化、大量吸热，把地面连同空气里的水汽冻成一层冰。站在冰面上，脚和腿很快冻伤，身上从脚往上慢慢结一层白霜，人越来越僵，最后被冻得动不了。', where: '工作台合成' },
     ammoniaNade: { name: '氨气干扰弹', formula: 'NH₃', cat: 'throwable', value: 3,
       look: '白色小罐，装着氯化铵和熟石灰。', life: '干扰兵的装备：铵盐和碱反应放出刺激性的氨气，让人呛咳、跑不动。', where: '干扰兵身上' },
     // 医疗与补给
@@ -210,7 +210,7 @@
     flashbang: { name: '闪光震撼弹', color: '#e8eef0', radius: 80, fuse: 1.5, daze: 6 },
     molotov: { name: '燃烧瓶', color: '#ff8a3a', radius: 46, duration: 8 },
     chlorine: { name: '氯气弹', color: '#c6e05a', radius: 66, duration: 11, dps: 8 },
-    freezeNade: { name: '液氮冰冻弹', color: '#a8f0ff', radius: 60, duration: 10, dps: 8, freezeAt: 50, lock: 5, shock: .6 },   // 冰面 10 秒；站在上面每秒掉 8 血，掉到 50 冻住 5 秒
+    freezeNade: { name: '液氮冰冻弹', color: '#a8f0ff', radius: 60, duration: 10, dps: 8, freezeAt: 50, lock: 5, shock: .6 },   // 冰面 10 秒；站在上面每秒掉 8 血、身上慢慢结霜，掉到 50 结满全身：冻住 5 秒（普通士兵直接冻死）
     ammoniaNade: { name: '氨气干扰弹', color: '#e8f0f6', radius: 58, duration: 8 },
   };
   const THROW_ORDER = ['frag', 'smoke', 'flashbang', 'molotov', 'chlorine', 'freezeNade', 'ammoniaNade'];
@@ -229,8 +229,8 @@
   const ARMOR_MAX = { helmet: 50, vest: 50 };
 
   const EFFECT = {
-    shield: '按 4 在武器列表里选拿法（选 M16 就把盾牌背到背上）：只拿盾牌（挡得更宽，左键肘击，把敌人撞倒 2 秒）或盾牌 + M16（在盾牌卡上点右键；开镜或开枪时盾牌往左斜，头不一定护得住）。盾身打不烂，子弹打上去只留弹坑；观察窗有 25 点耐久，约五分之一的子弹打在窗上，窗碎了窗口就空了，打到那里的子弹会穿过来。举起时挡正面（两侧各约 65°），走得慢、不能翻滚；举着盾按 Shift 跑起来，盾牌挎到左臂上，护住身体左侧；背在背上时护住正后方。可以交给林栎用',
-    strobe: '装在盾牌上：举盾时按鼠标右键，频闪 1.2 秒，正前方约 190 像素内的敌人被晃得看不清 2–4.5 秒——开枪乱打，还可能打到自己人；冷却 6 秒',
+    shield: '按 4 在武器列表里选拿法（选 M16 就把盾牌背到背上）：只拿盾牌（挡得更宽，左键肘击，把敌人撞倒 2 秒，撞 5 下放倒）或盾牌 + M16（只拿盾牌时再点一下盾牌或 M16，或在盾牌卡上点右键；开镜或开枪时盾牌往左斜，头不一定护得住）。盾身打不烂，子弹打上去只留弹坑；观察窗有 25 点耐久，约五分之一的子弹打在窗上，窗碎了窗口就空了，打到那里的子弹会穿过来。举起时挡正面（两侧各约 65°），走得慢、不能翻滚；举着盾按 Shift 跑起来，盾牌挎到左臂上，护住身体左侧；背在背上时护住正后方。可以交给林栎用',
+    strobe: '装在盾牌上（按 Y 改装，可以装上或拆下）：举盾时按 L 或鼠标右键，频闪 1.2 秒，正前方约 190 像素内的敌人被晃得看不清 2–4.5 秒——开枪乱打，还可能打到自己人；冷却 6 秒',
     ammo_normal: '伤害 16 · 金黄色曳光',
     ammo_incendiary: '伤害 12 · 打中后 3 秒持续灼伤（每秒 6）· 不会让人着火 · 能点燃树木 · 橙红色曳光',
     ammo_freeze: '伤害 11 · 打中后 3 秒持续冻伤（每秒 4）并减速 45% · 青蓝色曳光',
@@ -239,7 +239,7 @@
     smoke: 'G 拉开拉环；松开保险片扔出去，一路冒烟、落地成一片白色烟幕 14 秒（不会爆炸），烟里只能看清身边一小段',
     molotov: '火焰 8 秒，点燃敌人和树木（木屋烧不着）',
     chlorine: '黄绿色毒气 11 秒，持续伤害（戴防毒面具可减免）',
-    freezeNade: '液氮把地面冻成一片冰面（约 10 秒）：站在上面一直冻伤掉血（每秒 8）、走得慢；生命掉到 50 会被冻住 5 秒（你按住方向键能挣开得快一些，敌人只能等冰化开）；冰面还能把火灭掉',
+    freezeNade: '液氮把地面冻成一片冰面（约 10 秒）：站在上面一直冻伤掉血（每秒 8）、走得慢，身上从脚往上慢慢结一层偏白的霜，越结越僵；生命掉到 50 时全身结满——你和林栎、小队长被冻住 5 秒（你按住方向键能挣开得快一些），普通士兵直接冻死、变成盒子；冰面还能把火灭掉',
     ammoniaNade: '刺激性氨气 8 秒：敌人变慢、打不准',
     electrolyte: MEDS.electrolyte.effect, medkit: MEDS.medkit.effect, energy: MEDS.energy.effect, adrenaline: MEDS.adrenaline.effect, armorkit: MEDS.armorkit.effect, glasskit: MEDS.glasskit.effect,
     thermite: '把锁慢慢熔穿（约 5 秒），声音小，水下也能用',
@@ -423,7 +423,7 @@
       } }),
     R('freezeNade', {
       group: '投掷物', out: { freezeNade: 1 }, inputs: { ln2: 2 },
-      principle: '液氮的沸点是 −196 °C。罐子破裂后，大量液氮瞬间气化、吸收热量，周围温度骤降：人会因为冷休克僵住一下，皮肤冻伤，肌肉变冷后动作明显变慢。人体有体温，不会被瞬间冻成冰块。',
+      principle: '液氮的沸点是 −196 °C。罐子破裂后，大量液氮瞬间气化、吸收热量，周围温度骤降：人会因为冷休克僵住一下，皮肤冻伤，肌肉变冷后动作明显变慢。人体有体温，现实中不会被瞬间冻成冰块（游戏里把长时间冻伤画成了身上慢慢结满白霜）。',
       equation: 'T(K) = t(°C) + 273',
       life: '液氮倒在桌上会像小珠子一样到处乱滚——底部瞬间气化，形成一层气垫（莱顿弗罗斯特效应）。',
       example: { q: '液氮的沸点 −196 °C 等于多少 K？',
@@ -562,9 +562,9 @@
     labLocked: { rolls: [3, 4], items: [['epinephrine', 1, 2, .7], ['ln2', 1, 1, .6], ['armorkit', 1, 1, .4], ['adrenaline', 1, 1, .4], ['gold', 1, 1, .2], ['magnesium', 1, 1, .4], ['blueprint', 1, 1, .15], ['ceramic', 1, 2, .4]] },
     pumpLocked: { rolls: [2, 4], items: [['magnesium', 1, 2, .6], ['copper', 1, 2, .6], ['armorkit', 1, 1, .4], ['c4', 1, 1, .4], ['ammo_freeze', 20, 20, .35], ['blueprint', 1, 1, .2], ['ceramic', 1, 2, .4]] },
     // 敌人子弹无限，但盒子里只掉 40–60 发
-    soldier: { rolls: [2, 4], items: [['ammo_normal', 40, 60, 1], ['electrolyte', 1, 1, .15], ['energy', 1, 1, .15], ['caffeine', 1, 1, .15], ['aramid', 1, 1, .12], ['frag', 1, 1, .12], ['armorkit', 1, 1, .08], ['smoke', 1, 1, .08], ['c4', 1, 1, .05], ['blueprint', 1, 1, .05]] },
+    soldier: { rolls: [2, 4], items: [['ammo_normal', 40, 60, 1], ['electrolyte', 1, 1, .15], ['energy', 1, 1, .15], ['caffeine', 1, 1, .15], ['aramid', 1, 1, .12], ['frag', 1, 1, .12], ['armorkit', 1, 1, .08], ['smoke', 1, 1, .08], ['c4', 1, 1, .05], ['blueprint', 1, 1, .05], ['ln2', 1, 1, .2]] },
     disruptor: { rolls: [2, 4], items: [['ammo_normal', 40, 60, 1], ['ammoniaNade', 1, 2, .85], ['ammonia', 1, 1, .3], ['salt', 1, 1, .3], ['electrolyte', 1, 1, .2]] },
-    leader: { rolls: [3, 5], items: [['ammo_normal', 40, 60, 1], ['blueprint', 1, 1, .4], ['ammo_incendiary', 10, 20, .3], ['armorkit', 1, 1, .25], ['frag', 1, 1, .3], ['adrenaline', 1, 1, .15]] },
+    leader: { rolls: [3, 5], items: [['ammo_normal', 40, 60, 1], ['blueprint', 1, 1, .4], ['ammo_incendiary', 10, 20, .3], ['armorkit', 1, 1, .25], ['frag', 1, 1, .3], ['adrenaline', 1, 1, .15], ['ln2', 1, 2, .45]] },
   };
 
   function rollLoot(table) {

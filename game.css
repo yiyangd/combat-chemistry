@@ -42,6 +42,7 @@ dialog{width:min(680px,95vw);max-height:90vh;overflow:auto;margin:auto;border:1p
 @media(max-width:850px){.hud-tl{width:220px}}
 .in-field #toast{bottom:calc(46px * var(--ui));transform-origin:50% 100%;transform:translateX(-50%) scale(var(--ui))}
 .mag-strip{display:flex;gap:1px;height:6px;margin-top:5px;background:#0a100b;border:1px solid #3a4438;border-radius:2px;overflow:hidden}.mag-strip i{display:block;height:100%}.mag-strip i.empty{background:#1a221b}
+.hud-br{transition:opacity .15s}.hud-br.dim{opacity:.12;pointer-events:none}
 .hud-br button.weapon,.hud-br button.throwable{display:block;text-align:left;color:inherit;font:inherit;cursor:pointer}.hud-br button.throwable{display:flex}.hud-br button.weapon:hover,.hud-br button.throwable:hover{border-color:#ffd070}
 .item-card{position:absolute;left:12px;bottom:calc(96px * var(--ui));width:270px;transform-origin:0 100%;transform:scale(var(--ui));pointer-events:auto;background:#0e1610f2;border:1px solid #6a7a5a;border-radius:6px;padding:10px 12px;box-shadow:0 6px 20px #0008;text-shadow:none}
 .item-card p{margin:6px 0;font-size:12.5px;line-height:1.5;color:#d8dcc8}.item-card .muted{color:#9aa68f;font-size:11.5px}
